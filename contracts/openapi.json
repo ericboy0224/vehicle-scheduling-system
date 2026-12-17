@@ -751,6 +751,7 @@
             "anyOf": [
               {
                 "type": "integer",
+                "maximum": 3600.0,
                 "minimum": 0.0
               },
               {
@@ -874,6 +875,7 @@
               "$ref": "#/components/schemas/PathNode"
             },
             "type": "array",
+            "minItems": 2,
             "title": "Path"
           }
         },
@@ -895,6 +897,7 @@
             "anyOf": [
               {
                 "type": "integer",
+                "maximum": 3600.0,
                 "minimum": 0.0
               },
               {

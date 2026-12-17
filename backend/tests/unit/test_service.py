@@ -50,7 +50,15 @@ def test_time_service_starts_at_first_platform_with_its_stop_time() -> None:
 
 @pytest.mark.parametrize(
     ("node_id", "stop_time_s"),
-    [("P1A", None), ("B1", 30), ("Y", 0), ("P1A", -1), ("P1A", 1.5), ("P1A", "30")],
+    [
+        ("P1A", None),
+        ("B1", 30),
+        ("Y", 0),
+        ("P1A", -1),
+        ("P1A", 3601),
+        ("P1A", 1.5),
+        ("P1A", "30"),
+    ],
 )
 def test_path_node_rejects_wrong_stop_time(node_id: str, stop_time_s: object) -> None:
     with pytest.raises(ValidationError):
@@ -64,6 +72,11 @@ def test_path_node_rejects_wrong_stop_time(node_id: str, stop_time_s: object) ->
 def test_service_rejects_wrong_vehicle_or_start_time(vehicle_id: str, start_s: object) -> None:
     with pytest.raises(ValidationError):
         Service(vehicle_id=vehicle_id, start_s=start_s, path=_path("Y", "B1"))
+
+
+def test_service_rejects_path_with_one_node() -> None:
+    with pytest.raises(ValidationError, match="at least 2 items"):
+        Service(vehicle_id="V1", start_s=0, path=_path("Y"))
 
 
 @pytest.mark.parametrize(

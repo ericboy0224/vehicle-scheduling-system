@@ -54,6 +54,8 @@ def dry_run_service_change(
 def _reject_new_conflicts(
     unit_of_work: UnitOfWork, replaces: int | None, service: ServiceInput | None
 ) -> None:
+    if service is not None:
+        check_path([node.node_id for node in service.path])
     unit_of_work.lock_schedule()
     _, conflicts = dry_run_service_change(unit_of_work, replaces, service)
     if conflicts:

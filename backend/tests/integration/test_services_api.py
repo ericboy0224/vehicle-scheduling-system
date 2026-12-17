@@ -151,7 +151,6 @@ def test_traversal_time_change_with_new_conflict_returns_409(client: TestClient)
     [
         (_path("Y", "P1A"), "path.1.node_id"),
         (_path("Y", "B1", "P9"), "path.2.node_id"),
-        (_path("Y"), "path"),
     ],
 )
 def test_path_error_returns_422_with_its_field(client: TestClient, path, field: str) -> None:
@@ -178,14 +177,31 @@ def test_path_error_returns_422_with_its_field(client: TestClient, path, field: 
             "path.0",
         ),
         ({**OUTBOUND, "path": [{"node_id": "P1A", "stop_time_s": -1}]}, "path.0.stop_time_s"),
+        (
+            {**OUTBOUND, "path": _path("Y", "B1") + [{"node_id": "P1A", "stop_time_s": 3601}]},
+            "path.2.stop_time_s",
+        ),
+        ({**OUTBOUND, "path": _path("Y")}, "path"),
     ],
 )
 def test_format_error_returns_422_with_its_field(client: TestClient, service, field: str) -> None:
-    response = client.post("/services", json=service)
+    created = client.post("/services", json=service)
+    dry_run = client.post("/services/dry-run", json={"service": service})
 
-    assert response.status_code == 422
-    assert response.json()["code"] == "validation_error"
-    assert field in [e["field"] for e in response.json()["field_errors"]]
+    assert (created.status_code, dry_run.status_code) == (422, 422)
+    assert (created.json()["code"], dry_run.json()["code"]) == (
+        "validation_error",
+        "validation_error",
+    )
+    assert field in [e["field"] for e in created.json()["field_errors"]]
+    assert f"service.{field}" in [e["field"] for e in dry_run.json()["field_errors"]]
+    assert client.get("/services").json() == []
+
+
+def test_stop_time_of_3600_seconds_is_valid(client: TestClient) -> None:
+    service = {**OUTBOUND, "path": _path("Y", "B1") + [{"node_id": "P1A", "stop_time_s": 3600}]}
+
+    assert client.post("/services", json=service).status_code == 201
 
 
 def test_dry_run_without_change_returns_422(client: TestClient) -> None:
@@ -195,23 +211,25 @@ def test_dry_run_without_change_returns_422(client: TestClient) -> None:
     assert response.json()["code"] == "validation_error"
 
 
+@pytest.mark.parametrize("service_id", [999999, 2147483648])
 @pytest.mark.parametrize(
-    ("method", "url", "body", "field"),
+    ("method", "make_url", "make_body", "field"),
     [
-        ("get", "/services/999999", None, "service_id"),
-        ("put", "/services/999999", OUTBOUND, "service_id"),
-        ("delete", "/services/999999", None, "service_id"),
-        ("post", "/services/dry-run", {"replaces": 999999, "service": None}, "replaces"),
+        ("get", lambda id: f"/services/{id}", lambda id: None, "service_id"),
+        ("put", lambda id: f"/services/{id}", lambda id: OUTBOUND, "service_id"),
+        ("delete", lambda id: f"/services/{id}", lambda id: None, "service_id"),
+        ("post", lambda id: "/services/dry-run", lambda id: {"replaces": id}, "replaces"),
     ],
 )
 def test_unknown_service_returns_404(
-    client: TestClient, method: str, url: str, body, field: str
+    client: TestClient, service_id: int, method: str, make_url, make_body, field: str
 ) -> None:
-    response = client.request(method, url, json=body)
+    response = client.request(method, make_url(service_id), json=make_body(service_id))
 
+    message = f"Service {service_id} does not exist."
     assert response.status_code == 404
     assert response.json() == {
         "code": "unknown_service",
-        "message": "Service 999999 does not exist.",
-        "field_errors": [{"field": field, "message": "Service 999999 does not exist."}],
+        "message": message,
+        "field_errors": [{"field": field, "message": message}],
     }

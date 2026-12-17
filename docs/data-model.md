@@ -37,18 +37,18 @@ T-3 builds this table. Migration 0004 creates it. The CHECKs are `ck_services_ve
 
 ### path_nodes
 
-T-3 builds this table. Migration 0004 creates it. Each row is one path node (Q-17). The primary key is `service_id` and `seq`.
+T-3 builds this table. Migration 0004 creates it. Migration 0005 limits the stop time to 3600 seconds (D-30). Each row is one path node (Q-17). The primary key is `service_id` and `seq`.
 
 | Column | Type | Rule |
 |---|---|---|
 | service_id | integer, foreign key to services | `ON DELETE CASCADE` |
 | seq | integer | The position in the path, from 0 |
 | node_id | text | A node of the track map. The domain checks it. |
-| stop_time_s | integer or null | Set on a platform row only. Zero or more. |
+| stop_time_s | integer or null | Set on a platform row only. From 0 to 3600. |
 
 The table has two checks, `ck_path_nodes_stop_time_s_at_platform` and `ck_path_nodes_stop_time_s_range`:
 
 ```sql
 CHECK ((node_id LIKE 'P%') = (stop_time_s IS NOT NULL)),
-CHECK (stop_time_s >= 0)
+CHECK (stop_time_s BETWEEN 0 AND 3600)
 ```

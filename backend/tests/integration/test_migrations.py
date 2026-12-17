@@ -1,8 +1,10 @@
+import pytest
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from sqlalchemy import Engine, inspect, text
+from sqlalchemy.exc import IntegrityError
 
 from scheduler.infra.db import records
 
@@ -53,3 +55,26 @@ def test_records_match_migrations(alembic_config: Config, engine: Engine) -> Non
         )
 
     assert differences == []
+
+
+def test_migration_0005_limits_stop_time_to_3600_seconds(
+    alembic_config: Config, engine: Engine
+) -> None:
+    command.upgrade(alembic_config, "head")
+    insert_path_node = text(
+        "INSERT INTO path_nodes (service_id, seq, node_id, stop_time_s) "
+        "VALUES (:service_id, 0, 'P1A', :stop_time_s)"
+    )
+
+    with engine.begin() as connection:
+        service_id = connection.scalar(
+            text("INSERT INTO services (vehicle_id, start_s) VALUES ('V1', 0) RETURNING service_id")
+        )
+        connection.execute(insert_path_node, {"service_id": service_id, "stop_time_s": 3600})
+    with (
+        pytest.raises(IntegrityError, match="ck_path_nodes_stop_time_s_range"),
+        engine.begin() as connection,
+    ):
+        connection.execute(insert_path_node, {"service_id": service_id, "stop_time_s": 3601})
+    with engine.begin() as connection:
+        connection.execute(text("DELETE FROM services"))

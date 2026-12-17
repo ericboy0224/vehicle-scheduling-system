@@ -4,13 +4,16 @@ from typing import Annotated, Self
 
 from pydantic import BaseModel, Field, model_validator
 
+from scheduler.domain.track.adjacency import MIN_PATH_NODES
+from scheduler.domain.track.block import MAX_TRAVERSAL_TIME_S
 from scheduler.domain.track.track_map import YARD
 
 MAX_START_S = 86399
+MAX_STOP_TIME_S = MAX_TRAVERSAL_TIME_S
 
 VehicleId = Annotated[str, Field(pattern=r"^V[0-9]+$")]
 StartTime = Annotated[int, Field(strict=True, ge=0, le=MAX_START_S)]
-StopTime = Annotated[int, Field(strict=True, ge=0)]
+StopTime = Annotated[int, Field(strict=True, ge=0, le=MAX_STOP_TIME_S)]
 
 
 def is_platform(node_id: str) -> bool:
@@ -37,7 +40,7 @@ class PathNode(BaseModel):
 class ServiceInput(BaseModel):
     vehicle_id: VehicleId
     start_s: StartTime
-    path: list[PathNode]
+    path: Annotated[list[PathNode], Field(min_length=MIN_PATH_NODES)]
 
 
 class Service(ServiceInput):

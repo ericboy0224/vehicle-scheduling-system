@@ -192,6 +192,7 @@ export const PathNodeSchema = {
             anyOf: [
                 {
                     type: 'integer',
+                    maximum: 3600,
                     minimum: 0
                 },
                 {
@@ -319,6 +320,7 @@ export const ServiceInputSchema = {
                 $ref: '#/components/schemas/PathNode'
             },
             type: 'array',
+            minItems: 2,
             title: 'Path'
         }
     },
@@ -341,6 +343,7 @@ export const TimedPathNodeSchema = {
             anyOf: [
                 {
                     type: 'integer',
+                    maximum: 3600,
                     minimum: 0
                 },
                 {

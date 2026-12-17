@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 from scheduler.domain.schedule.service import PathNode, Service, ServiceInput
 from scheduler.infra.db.records import PathNodeRecord, ServiceRecord
 
+MAX_SERVICE_ID = 2**31 - 1
+
 
 class SqlServiceRepo:
     def __init__(self, session: Session) -> None:
@@ -15,6 +17,8 @@ class SqlServiceRepo:
         return self._load(select(ServiceRecord).order_by(ServiceRecord.service_id))
 
     def get(self, service_id: int) -> Service | None:
+        if not 0 < service_id <= MAX_SERVICE_ID:
+            return None
         services = self._load(select(ServiceRecord).where(ServiceRecord.service_id == service_id))
         return services[0] if services else None
 

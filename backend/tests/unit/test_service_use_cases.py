@@ -100,6 +100,23 @@ def test_dry_run_rejects_path_that_breaks_adjacency_list(unit_of_work) -> None:
         dry_run_service_change(unit_of_work, None, _service(0, "Y", "P1A"))
 
 
+@pytest.mark.parametrize(
+    "write",
+    [
+        lambda uow: create_service(uow, _service(0, "Y", "P1A")),
+        lambda uow: update_service(uow, 101, _service(0, "Y", "P1A")),
+    ],
+    ids=["create", "update"],
+)
+def test_write_checks_path_before_it_takes_the_schedule_lock(unit_of_work, write) -> None:
+    unit_of_work.services.add(_service(0, *OUTBOUND))
+
+    with pytest.raises(PathError):
+        write(unit_of_work)
+
+    assert unit_of_work.events == []
+
+
 def test_create_service_locks_checks_and_commits(unit_of_work) -> None:
     created = create_service(unit_of_work, _service(28800, *OUTBOUND))
 

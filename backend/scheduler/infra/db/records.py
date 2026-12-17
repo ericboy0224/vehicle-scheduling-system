@@ -36,7 +36,7 @@ class PathNodeRecord(RecordBase):
         CheckConstraint(
             "(node_id LIKE 'P%') = (stop_time_s IS NOT NULL)", name="stop_time_s_at_platform"
         ),
-        CheckConstraint("stop_time_s >= 0", name="stop_time_s_range"),
+        CheckConstraint("stop_time_s BETWEEN 0 AND 3600", name="stop_time_s_range"),
     )
 
     service_id: Mapped[int] = mapped_column(
