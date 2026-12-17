@@ -335,6 +335,10 @@ The system reports one kind of occupancy conflict. It covers two vehicles in one
 
 Trade-off: The requirements name only blocks and interlock groups, so the README states the platform rule as an assumption. The gain is one detector for every piece of track that holds one vehicle, and no two vehicles at one platform.
 
+## Q-28 Vehicle types wait for a requirement
+
+The requirements have one kind of vehicle, so the system has no vehicle types and the data model does not prepare for them. If a requirement adds vehicle types, a new design can attach the type to the service definition and give the service a suitable path and traversal times. Future ticket T-10 holds this note.
+
 ## D-29 The conflict report design
 
 The user accepted the design of T-5 (Conflict report).
@@ -349,3 +353,4 @@ The user accepted the design of T-5 (Conflict report).
 8. The Schedule Viewer shows a red banner only when the schedule has conflicts. The banner lists each conflict, and the chart marks each bar of a service with a conflict. The Schedule Editor shows the new conflicts of a dry run (D-27).
 
 Trade-off: Conflicts can appear only through a change outside the API, so the page shows a small safety banner and no conflict list. Schedule generation (T-8) must plan charge time, or it cannot produce a schedule.
+
