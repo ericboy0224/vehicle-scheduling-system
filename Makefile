@@ -1,4 +1,4 @@
-.PHONY: hooks hygiene hygiene-test contract client codegen arch check check-fast check-backend check-backend-fast check-frontend check-frontend-fast
+.PHONY: hooks hygiene hygiene-test contract client track-map codegen arch check check-fast check-backend check-backend-fast check-frontend check-frontend-fast
 
 hooks:
 	git config core.hooksPath .githooks
@@ -15,7 +15,10 @@ contract:
 client:
 	cd frontend && pnpm exec openapi-ts
 
-codegen: contract client
+track-map:
+	cd backend && poetry run python -m scheduler.track_codegen ../frontend/src/app/domain/generated/track-map.ts
+
+codegen: contract client track-map
 
 arch:
 	cd backend && poetry run lint-imports

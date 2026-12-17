@@ -46,6 +46,7 @@ backend/
   scheduler/
     main.py
     contract.py
+    track_codegen.py
     config.py
     domain/
       track/
@@ -124,6 +125,9 @@ frontend/
     app.ts
     app.routes.ts
     domain/
+      generated/
+        track-map.ts
+      track-graph.ts
     core/
       api-base-url.ts
     data-access/
@@ -159,11 +163,13 @@ frontend/
 3. Run `make client`. The command writes `frontend/src/app/data-access/generated`.
 4. Commit the contract and the generated client with the backend change.
 
+The command `make track-map` writes `frontend/src/app/domain/generated/track-map.ts` from `backend/scheduler/domain/track`. The command `make codegen` runs all three steps. A backend unit test fails if the track map file is stale.
+
 If the contract and the generated client differ in a pull request, the change is not complete.
 
 ## Source of truth
 
-1. The backend serves the track map: nodes, links, and interlock groups. The frontend builds its graph from that answer.
+1. The backend domain layer owns the track map: nodes, links, and interlock groups. Codegen writes them into the track map file in the frontend domain layer (D-30). The frontend builds its graph from that file.
 2. The frontend owns the drawing positions of the nodes. They live in the shared layer.
 3. The backend computes the timeline. Playback only moves along the timeline. The frontend does not repeat any conflict rule.
 4. The backend decides whether a path follows the adjacency list. The path builder uses the track graph only to guide clicks.

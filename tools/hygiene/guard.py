@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-GENERATED = re.compile(r"^(contracts/openapi\.json$|frontend/src/app/data-access/generated(/|$))")
+GENERATED = re.compile(r"^(contracts/openapi\.json$|frontend/src/app/(data-access|domain)/generated(/|$))")
 UNPARSED_DEV_OR_BUILD = re.compile(r"(?<![\w-])(npm|pnpm|yarn)\s+(run\s+)?(dev|build)(?![\w-])")
 CONTROL = {"&&", "||", ";", "|", "&", "|&", "(", ")", ";;"}
 REDIRECTS = {">", ">>", ">|", "&>", "&>>"}

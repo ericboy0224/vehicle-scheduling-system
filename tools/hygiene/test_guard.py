@@ -63,6 +63,7 @@ class ShellWriteTests(unittest.TestCase):
             "cat a.json | tee contracts/openapi.json",
             "cd frontend && rm -rf src/app/data-access/generated",
             "cp /tmp/a.ts frontend/src/app/data-access/generated/a.ts",
+            "echo x > frontend/src/app/domain/generated/track-map.ts",
             "bash -c 'echo x >> contracts/openapi.json'",
         ):
             self.assertEqual(guard.verdict(bash(command)), guard.GENERATED_MESSAGE, command)
@@ -83,6 +84,7 @@ class FileTests(unittest.TestCase):
         for path in (
             "contracts/openapi.json",
             "frontend/src/app/data-access/generated/types.gen.ts",
+            "frontend/src/app/domain/generated/track-map.ts",
         ):
             self.assertEqual(guard.verdict(edit(path)), guard.GENERATED_MESSAGE, path)
 

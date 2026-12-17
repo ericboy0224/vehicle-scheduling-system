@@ -6,7 +6,7 @@ const angular = require('angular-eslint');
 
 module.exports = defineConfig([
   {
-    ignores: ['src/app/data-access/generated/'],
+    ignores: ['src/app/data-access/generated/', 'src/app/domain/generated/'],
   },
   {
     files: ['**/*.ts'],

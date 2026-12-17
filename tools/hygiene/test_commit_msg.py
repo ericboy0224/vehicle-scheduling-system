@@ -87,6 +87,13 @@ class PathTests(unittest.TestCase):
         found = check(message, ("contracts/openapi.json",))
         self.assertTrue(any("needs its source backend/" in f for f in found))
 
+    def test_track_map_file_needs_the_backend(self):
+        message = "feat(backend,frontend): add the track map file\n\nTicket: T-3"
+        found = check(message, ("frontend/src/app/domain/generated/track-map.ts",))
+        self.assertTrue(any("needs its source backend/" in f for f in found))
+        paths = ("backend/scheduler/track_codegen.py", "frontend/src/app/domain/generated/track-map.ts")
+        self.assertEqual(check(message, paths), [])
+
 
 class CommitModeTests(unittest.TestCase):
     def setUp(self):

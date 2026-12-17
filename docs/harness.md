@@ -16,7 +16,7 @@ The harness is the set of files that keep agents and humans on the same rules. I
 | Layer check, backend | backend/.importlinter | Rejects imports that break a backend layer. |
 | Layer check, frontend | frontend/.dependency-cruiser.cjs | Rejects imports that break a frontend layer. |
 | Commit check | tools/hygiene/commit_msg.py, .githooks/commit-msg | Rejects a commit message that breaks the format below. |
-| Codegen | Makefile, frontend/openapi-ts.config.ts | Makes the API contract and the generated client. |
+| Codegen | Makefile, frontend/openapi-ts.config.ts, backend/scheduler/track_codegen.py | Makes the API contract, the generated client, and the track map file. |
 | Make check | Makefile | Runs the checks of the CI workflow on your computer. |
 | CI workflow | .github/workflows/ci.yml | Runs every check of the harness on each push and pull request. |
 
@@ -37,7 +37,7 @@ Ticket: T-3
 3. Summary: three words or more, a lowercase verb first, no period at the end. The first line has 72 characters or fewer.
 4. The ticket line names a ticket in docs/tickets.md, or says `Ticket: none`.
 5. The message is English and uses Glossary terms.
-6. A change to the generated client needs the API contract in the same commit. A change to the API contract needs the backend change in the same commit.
+6. A change to the generated client needs the API contract in the same commit. A change to the API contract or to the track map file needs the backend change in the same commit.
 
 The guard blocks `git commit --no-verify`, so an agent cannot skip the check.
 
@@ -70,7 +70,7 @@ make hygiene-test
 
 The guard runs as a `PreToolUse` hook on `Edit`, `Write`, `MultiEdit`, and `Bash`. If the guard blocks a call, it exits with code 2 and the tool does not run. It blocks four things.
 
-1. An edit of `contracts/openapi.json` or of a file under `frontend/src/app/data-access/generated`. The `make codegen` command can still write these files, because it runs through `Bash`.
+1. An edit of `contracts/openapi.json`, of a file under `frontend/src/app/data-access/generated`, or of a file under `frontend/src/app/domain/generated`. The `make codegen` command can still write these files, because it runs through `Bash`.
 2. A `Bash` command that runs a dev, build, start, or serve script. This covers `npm`, `pnpm`, `yarn`, and `ng`. If the user wants the command, the user runs it with the `!` prefix.
 3. A `Bash` command that writes to a generated file. This covers redirects, `tee`, `cp`, `mv`, `rm`, `sed -i`, and `perl -i`.
 4. A `git commit` with `--no-verify` or `-n`, because it skips the commit check.
@@ -112,7 +112,8 @@ The simple-english linter marks the word harness as a slop word. In this project
 |---|---|
 | make contract | Writes contracts/openapi.json from the backend application. |
 | make client | Writes frontend/src/app/data-access/generated from the contract. |
-| make codegen | Runs both commands in order. |
+| make track-map | Writes the track map file frontend/src/app/domain/generated/track-map.ts from backend/scheduler/domain/track. |
+| make codegen | Runs the three commands in order. |
 | make arch | Runs the backend layer check and the frontend layer check. |
 
 ## Make check
@@ -132,7 +133,7 @@ The command `make check` does not run three CI checks. The production build is a
 
 The Stop hook runs tools/hygiene/fast_check.py. If a file under backend/ changed, the script runs `make check-backend-fast`. If a file under frontend/ changed, it runs `make check-frontend-fast`. Each part takes a few seconds. If a check fails, the script exits with code 2 and prints the output. It does not run again in the same stop, so a failure cannot loop.
 
-Prettier reads frontend/.prettierrc. The file frontend/.prettierignore excludes the generated client.
+Prettier reads frontend/.prettierrc. The file frontend/.prettierignore excludes the generated client and the track map file.
 
 ## Light review
 
@@ -165,7 +166,7 @@ GitHub Actions runs .github/workflows/ci.yml on each push and each pull request.
 | hygiene | `make hygiene`, `make hygiene-test`, and the commit check on each commit of a pull request. |
 | backend | Ruff, pytest, the backend layer check, and `alembic upgrade head --sql`. |
 | frontend | Prettier, lint, the frontend layer check, the unit tests, and the production build. |
-| codegen | `make codegen`, then `git diff --exit-code` on the API contract and the generated client. |
+| codegen | `make codegen`, then `git diff --exit-code` on the API contract, the generated client, and the track map file. |
 | compose | `docker compose build`. |
 
 The frontend unit tests run in jsdom, which is a browser DOM in Node.js.

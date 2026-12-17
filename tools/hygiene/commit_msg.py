@@ -21,6 +21,7 @@ EVERY_SCOPE = ("docs/", "README.md")
 DERIVED = (
     ("frontend/src/app/data-access/generated/", "contracts/openapi.json"),
     ("contracts/openapi.json", "backend/"),
+    ("frontend/src/app/domain/generated/", "backend/"),
 )
 HEADER = re.compile(rf"^({'|'.join(TYPES)})\(([a-z-]+(?:,[a-z-]+)*)\): (.+)$")
 TICKET = re.compile(r"^Ticket: (T-\d+|none)$", re.M)

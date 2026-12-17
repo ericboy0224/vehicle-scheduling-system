@@ -6,7 +6,7 @@ include_external_packages = True
 name = Backend layers
 type = layers
 layers =
-    scheduler.contract
+    scheduler.contract | scheduler.track_codegen
     scheduler.main
     scheduler.api | scheduler.infra
     scheduler.app | scheduler.config

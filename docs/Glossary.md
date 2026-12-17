@@ -108,6 +108,7 @@ This file is the single source of names for documents and code. One concept has 
 | Schema | An API layer class that describes the body of a request or a response. | `dto` |
 | API contract | The file contracts/openapi.json. It is the source of truth for the HTTP interface. | `swagger file`, `api spec` |
 | Generated client | The TypeScript code that codegen makes from the API contract. | `sdk` |
+| Track map file | The TypeScript file that codegen makes from the track map constants of the backend domain layer (D-30). | |
 | Dry run | A request that computes the result of a change and returns it. It does not change the database. | |
 | Codegen | The step that makes code from the API contract or from another source file. | |
 | Error response | The one schema of each error body. It has a code, a message, and a list of field errors (Q-23). | `error payload` |

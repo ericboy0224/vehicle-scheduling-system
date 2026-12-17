@@ -1,0 +1,24 @@
+import {
+  adjacencyList,
+  blockIds,
+  type NodeId,
+  nodeIds,
+  platformIds,
+  yardId,
+} from './generated/track-map';
+
+export { type NodeId, nodeIds };
+
+const platformIdSet: ReadonlySet<string> = new Set(platformIds);
+const blockIdSet: ReadonlySet<string> = new Set(blockIds);
+
+export const isYard = (nodeId: string): boolean => nodeId === yardId;
+export const isPlatform = (nodeId: string): boolean => platformIdSet.has(nodeId);
+export const isBlock = (nodeId: string): boolean => blockIdSet.has(nodeId);
+
+export function nextNodeIds(nodeId: string | null): readonly NodeId[] {
+  if (nodeId === null) {
+    return nodeIds;
+  }
+  return adjacencyList.filter(([start]) => start === nodeId).map(([, end]) => end);
+}
