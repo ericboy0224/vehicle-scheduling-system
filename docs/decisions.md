@@ -26,7 +26,7 @@ Trade-off: A new concept needs a Glossary row first. The cost is small. The gain
 
 ## D-5 Docs hold decisions, the ticket board holds the talk
 
-The docs folder holds only accepted decisions and done work. Each file stays short. The ticket board is a Claude artifact. It holds the tickets, the open questions, the discussions, and the experiment data. Docs do not copy the ticket board.
+The docs folder holds only accepted decisions and done work. Each file stays short. The ticket board is an Orca artifact. It holds the tickets, the open questions, the discussions, and the experiment data. Docs do not copy the ticket board.
 
 Trade-off: An agent must read the ticket board to see an open discussion. The gain is that docs stay small and every line in them is true.
 
@@ -172,12 +172,6 @@ The table `path_nodes` holds one row for each node of a path, in the order of `s
 
 Trade-off: A path change replaces all rows of the service. The gain is that each stop stays with its place in the path. A node can occur two times in one path.
 
-## Q-18 The backend derives the times at the yard
-
-Only platforms have times. The backend computes the departure from the yard and the arrival at the yard from the nearest platform time and the traversal times.
-
-Trade-off: A change of a traversal time moves these times. The arrival rule (Q-12) sets the exact calculation.
-
 ## Q-19 Schedule generation replaces the schedule
 
 Schedule generation shows a preview first. After the user accepts it, it replaces all services.
@@ -280,7 +274,7 @@ Trade-off: The hooks take a few more seconds, and each ticket has one more revie
 
 ## D-26 The backend computes every stop from the start time
 
-A service stores its start time at the first node and a stop time for each platform. The backend computes each arrival time and each departure time from these values and the traversal times. A block takes its traversal time. A platform takes its stop time. This replaces Q-12 and Q-18.
+A service stores its start time at the first node and a stop time for each platform. The backend computes each arrival time and each departure time from these values and the traversal times. A block takes its traversal time. A platform takes its stop time. This replaces the earlier rule for the times at the yard.
 
 Each change of the schedule follows one rule. The backend first runs a dry run, and the change saves only if it adds no conflict. The backend checks again when it saves. This covers a traversal time change, a service change, and schedule generation (Q-19, Q-21).
 
@@ -295,11 +289,11 @@ Trade-off: R-1 names an arrival time and a departure time for each platform. The
 The user accepted the design of the Schedule Editor page.
 
 1. The page shows a list of services, grouped by vehicle and sorted by start time.
-2. A drawer opens from the right side and pushes the list. The list keeps four columns: service, vehicle, start, and end.
+2. A drawer opens from the right side and pushes the list. The list keeps four columns: service, vehicle, start, and end. D-31 replaces the push: the drawer floats over the list.
 3. The user enters the vehicle, the start time, the path, and a stop time for each platform. The backend computes every other time (D-26).
 4. The vehicle field starts with V. It shows the next free number, and a list of the vehicles in use.
 5. The start time uses the Material timepicker with options every 5 minutes. A user can also type the time to the second.
-6. The path grows one node at a time. A select shows only the valid next nodes. The track map is not on this page (T-6).
+6. The path grows one node at a time. A select shows only the valid next nodes. The track map is not on this page. D-32 replaces this: the drawer shows the track map while a user edits a path (T-6).
 7. After each change, the page waits 0.4 seconds, then sends a dry run. A new request cancels an older one. The page sends nothing while the form is not valid.
 8. Save and Delete are possible only if the dry run shows no new conflict. The backend checks again and answers 409 with an `ErrorResponse`. A delete can cause a continuity conflict, so it also runs a dry run.
 
@@ -307,7 +301,7 @@ Trade-off: The page sends many small dry run requests. The data is small, so eac
 
 ## D-28 The Schedule Viewer design
 
-The user accepted the design of the Schedule Viewer page. The page is read-only and is the start page (Q-25). It uses `GET /services` from T-3 and adds no endpoint.
+The user accepted the design of the Schedule Viewer page. The page is read-only and is the start page (Q-25). It uses `GET /services` from T-3 and adds no read endpoint. Q-31 adds `GET /events` in T-4.
 
 1. The top of the page is a Gantt chart: one row for each vehicle and one bar for each service, drawn with CSS widths.
 2. A red vertical line shows the current time of day (Q-6). It moves every 30 seconds. If the current time is outside the chart, the chart shows no line.
@@ -354,7 +348,7 @@ The user accepted the design of T-5 (Conflict report).
 7. `GET /conflicts` returns the conflicts of the current schedule. `GET /timeline` waits for Playback (T-7).
 8. The Schedule Viewer shows a red banner only when the schedule has conflicts. The banner lists each conflict, and the chart marks each bar of a service with a conflict. The Schedule Editor shows the new conflicts of a dry run (D-27).
 
-Trade-off: Conflicts can appear only through a change outside the API, so the page shows a small safety banner and no conflict list. Schedule generation (T-8) must plan charge time, or it cannot produce a schedule.
+Trade-off: Conflicts can appear only through a change outside the API, so the page shows a small safety banner and has no separate conflict list card. Schedule generation (T-8) must plan charge time, or it cannot produce a schedule.
 
 ## D-30 The services API shapes and the track map codegen
 
@@ -373,7 +367,7 @@ Trade-off: Codegen adds one more generated file, but the frontend and the backen
 
 ## D-31 A drawer floats over the page
 
-A drawer opens from the right over the page and never pushes the page content. The list under it keeps its width and its columns. This replaces D-27 item 2. The Schedule Editor drawer is 480 px wide, and it takes the full width on a screen narrower than 600 px.
+A drawer opens from the right over the page and never pushes the page content. The list under it keeps its width and its columns. This replaces D-27 item 2. The Schedule Editor drawer is 480 px wide, and it takes the full width on a screen narrower than 600 px. While a user edits a path with the map, the drawer is 780 px wide (D-32).
 
 A new platform in a path gets a stop time of 60 seconds. The user can change it.
 

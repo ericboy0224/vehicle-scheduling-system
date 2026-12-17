@@ -143,7 +143,7 @@ This file is the single source of names for documents and code. One concept has 
 | Term | Meaning | Avoid |
 |---|---|---|
 | Ticket | One unit of planned work. It has a goal, stages, and a status. docs/tickets.md lists every ticket. | `work item`, `user story` |
-| Ticket board | The Claude artifact that shows tickets by status. It holds open questions, discussions, and experiment data. | `kanban` |
+| Ticket board | The Orca artifact that shows tickets by status. It holds open questions, discussions, and experiment data. | `kanban` |
 | Stage | One part of a ticket, such as the rules, the data model, the API, or the page. | `phase` |
 | Ticket status | To do, Design, Build, or Done. It is the state of the current stage of the ticket. A future ticket has the status Future. | |
 | Walking skeleton | The first ticket. It connects every tool from the database to the page and adds no feature. | |
