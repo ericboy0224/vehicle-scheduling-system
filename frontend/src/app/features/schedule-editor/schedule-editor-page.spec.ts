@@ -4,11 +4,12 @@ import {
   provideHttpClientTesting,
   type TestRequest,
 } from '@angular/common/http/testing';
-import { ApplicationInitStatus } from '@angular/core';
+import { ApplicationInitStatus, signal, type WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { apiBaseUrl } from '../../core/api-base-url';
 import { provideGeneratedClient } from '../../data-access/generated-client';
+import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
 import { ScheduleEditorPage } from './schedule-editor-page';
 import { type Service } from './schedule-editor-store';
 
@@ -57,14 +58,17 @@ describe('ScheduleEditorPage', () => {
   let fixture: ComponentFixture<ScheduleEditorPage>;
   let element: HTMLElement;
   let httpTesting: HttpTestingController;
+  let version: WritableSignal<string | undefined>;
 
   beforeEach(async () => {
+    version = signal<string | undefined>(undefined);
     TestBed.configureTestingModule({
       imports: [ScheduleEditorPage],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideGeneratedClient(),
+        { provide: ScheduleEventsGateway, useValue: { version } },
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       ],
     });
@@ -211,6 +215,34 @@ describe('ScheduleEditorPage', () => {
       'V2 · 1 service',
       '201 V2 Y → P1B 1 block 08:03:00 08:04:30 ✎ 🗑',
     ]);
+  });
+
+  it('01 should read the services again on a new version and keep the list during the read', async () => {
+    await load();
+    version.set('a-1');
+    await settle();
+    expect(element.querySelectorAll('tr.placeholder')).toHaveLength(0);
+    expect(rows()).toHaveLength(5);
+    await reply('GET', servicesUrl, services.slice(1));
+    expect(rows()).toEqual([
+      'V1 · 1 service',
+      '101 V1 Y → P1A 1 block 08:00:00 08:01:30 ✎ 🗑',
+      'V2 · 1 service',
+      '201 V2 Y → P1B 1 block 08:03:00 08:04:30 ✎ 🗑',
+    ]);
+  });
+
+  it('01 should keep the values in the open drawer on a new version', async () => {
+    await load();
+    await click('+ New service');
+    const store = fixture.componentInstance.store;
+    store.vehicleText.set('7');
+    store.addNode('Y');
+    version.set('a-1');
+    await settle();
+    await reply('GET', servicesUrl, services);
+    expect(drawer()).not.toBeNull();
+    expect([store.vehicleText(), store.path().map((step) => step.nodeId)]).toEqual(['7', ['Y']]);
   });
 
   it('02 should show the empty state with a New service button', async () => {

@@ -2,6 +2,7 @@ import { computed, inject, Injectable, linkedSignal, resource, signal } from '@a
 import { rxResource } from '@angular/core/rxjs-interop';
 import { switchMap, timer } from 'rxjs';
 import { BlocksGateway } from '../../data-access/gateways/blocks-gateway';
+import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
 import { type ErrorResponse, toErrorResponse } from '../../data-access/gateways/error-response';
 import {
   maxStartS,
@@ -84,11 +85,19 @@ function kindOf(nodeId: string): PathRow['kind'] {
 export class ScheduleEditorStore {
   private readonly gateway = inject(ServicesGateway);
   private readonly blocksGateway = inject(BlocksGateway);
+  private readonly events = inject(ScheduleEventsGateway);
 
-  readonly services = resource({ loader: () => this.gateway.list() });
+  readonly services = resource({
+    params: () => ({ version: this.events.version() }),
+    loader: () => this.gateway.list(),
+  });
   readonly blocks = resource({ loader: () => this.blocksGateway.list() });
 
-  readonly serviceList = computed(() => (this.services.hasValue() ? this.services.value() : []));
+  readonly shownServices = linkedSignal<Service[] | undefined, Service[] | undefined>({
+    source: () => (this.services.hasValue() ? this.services.value() : undefined),
+    computation: (services, previous) => services ?? previous?.value,
+  });
+  readonly serviceList = computed(() => this.shownServices() ?? []);
   readonly vehicleGroups = computed<VehicleGroup[]>(() => {
     const groups = new Map<string, Service[]>();
     for (const service of this.serviceList()) {

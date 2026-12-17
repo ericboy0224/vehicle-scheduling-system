@@ -67,7 +67,7 @@ export class ScheduleEditorPage {
     () => this.store.drawer()?.replaces?.service_id ?? null,
   );
   protected readonly listRows = computed<ListRow[]>(() => {
-    if (this.store.services.status() === 'loading') {
+    if (this.store.shownServices() === undefined && this.store.services.isLoading()) {
       return [30, 45, 38, 50, 33];
     }
     return this.store.vehicleGroups().flatMap((group) => [
@@ -82,9 +82,7 @@ export class ScheduleEditorPage {
       }),
     ]);
   });
-  protected readonly isEmpty = computed(
-    () => this.store.services.hasValue() && this.store.serviceList().length === 0,
-  );
+  protected readonly isEmpty = computed(() => this.store.shownServices()?.length === 0);
 
   protected readonly isPlaceholder = (_index: number, row: ListRow) => typeof row === 'number';
   protected readonly isGroup = (_index: number, row: ListRow) =>
