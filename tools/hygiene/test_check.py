@@ -14,7 +14,13 @@ GLOSSARY_TEXT = """
 |---|---|
 | application | `app` |
 | repositories | `repos` |
+
+| Term | Meaning | Avoid |
+|---|---|---|
+| Ticket status | To do, Design, Build, or Done. It is a state. A future ticket has the status Future. | |
 """
+
+TICKET_HEAD = "| Ticket | Title | Requirements | Stages | Status | Current stage |\n|---|---|---|---|---|---|\n"
 
 
 def lines(findings):
@@ -189,6 +195,73 @@ class DocPathTests(unittest.TestCase):
     def test_placeholders_and_fenced_blocks_are_skipped(self):
         text = "`backend/name/name.py`, `docs/<file>.md`, `docs/*.md`\n```\n`docs/missing.md`\n```\n"
         self.assertEqual(self.findings("docs/a.md", text), [])
+
+
+class DecisionIdTests(unittest.TestCase):
+    DECISIONS = "# Decisions\n\n## D-1 First\n\nQ-9 in a body is not a heading.\n\n## D-8 / D-12 Two IDs\n\n## Q-2 Second\n"
+
+    def setUp(self):
+        self.ids = check.load_decision_ids(self.DECISIONS)
+
+    def test_ids_come_from_headings(self):
+        self.assertEqual(self.ids, {"D-1", "D-8", "D-12", "Q-2"})
+
+    def test_cited_id_without_heading_is_found(self):
+        text = "See D-1 and Q-2.\nAlso Q-12, D-9, and Q-12.\n"
+        found = check.decision_id_findings(Path("docs/a.md"), text, self.ids)
+        self.assertEqual(found, [(2, "Q-12 has no heading in docs/decisions.md"), (2, "D-9 has no heading in docs/decisions.md")])
+
+    def test_rule_files_and_agents_are_read(self):
+        for rel in ("AGENTS.md", ".claude/rules/a.md"):
+            self.assertEqual(len(check.decision_id_findings(Path(rel), "Q-12\n", self.ids)), 1, rel)
+
+    def test_other_files_and_missing_decisions_file_are_skipped(self):
+        self.assertEqual(check.decision_id_findings(Path("backend/a.md"), "Q-12\n", self.ids), [])
+        self.assertEqual(check.decision_id_findings(Path("docs/a.md"), "Q-12\n", None), [])
+
+    def test_other_id_kinds_pass(self):
+        self.assertEqual(check.decision_id_findings(Path("docs/a.md"), "B-1.1, R-7, T-3, ND-5\n", self.ids), [])
+
+
+class TicketRowTests(unittest.TestCase):
+    TICKETS = Path("docs/tickets.md")
+
+    def setUp(self):
+        self.statuses = check.load_statuses(GLOSSARY_TEXT)
+
+    def findings(self, *rows):
+        return check.ticket_findings(self.TICKETS, TICKET_HEAD + "\n".join(rows) + "\n", self.statuses)
+
+    def test_statuses_come_from_the_glossary(self):
+        self.assertEqual(self.statuses, {"To do", "Design", "Build", "Done", "Future"})
+
+    def test_valid_rows_pass(self):
+        rows = (
+            "| T-1 | A | R-1 | Rules, Page | Done | None |",
+            "| T-2 | B | R-2 | Rules, Page | Build | Page |",
+            "| T-3 | C | R-3 | Rules | To do | Rules |",
+            "| T-4 | D | None | None | Future | None |",
+        )
+        self.assertEqual(self.findings(*rows), [])
+
+    def test_unknown_status_is_found(self):
+        found = self.findings("| T-1 | A | R-1 | Rules | Doing | Rules |")
+        self.assertEqual(found, [(3, "T-1 has the unknown status 'Doing'")])
+
+    def test_current_stage_must_be_one_of_the_stages(self):
+        found = self.findings("| T-1 | A | R-1 | Rules, Page | Build | API |")
+        self.assertEqual(found, [(3, "T-1 has the current stage 'API' that is not one of its stages")])
+
+    def test_done_and_future_need_the_current_stage_none(self):
+        done = self.findings("| T-1 | A | R-1 | Rules | Done | Rules |")
+        future = self.findings("| T-2 | A | None | None | Future | Rules |")
+        self.assertEqual(done, [(3, "T-1 is Done and must have the current stage None")])
+        self.assertEqual(len(future), 2)
+
+    def test_other_files_and_other_lines_are_skipped(self):
+        text = TICKET_HEAD + "| T-1 | A | R-1 | Rules | Doing | Rules |\n"
+        self.assertEqual(check.ticket_findings(Path("docs/a.md"), text, self.statuses), [])
+        self.assertEqual(check.ticket_findings(self.TICKETS, "1. T-1 is the walking skeleton.\n", self.statuses), [])
 
 
 if __name__ == "__main__":

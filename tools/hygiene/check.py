@@ -10,6 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 GLOSSARY = ROOT / "docs" / "Glossary.md"
 GLOSSARY_REL = Path("docs/Glossary.md")
+DECISIONS = ROOT / "docs" / "decisions.md"
+TICKETS_REL = Path("docs/tickets.md")
 
 C_LIKE = {".ts", ".tsx", ".js", ".mjs", ".cjs"}
 CSS_LIKE = {".css", ".scss"}
@@ -32,6 +34,9 @@ INLINE_CODE = re.compile(r"`([^`\n]+)`")
 FENCE = re.compile(r"^```.*?^```", re.DOTALL | re.MULTILINE)
 PLACEHOLDER = re.compile(r"[<>*{}$\s]|(?:^|/)name\b")
 DOC_FOLDERS = {".claude/rules"}
+DECISION_ID = re.compile(r"\b[DQ]-\d+\b")
+DECISION_HEADING = re.compile(r"^##\s.*", re.MULTILINE)
+TICKET_ROW = re.compile(r"^\|\s*T-\d+\s*\|.*\|\s*$", re.MULTILINE)
 MATERIAL_ATTR = {
     "table": re.compile(r"\bmat-table\b"),
     "input": re.compile(r"\bmatInput\b"),
@@ -256,7 +261,55 @@ def doc_path_findings(rel, text, root=ROOT):
     return found
 
 
-def file_findings(rel, text, rules, short_names=None):
+def load_decision_ids(decisions_text):
+    return {match for heading in DECISION_HEADING.findall(decisions_text) for match in DECISION_ID.findall(heading)}
+
+
+def load_statuses(glossary_text):
+    for line in glossary_text.splitlines():
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if line.startswith("|") and cells[0] == "Ticket status" and len(cells) >= 2:
+            first = cells[1].split(".")[0]
+            listed = re.split(r",\s*(?:or\s+)?|\s+or\s+", first)
+            return {*listed, *re.findall(r"has the status (\w+)", cells[1])}
+    return set()
+
+
+def decision_id_findings(rel, text, decision_ids):
+    if decision_ids is None or not is_doc(rel):
+        return []
+    found = []
+    for number, line in enumerate(text.splitlines(), 1):
+        found.extend(
+            (number, f"{match} has no heading in docs/decisions.md")
+            for match in dict.fromkeys(DECISION_ID.findall(line))
+            if match not in decision_ids
+        )
+    return found
+
+
+def ticket_findings(rel, text, statuses):
+    if rel != TICKETS_REL or not statuses:
+        return []
+    found = []
+    for number, line in enumerate(text.splitlines(), 1):
+        if not TICKET_ROW.match(line):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) != 6:
+            found.append((number, "a ticket row needs six columns"))
+            continue
+        ticket, _, _, stages, status, current = cells
+        if status not in statuses:
+            found.append((number, f"{ticket} has the unknown status '{status}'"))
+        elif status in {"Done", "Future"} and current != "None":
+            found.append((number, f"{ticket} is {status} and must have the current stage None"))
+        if current != "None" and current not in [stage.strip() for stage in stages.split(",")]:
+            found.append((number, f"{ticket} has the current stage '{current}' that is not one of its stages"))
+    return found
+
+
+def file_findings(rel, text, rules, short_names=None, decision_ids=None, statuses=None):
     found = path_findings(rel, short_names or {})
     if "i18n" not in rel.parts:
         found.extend(
@@ -268,6 +321,8 @@ def file_findings(rel, text, rules, short_names=None):
     found.extend(api_findings(rel.name, text))
     found.extend(template_findings(rel, text))
     found.extend(doc_path_findings(rel, text))
+    found.extend(decision_id_findings(rel, text, decision_ids))
+    found.extend(ticket_findings(rel, text, statuses))
     if rel != GLOSSARY_REL:
         found.extend(term_findings(text, rules))
     return sorted(found)
@@ -300,7 +355,7 @@ def targets(argv):
     return [Path(arg) for arg in argv]
 
 
-def run(paths, rules, short_names):
+def run(paths, rules, short_names, decision_ids=None, statuses=None):
     report = []
     for path in sorted(set(paths)):
         resolved = path.resolve()
@@ -310,13 +365,15 @@ def run(paths, rules, short_names):
         if not resolved.is_file() or not is_checked(rel):
             continue
         text = resolved.read_text(encoding="utf-8", errors="replace")
-        report.extend(f"{rel}:{n}: {message}" for n, message in file_findings(rel, text, rules, short_names))
+        report.extend(f"{rel}:{n}: {message}" for n, message in file_findings(rel, text, rules, short_names, decision_ids, statuses))
     return report
 
 
 def main(argv):
     glossary = GLOSSARY.read_text(encoding="utf-8") if GLOSSARY.exists() else ""
-    report = run(targets(argv), load_rules(glossary), load_short_names(glossary))
+    decisions = DECISIONS.read_text(encoding="utf-8") if DECISIONS.exists() else None
+    decision_ids = load_decision_ids(decisions) if decisions is not None else None
+    report = run(targets(argv), load_rules(glossary), load_short_names(glossary), decision_ids, load_statuses(glossary))
     if report:
         print("\n".join(report), file=sys.stderr)
         print("Fix every finding above. The rules are in docs/harness.md.", file=sys.stderr)

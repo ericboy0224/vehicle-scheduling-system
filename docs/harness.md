@@ -12,7 +12,7 @@ The harness is the set of files that keep agents and humans on the same rules. I
 | Hooks | .claude/settings.json | Run the hygiene check after each edit. Run the hygiene check and the fast check at the end of each agent turn. |
 | Fast check | tools/hygiene/fast_check.py | Runs `make check-fast` for the backend or the frontend when a file in it changed. |
 | Guard | tools/hygiene/guard.py | Runs before a tool call. Blocks an edit of a generated file and a dev or build command. |
-| Hygiene check | tools/hygiene/check.py | Rejects non-English text, comments, avoided words, full names in paths, banned calls, native controls, and missing paths in docs. |
+| Hygiene check | tools/hygiene/check.py | Rejects non-English text, comments, avoided words, full names in paths, banned calls, native controls, missing paths in docs, decision IDs without a heading, and wrong ticket rows. |
 | Layer check, backend | backend/.importlinter | Rejects imports that break a backend layer. |
 | Layer check, frontend | frontend/.dependency-cruiser.cjs | Rejects imports that break a frontend layer. |
 | Commit check | tools/hygiene/commit_msg.py, .githooks/commit-msg | Rejects a commit message that breaks the format below. |
@@ -45,7 +45,7 @@ The command `python3 tools/hygiene/commit_msg.py --commit <hash>` checks one com
 
 ## Hygiene check
 
-The check runs seven tests.
+The check runs nine tests.
 
 1. Non-English text: the check rejects Chinese, Japanese, and Korean characters. A file under an i18n folder is exempt.
 2. Comments: the check rejects each comment and each docstring that does not start with `keep:`. Tool pragmas such as `noqa`, `type:`, and `eslint-` are allowed.
@@ -54,6 +54,8 @@ The check runs seven tests.
 5. Banned calls: the check rejects a call to `effect` or `afterRenderEffect` in a TypeScript file.
 6. Native controls: in a template under `frontend/src/app`, the check rejects a `table` without `mat-table`, an `input` or a `textarea` without `matInput`, a `select`, and a `button` without a Material button attribute (D-23). A template is an HTML file or an inline `template:` string in a TypeScript file. The check also rejects an HTML comment in an inline template. A `>` inside a quoted attribute value does not end a tag.
 7. Paths in docs: in docs/*.md, AGENTS.md, and .claude/rules/*.md, the check makes sure that each path in backticks exists. A path counts if it starts with a top folder of the repository, such as `backend/` or `docs/`. A path with a placeholder, such as `name`, `<`, or `*`, is skipped. A fenced code block is skipped.
+8. Decision IDs: in the same files, each D- or Q- ID that a document cites must have a heading in docs/decisions.md. A heading such as `## D-8 / D-12` holds two IDs.
+9. Ticket rows: each row of docs/tickets.md must have a status from the Ticket status row of docs/Glossary.md. The current stage must be one of the stages of the row, or None. A row with the status Done or Future must have the current stage None.
 
 The hooks run the check in two places. After an edit, the check reads the edited file. When the agent stops, the check reads each changed file. If the check finds a problem, it exits with code 2 and prints the findings. The agent must fix them.
 
