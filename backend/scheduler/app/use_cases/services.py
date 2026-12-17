@@ -62,9 +62,9 @@ def _reject_new_conflicts(
 
 def create_service(unit_of_work: UnitOfWork, service: ServiceInput) -> TimedService:
     _reject_new_conflicts(unit_of_work, None, service)
-    service_id = unit_of_work.services.add(service)
+    created = get_service(unit_of_work, unit_of_work.services.add(service))
     unit_of_work.commit()
-    return get_service(unit_of_work, service_id)
+    return created
 
 
 def update_service(
@@ -72,8 +72,9 @@ def update_service(
 ) -> TimedService:
     _reject_new_conflicts(unit_of_work, service_id, service)
     unit_of_work.services.replace(service_id, service)
+    updated = get_service(unit_of_work, service_id)
     unit_of_work.commit()
-    return get_service(unit_of_work, service_id)
+    return updated
 
 
 def delete_service(unit_of_work: UnitOfWork, service_id: int) -> None:

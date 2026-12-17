@@ -44,5 +44,6 @@ def change_traversal_times(unit_of_work: UnitOfWork, changes: list[Block]) -> li
     if conflicts:
         raise NewConflictError(conflicts)
     unit_of_work.blocks.save_all(changes)
+    saved = list_blocks(unit_of_work)
     unit_of_work.commit()
-    return list_blocks(unit_of_work)
+    return saved

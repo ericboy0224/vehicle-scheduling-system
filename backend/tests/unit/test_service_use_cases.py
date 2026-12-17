@@ -121,8 +121,8 @@ def test_delete_service_removes_it(unit_of_work) -> None:
 
     delete_service(unit_of_work, 101)
 
-    assert unit_of_work.services.list_all() == []
     assert unit_of_work.events == ["lock", "commit"]
+    assert unit_of_work.services.list_all() == []
 
 
 @pytest.mark.parametrize(

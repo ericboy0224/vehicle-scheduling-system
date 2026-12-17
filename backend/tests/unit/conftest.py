@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 import pytest
 
 from scheduler.domain.schedule.service import Service, ServiceInput
@@ -5,13 +7,15 @@ from scheduler.domain.track.block import Block
 
 
 class FakeBlockRepo:
-    def __init__(self) -> None:
+    def __init__(self, on_read: Callable[[], None]) -> None:
+        self._on_read = on_read
         self.blocks = {
             f"B{number}": Block(block_id=f"B{number}", traversal_time_s=30)
             for number in (14, 2, 10, 1, *range(3, 10), 11, 12, 13)
         }
 
     def list_all(self) -> list[Block]:
+        self._on_read()
         return list(self.blocks.values())
 
     def save_all(self, blocks: list[Block]) -> None:
@@ -19,13 +23,16 @@ class FakeBlockRepo:
 
 
 class FakeServiceRepo:
-    def __init__(self) -> None:
+    def __init__(self, on_read: Callable[[], None]) -> None:
+        self._on_read = on_read
         self.services: dict[int, Service] = {}
 
     def list_all(self) -> list[Service]:
+        self._on_read()
         return list(self.services.values())
 
     def get(self, service_id: int) -> Service | None:
+        self._on_read()
         return self.services.get(service_id)
 
     def add(self, service: ServiceInput) -> int:
@@ -42,9 +49,13 @@ class FakeServiceRepo:
 
 class FakeUnitOfWork:
     def __init__(self) -> None:
-        self.blocks = FakeBlockRepo()
-        self.services = FakeServiceRepo()
+        self.blocks = FakeBlockRepo(self._read)
+        self.services = FakeServiceRepo(self._read)
         self.events: list[str] = []
+
+    def _read(self) -> None:
+        if "commit" in self.events:
+            self.events.append("read after commit")
 
     def lock_schedule(self) -> None:
         self.events.append("lock")
