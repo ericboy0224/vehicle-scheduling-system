@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, status
 
 from scheduler.api import deps
+from scheduler.api.errors import service_fields
 from scheduler.api.schemas.errors import SERVER_ERROR_RESPONSES, error_responses
 from scheduler.api.schemas.services import Service, ServiceChange, ServiceImpact
 from scheduler.app.ports import UnitOfWork
@@ -24,25 +25,32 @@ def list_services(unit_of_work: CurrentUnitOfWork) -> list[Service]:
 
 @router.get("/{service_id}", responses=error_responses(404, 422))
 def get_service(service_id: int, unit_of_work: CurrentUnitOfWork) -> Service:
-    return Service.model_validate(services.get_service(unit_of_work, service_id).model_dump())
+    with service_fields(path="path", service_id="service_id"):
+        service = services.get_service(unit_of_work, service_id)
+    return Service.model_validate(service.model_dump())
 
 
 @router.post("/dry-run", responses=error_responses(404, 422))
 def dry_run_service_change(body: ServiceChange, unit_of_work: CurrentUnitOfWork) -> ServiceImpact:
-    service, conflicts = services.dry_run_service_change(unit_of_work, body.replaces, body.service)
+    with service_fields(path="service.path", service_id="replaces"):
+        service, conflicts = services.dry_run_service_change(
+            unit_of_work, body.replaces, body.service
+        )
     return ServiceImpact(service=service, conflicts=conflicts)
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, responses=error_responses(409, 422))
 def create_service(body: ServiceInput, unit_of_work: CurrentUnitOfWork) -> Service:
-    return Service.model_validate(services.create_service(unit_of_work, body).model_dump())
+    with service_fields(path="path", service_id="service_id"):
+        service = services.create_service(unit_of_work, body)
+    return Service.model_validate(service.model_dump())
 
 
 @router.put("/{service_id}", responses=error_responses(404, 409, 422))
 def update_service(service_id: int, body: ServiceInput, unit_of_work: CurrentUnitOfWork) -> Service:
-    return Service.model_validate(
-        services.update_service(unit_of_work, service_id, body).model_dump()
-    )
+    with service_fields(path="path", service_id="service_id"):
+        service = services.update_service(unit_of_work, service_id, body)
+    return Service.model_validate(service.model_dump())
 
 
 @router.delete(
@@ -51,4 +59,5 @@ def update_service(service_id: int, body: ServiceInput, unit_of_work: CurrentUni
     responses=error_responses(404, 409, 422),
 )
 def delete_service(service_id: int, unit_of_work: CurrentUnitOfWork) -> None:
-    services.delete_service(unit_of_work, service_id)
+    with service_fields(path="path", service_id="service_id"):
+        services.delete_service(unit_of_work, service_id)

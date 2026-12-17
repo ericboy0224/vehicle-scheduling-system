@@ -1,3 +1,6 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -60,19 +63,30 @@ async def _empty_changes(request: Request, exc: EmptyChangesError) -> JSONRespon
     return _change_error(422, "validation_error", "changes", exc)
 
 
-def _is_dry_run(request: Request) -> bool:
-    return request.url.path.endswith("/dry-run")
+class ServiceFieldError(Exception):
+    def __init__(self, status: int, code: str, field: str, error: Exception) -> None:
+        super().__init__(str(error))
+        self.status = status
+        self.code = code
+        self.field = field
 
 
-async def _path_error(request: Request, exc: PathError) -> JSONResponse:
-    prefix = "service.path" if _is_dry_run(request) else "path"
-    field = prefix if exc.position is None else f"{prefix}.{exc.position}.node_id"
-    return _change_error(422, "invalid_path", field, exc)
+def _path_field(path: str, exc: PathError) -> str:
+    return path if exc.position is None else f"{path}.{exc.position}.node_id"
 
 
-async def _unknown_service(request: Request, exc: UnknownServiceError) -> JSONResponse:
-    field = "replaces" if _is_dry_run(request) else "service_id"
-    return _change_error(404, "unknown_service", field, exc)
+@contextmanager
+def service_fields(path: str, service_id: str) -> Iterator[None]:
+    try:
+        yield
+    except PathError as error:
+        raise ServiceFieldError(422, "invalid_path", _path_field(path, error), error) from error
+    except UnknownServiceError as error:
+        raise ServiceFieldError(404, "unknown_service", service_id, error) from error
+
+
+async def _service_field_error(request: Request, exc: ServiceFieldError) -> JSONResponse:
+    return _change_error(exc.status, exc.code, exc.field, exc)
 
 
 async def _new_conflict(request: Request, exc: NewConflictError) -> JSONResponse:
@@ -103,7 +117,6 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(UnknownBlockError, _unknown_block)
     app.add_exception_handler(DuplicateBlockError, _duplicate_block)
     app.add_exception_handler(EmptyChangesError, _empty_changes)
-    app.add_exception_handler(PathError, _path_error)
-    app.add_exception_handler(UnknownServiceError, _unknown_service)
+    app.add_exception_handler(ServiceFieldError, _service_field_error)
     app.add_exception_handler(NewConflictError, _new_conflict)
     app.add_exception_handler(HTTPException, _http_error)
