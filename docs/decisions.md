@@ -234,7 +234,7 @@ Trade-off: Until T-9, only a manual check proves that the full stack works. The 
 
 ## D-20 A CHECK holds the format of the vehicle ID
 
-`services.vehicle_id` has `CHECK (vehicle_id ~ '^V[0-9]+$')`.
+`services.vehicle_id` has `CHECK (vehicle_id ~ '^V[1-9][0-9]{0,8}$')`. The number of a vehicle ID is from 1 to 999999999 and has no leading zero.
 
 Trade-off: The API and the page must give the same rule and error. The gain is that a later vehicles table can add a foreign key without bad IDs in the data.
 

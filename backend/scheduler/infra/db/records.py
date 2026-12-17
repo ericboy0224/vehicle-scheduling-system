@@ -21,7 +21,7 @@ class BlockRecord(RecordBase):
 class ServiceRecord(RecordBase):
     __tablename__ = "services"
     __table_args__ = (
-        CheckConstraint("vehicle_id ~ '^V[0-9]+$'", name="vehicle_id_format"),
+        CheckConstraint("vehicle_id ~ '^V[1-9][0-9]{0,8}$'", name="vehicle_id_format"),
         CheckConstraint("start_s BETWEEN 0 AND 86399", name="start_s_range"),
     )
 

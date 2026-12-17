@@ -170,6 +170,8 @@ def test_path_error_returns_422_with_its_field(client: TestClient, path, field: 
     ("service", "field"),
     [
         ({**OUTBOUND, "vehicle_id": "X1"}, "vehicle_id"),
+        ({**OUTBOUND, "vehicle_id": "V0"}, "vehicle_id"),
+        ({**OUTBOUND, "vehicle_id": "V1234567890"}, "vehicle_id"),
         ({**OUTBOUND, "start_s": 86400}, "start_s"),
         ({**OUTBOUND, "path": [{"node_id": "Y"}, {"node_id": "B1"}, {"node_id": "P1A"}]}, "path.2"),
         (

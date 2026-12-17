@@ -67,7 +67,18 @@ def test_path_node_rejects_wrong_stop_time(node_id: str, stop_time_s: object) ->
 
 @pytest.mark.parametrize(
     ("vehicle_id", "start_s"),
-    [("V", 0), ("v1", 0), ("V1a", 0), ("1", 0), ("V1", -1), ("V1", 86400), ("V1", "0")],
+    [
+        ("V", 0),
+        ("v1", 0),
+        ("V1a", 0),
+        ("1", 0),
+        ("V0", 0),
+        ("V01", 0),
+        ("V1234567890", 0),
+        ("V1", -1),
+        ("V1", 86400),
+        ("V1", "0"),
+    ],
 )
 def test_service_rejects_wrong_vehicle_or_start_time(vehicle_id: str, start_s: object) -> None:
     with pytest.raises(ValidationError):

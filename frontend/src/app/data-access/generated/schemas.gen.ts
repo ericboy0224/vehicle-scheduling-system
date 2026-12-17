@@ -314,7 +314,7 @@ export const ServiceInputSchema = {
     properties: {
         vehicle_id: {
             type: 'string',
-            pattern: '^V[0-9]+$',
+            pattern: '^V[1-9][0-9]{0,8}$',
             title: 'Vehicle Id'
         },
         start_s: {

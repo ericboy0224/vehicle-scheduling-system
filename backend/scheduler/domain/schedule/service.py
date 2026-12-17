@@ -11,7 +11,7 @@ from scheduler.domain.track.track_map import YARD
 MAX_START_S = 86399
 MAX_STOP_TIME_S = MAX_TRAVERSAL_TIME_S
 
-VehicleId = Annotated[str, Field(pattern=r"^V[0-9]+$")]
+VehicleId = Annotated[str, Field(pattern=r"^V[1-9][0-9]{0,8}$")]
 StartTime = Annotated[int, Field(strict=True, ge=0, le=MAX_START_S)]
 StopTime = Annotated[int, Field(strict=True, ge=0, le=MAX_STOP_TIME_S)]
 

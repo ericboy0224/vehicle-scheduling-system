@@ -78,3 +78,21 @@ def test_migration_0005_limits_stop_time_to_3600_seconds(
         connection.execute(insert_path_node, {"service_id": service_id, "stop_time_s": 3601})
     with engine.begin() as connection:
         connection.execute(text("DELETE FROM services"))
+
+
+@pytest.mark.parametrize("vehicle_id", ["V0", "V01", "V1234567890"])
+def test_migration_0006_limits_vehicle_id_to_1_to_999999999(
+    alembic_config: Config, engine: Engine, vehicle_id: str
+) -> None:
+    command.upgrade(alembic_config, "head")
+    insert_service = text("INSERT INTO services (vehicle_id, start_s) VALUES (:vehicle_id, 0)")
+
+    with engine.begin() as connection:
+        connection.execute(insert_service, {"vehicle_id": "V999999999"})
+    with (
+        pytest.raises(IntegrityError, match="ck_services_vehicle_id_format"),
+        engine.begin() as connection,
+    ):
+        connection.execute(insert_service, {"vehicle_id": vehicle_id})
+    with engine.begin() as connection:
+        connection.execute(text("DELETE FROM services"))

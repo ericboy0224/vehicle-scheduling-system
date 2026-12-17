@@ -27,12 +27,12 @@ T-2 builds this table. Migration 0002 creates the table and adds the rows B1 to 
 
 ### services
 
-T-3 builds this table. Migration 0004 creates it. The CHECKs are `ck_services_vehicle_id_format` and `ck_services_start_s_range`.
+T-3 builds this table. Migration 0004 creates it, and migration 0006 narrows the vehicle ID format. The CHECKs are `ck_services_vehicle_id_format` and `ck_services_start_s_range`.
 
 | Column | Type | Rule |
 |---|---|---|
 | service_id | integer, identity, primary key | The database assigns it (Q-16) |
-| vehicle_id | text | V and a number, for example V1. A CHECK holds the format (D-20). No table holds vehicles (Q-15). |
+| vehicle_id | text | V and a number from 1 to 999999999 with no leading zero, for example V1. A CHECK holds the format (D-20). No table holds vehicles (Q-15). |
 | start_s | integer | The start time at the first node, from 0 to 86399 |
 
 ### path_nodes
