@@ -1,0 +1,320 @@
+import { computed, inject, Injectable, linkedSignal, resource, signal } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { switchMap, timer } from 'rxjs';
+import { BlocksGateway } from '../../data-access/gateways/blocks-gateway';
+import { type ErrorResponse, toErrorResponse } from '../../data-access/gateways/error-response';
+import {
+  maxStartS,
+  maxStopTimeS,
+  minStopTimeS,
+  type Service,
+  type ServiceChange,
+  type ServiceInput,
+  ServicesGateway,
+  type TimedPathNode,
+} from '../../data-access/gateways/services-gateway';
+import { isBlock, isPlatform, isYard, type NodeId, nextNodeIds } from '../../domain/track-graph';
+
+export { maxStopTimeS, minStopTimeS };
+export type { Conflict, Service } from '../../data-access/gateways/services-gateway';
+
+export const dryRunDelayMs = 400;
+export const defaultStopTimeS = 60;
+
+export interface PathStep {
+  nodeId: string;
+  stopTimeS: number | null;
+}
+
+export interface PathRow extends PathStep {
+  kind: 'yard' | 'platform' | 'block';
+  validStopTime: boolean;
+  traversalTimeS: number | null;
+  timed: TimedPathNode | null;
+  changed: boolean;
+}
+
+export interface VehicleGroup {
+  vehicleId: string;
+  services: Service[];
+}
+
+export interface Drawer {
+  replaces: Service | null;
+}
+
+export type WriteState = { state: 'writing' } | { state: 'failed'; error: ErrorResponse } | null;
+
+const vehicleNumberPattern = /^\d+$/;
+
+function vehicleNumber(vehicleId: string): number {
+  return Number(vehicleId.slice(1));
+}
+
+function isStopTime(value: number | null): value is number {
+  return (
+    value !== null && Number.isInteger(value) && value >= minStopTimeS && value <= maxStopTimeS
+  );
+}
+
+export function secondsOfDay(time: Date | null): number | null {
+  if (time === null || Number.isNaN(time.getTime())) {
+    return null;
+  }
+  return time.getHours() * 3600 + time.getMinutes() * 60 + time.getSeconds();
+}
+
+export function timeOfDay(seconds: number): Date {
+  const time = new Date();
+  time.setHours(Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60, 0);
+  return time;
+}
+
+function errorResponseOf(error: Error | undefined): ErrorResponse | null {
+  return error ? toErrorResponse(error.cause ?? error) : null;
+}
+
+function kindOf(nodeId: string): PathRow['kind'] {
+  if (isYard(nodeId)) {
+    return 'yard';
+  }
+  return isPlatform(nodeId) ? 'platform' : 'block';
+}
+
+@Injectable()
+export class ScheduleEditorStore {
+  private readonly gateway = inject(ServicesGateway);
+  private readonly blocksGateway = inject(BlocksGateway);
+
+  readonly services = resource({ loader: () => this.gateway.list() });
+  readonly blocks = resource({ loader: () => this.blocksGateway.list() });
+
+  readonly serviceList = computed(() => (this.services.hasValue() ? this.services.value() : []));
+  readonly vehicleGroups = computed<VehicleGroup[]>(() => {
+    const groups = new Map<string, Service[]>();
+    for (const service of this.serviceList()) {
+      groups.set(service.vehicle_id, [...(groups.get(service.vehicle_id) ?? []), service]);
+    }
+    return [...groups]
+      .map(([vehicleId, services]) => ({
+        vehicleId,
+        services: services.sort((a, b) => a.start_s - b.start_s || a.service_id - b.service_id),
+      }))
+      .sort((a, b) => vehicleNumber(a.vehicleId) - vehicleNumber(b.vehicleId));
+  });
+  readonly vehicleIds = computed(() => this.vehicleGroups().map((group) => group.vehicleId));
+  readonly nextVehicleNumber = computed(
+    () => Math.max(0, ...this.vehicleIds().map(vehicleNumber)) + 1,
+  );
+  readonly traversalTimes = computed(
+    () =>
+      new Map(
+        (this.blocks.hasValue() ? this.blocks.value() : []).map((block) => [
+          block.block_id,
+          block.traversal_time_s,
+        ]),
+      ),
+  );
+
+  readonly drawer = signal<Drawer | null>(null);
+  readonly vehicleText = signal('');
+  readonly startTime = signal<Date | null>(null);
+  readonly path = signal<PathStep[]>([]);
+
+  readonly startS = computed(() => {
+    const seconds = secondsOfDay(this.startTime());
+    return seconds !== null && seconds <= maxStartS ? seconds : null;
+  });
+  readonly vehicleId = computed(() => {
+    const text = this.vehicleText().trim();
+    return vehicleNumberPattern.test(text) ? `V${Number(text)}` : null;
+  });
+  readonly nextNodeIds = computed<readonly NodeId[]>(() =>
+    nextNodeIds(this.path().at(-1)?.nodeId ?? null),
+  );
+  readonly serviceInput = computed<ServiceInput | null>(() => {
+    const vehicleId = this.vehicleId();
+    const startS = this.startS();
+    const path = this.path();
+    const stopTimesValid = path.every(
+      (step) => !isPlatform(step.nodeId) || isStopTime(step.stopTimeS),
+    );
+    if (vehicleId === null || startS === null || path.length < 2 || !stopTimesValid) {
+      return null;
+    }
+    return {
+      vehicle_id: vehicleId,
+      start_s: startS,
+      path: path.map((step) =>
+        isPlatform(step.nodeId)
+          ? { node_id: step.nodeId, stop_time_s: step.stopTimeS }
+          : { node_id: step.nodeId },
+      ),
+    };
+  });
+  readonly serviceChange = computed<ServiceChange | undefined>(() => {
+    const drawer = this.drawer();
+    const service = this.serviceInput();
+    if (drawer === null || service === null) {
+      return undefined;
+    }
+    return { replaces: drawer.replaces?.service_id ?? null, service };
+  });
+
+  readonly dryRun = rxResource({
+    params: () => this.serviceChange(),
+    stream: ({ params }) => timer(dryRunDelayMs).pipe(switchMap(() => this.gateway.dryRun(params))),
+  });
+  readonly impact = computed(() =>
+    this.dryRun.status() === 'resolved' && this.dryRun.hasValue() ? this.dryRun.value() : null,
+  );
+  readonly dryRunError = computed(() => errorResponseOf(this.dryRun.error()));
+  readonly saveState = linkedSignal<ServiceChange | undefined, WriteState>({
+    source: this.serviceChange,
+    computation: () => null,
+  });
+  readonly canSave = computed(
+    () =>
+      this.serviceChange() !== undefined &&
+      this.impact()?.conflicts.length === 0 &&
+      this.saveState()?.state !== 'writing',
+  );
+
+  readonly pathRows = computed<PathRow[]>(() => {
+    const timedPath = this.impact()?.service?.path ?? [];
+    const savedPath = this.drawer()?.replaces?.path ?? null;
+    const traversalTimes = this.traversalTimes();
+    return this.path().map((step, index) => {
+      const timed = timedPath[index] ?? null;
+      const saved = savedPath?.[index];
+      return {
+        ...step,
+        kind: kindOf(step.nodeId),
+        validStopTime: !isPlatform(step.nodeId) || isStopTime(step.stopTimeS),
+        traversalTimeS: isBlock(step.nodeId) ? (traversalTimes.get(step.nodeId) ?? null) : null,
+        timed,
+        changed:
+          savedPath !== null &&
+          timed !== null &&
+          (saved?.node_id !== timed.node_id ||
+            saved.arrival_s !== timed.arrival_s ||
+            saved.departure_s !== timed.departure_s),
+      };
+    });
+  });
+
+  readonly deleteTarget = signal<Service | null>(null);
+  readonly deleteDryRun = rxResource({
+    params: () => {
+      const target = this.deleteTarget();
+      return target ? { replaces: target.service_id } : undefined;
+    },
+    stream: ({ params }) => this.gateway.dryRun(params),
+  });
+  readonly deleteImpact = computed(() =>
+    this.deleteDryRun.status() === 'resolved' && this.deleteDryRun.hasValue()
+      ? this.deleteDryRun.value()
+      : null,
+  );
+  readonly deleteDryRunError = computed(() => errorResponseOf(this.deleteDryRun.error()));
+  readonly deleteState = linkedSignal<Service | null, WriteState>({
+    source: this.deleteTarget,
+    computation: () => null,
+  });
+  readonly canDelete = computed(
+    () => this.deleteImpact()?.conflicts.length === 0 && this.deleteState()?.state !== 'writing',
+  );
+
+  reload(): void {
+    this.services.reload();
+  }
+
+  openNew(): void {
+    this.drawer.set({ replaces: null });
+    this.vehicleText.set(String(this.nextVehicleNumber()));
+    this.startTime.set(null);
+    this.path.set([]);
+  }
+
+  openEdit(service: Service): void {
+    this.drawer.set({ replaces: service });
+    this.vehicleText.set(service.vehicle_id.slice(1));
+    this.startTime.set(timeOfDay(service.start_s));
+    this.path.set(
+      service.path.map((node) => ({ nodeId: node.node_id, stopTimeS: node.stop_time_s })),
+    );
+  }
+
+  closeDrawer(): void {
+    this.drawer.set(null);
+  }
+
+  addNode(nodeId: string): void {
+    this.path.update((path) => [
+      ...path,
+      { nodeId, stopTimeS: isPlatform(nodeId) ? defaultStopTimeS : null },
+    ]);
+  }
+
+  removeLastNode(): void {
+    this.path.update((path) => path.slice(0, -1));
+  }
+
+  setStopTime(index: number, stopTimeS: number | null): void {
+    this.path.update((path) =>
+      path.map((step, position) => (position === index ? { ...step, stopTimeS } : step)),
+    );
+  }
+
+  async save(): Promise<void> {
+    const drawer = this.drawer();
+    const service = this.serviceInput();
+    if (!this.canSave() || drawer === null || service === null) {
+      return;
+    }
+    const writing: WriteState = { state: 'writing' };
+    this.saveState.set(writing);
+    try {
+      await (drawer.replaces
+        ? this.gateway.update(drawer.replaces.service_id, service)
+        : this.gateway.create(service));
+      this.drawer.set(null);
+      this.services.reload();
+    } catch (error) {
+      if (this.saveState() === writing) {
+        this.saveState.set({ state: 'failed', error: toErrorResponse(error) });
+        this.dryRun.reload();
+        this.services.reload();
+      }
+    }
+  }
+
+  openDelete(service: Service): void {
+    this.deleteTarget.set(service);
+  }
+
+  closeDelete(): void {
+    this.deleteTarget.set(null);
+  }
+
+  async confirmDelete(): Promise<boolean> {
+    const target = this.deleteTarget();
+    if (!this.canDelete() || target === null) {
+      return false;
+    }
+    const writing: WriteState = { state: 'writing' };
+    this.deleteState.set(writing);
+    try {
+      await this.gateway.delete(target.service_id);
+      this.deleteTarget.set(null);
+      this.services.reload();
+      return true;
+    } catch (error) {
+      if (this.deleteState() === writing) {
+        this.deleteState.set({ state: 'failed', error: toErrorResponse(error) });
+        this.deleteDryRun.reload();
+      }
+      return false;
+    }
+  }
+}
