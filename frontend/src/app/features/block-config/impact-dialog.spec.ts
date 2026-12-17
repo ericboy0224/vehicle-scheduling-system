@@ -65,11 +65,24 @@ describe('ImpactDialog', () => {
       dryRun: {
         changes,
         conflicts: [
-          { kind: 'low_battery', message: 'Low.', service_ids: [1], block_ids: [] },
+          {
+            kind: 'low_battery',
+            message: 'Low.',
+            service_ids: [1],
+            vehicle_ids: ['V1'],
+            node_ids: ['B3'],
+            start_s: 28800,
+            end_s: 28830,
+            block_ids: [],
+          },
           {
             kind: 'insufficient_charge',
             message: 'Short.',
             service_ids: [2],
+            vehicle_ids: ['V2'],
+            node_ids: ['Y'],
+            start_s: 28800,
+            end_s: 28800,
             block_ids: ['B3', 'B5', 'B9'],
           },
         ],

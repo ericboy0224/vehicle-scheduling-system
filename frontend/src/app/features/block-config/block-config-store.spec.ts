@@ -165,6 +165,10 @@ describe('BlockConfigStore', () => {
         kind: 'occupancy',
         message: 'Service 1 and service 2 hold B1.',
         service_ids: [1, 2],
+        vehicle_ids: ['V1', 'V2'],
+        node_ids: ['B1'],
+        start_s: 28800,
+        end_s: 28830,
         block_ids: ['B1'],
       },
     ];

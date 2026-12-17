@@ -37,6 +37,9 @@ This file is the single source of names for documents and code. One concept has 
 | Stop | The arrival time and the departure time of a service at one platform. | `halt`, `dwell` |
 | Start time | The time when a service is at its first node. The user enters it. | |
 | Stop time | The seconds that a service stays at one platform. The user enters it. | `dwell time` |
+| Service input | The values that a user enters for one service: the vehicle, the start time, and the path with its stop times. | |
+| Timed path node | A path node with the arrival time and the departure time that the backend computes (D-26). | |
+| Timed service | A service with its end time and its timed path nodes. A service that is not saved has no service ID. | |
 | Schedule | The set of all services. | `timetable` |
 | Departure interval | The time between two departures in schedule generation. | `headway`, `frequency` |
 | Generation window | The start time and the end time of schedule generation. | `operating hours`, `service hours` |
@@ -63,6 +66,7 @@ This file is the single source of names for documents and code. One concept has 
 | Occupancy conflict | Two vehicles hold one block, two blocks of one interlock group, or one platform at the same time (D-10). | `block clash` |
 | Low-battery conflict | A vehicle has a battery level below the low-battery threshold outside the yard. | `low charge` |
 | Insufficient-charge conflict | A vehicle leaves the yard with a battery level below the departure minimum. | `undercharge` |
+| New conflict | A conflict after a change with no equal conflict before the change. Equal means the same kind, services, place, and times (D-29). | |
 | Occupancy interval | The time span in which a vehicle holds a block or a platform. On a block it lasts one traversal time. On a platform it lasts one stop time. | `occupation`, `block hold` |
 | Timeline | The backend result that lists occupancy intervals and battery levels for each vehicle over time. | `trace` |
 

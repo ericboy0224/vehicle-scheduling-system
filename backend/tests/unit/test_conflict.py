@@ -1,0 +1,89 @@
+from scheduler.domain.conflicts.conflict import detect_conflicts, new_conflicts
+from scheduler.domain.schedule.service import PathNode, Service
+
+TRAVERSAL_TIMES = {f"B{number}": 30 for number in range(1, 15)}
+OUTBOUND = ["Y", "B1", ("P1A", 60)]
+INBOUND = [("P1A", 60), "B1", "Y"]
+
+
+def _service(service_id: int | None, start_s: int, nodes: list, vehicle_id: str = "V1") -> Service:
+    return Service(
+        service_id=service_id,
+        vehicle_id=vehicle_id,
+        start_s=start_s,
+        path=[
+            PathNode(node_id=node)
+            if isinstance(node, str)
+            else PathNode(node_id=node[0], stop_time_s=node[1])
+            for node in nodes
+        ],
+    )
+
+
+def test_services_in_a_chain_have_no_conflict() -> None:
+    services = [_service(1, 0, OUTBOUND), _service(2, 90, INBOUND), _service(3, 500, OUTBOUND)]
+
+    assert detect_conflicts(services, TRAVERSAL_TIMES) == []
+
+
+def test_overlap_conflict_uses_half_open_intervals() -> None:
+    touching = [_service(1, 0, OUTBOUND), _service(2, 90, INBOUND)]
+    overlapping = [_service(1, 0, OUTBOUND), _service(2, 89, INBOUND)]
+
+    assert detect_conflicts(touching, TRAVERSAL_TIMES) == []
+    [conflict] = detect_conflicts(overlapping, TRAVERSAL_TIMES)
+    assert conflict.kind == "overlap"
+    assert (conflict.service_ids, conflict.vehicle_ids) == ([1, 2], ["V1"])
+    assert (conflict.start_s, conflict.end_s) == (89, 90)
+    assert conflict.message == "Service 1 and service 2 of V1 overlap from 00:01:29 to 00:01:30."
+
+
+def test_overlap_conflict_ignores_other_vehicles() -> None:
+    services = [_service(1, 0, OUTBOUND), _service(2, 0, OUTBOUND, vehicle_id="V2")]
+
+    assert detect_conflicts(services, TRAVERSAL_TIMES) == []
+
+
+def test_overlap_conflict_marks_unsaved_service_with_null() -> None:
+    services = [_service(7, 0, OUTBOUND), _service(None, 30, INBOUND)]
+
+    overlap = [c for c in detect_conflicts(services, TRAVERSAL_TIMES) if c.kind == "overlap"]
+
+    assert [c.service_ids for c in overlap] == [[7, None]]
+    assert "the new service" in overlap[0].message
+
+
+def test_continuity_conflict_names_both_nodes_and_times() -> None:
+    services = [_service(1, 0, OUTBOUND), _service(2, 200, OUTBOUND)]
+
+    [conflict] = detect_conflicts(services, TRAVERSAL_TIMES)
+
+    assert conflict.kind == "continuity"
+    assert (conflict.service_ids, conflict.node_ids) == ([1, 2], ["P1A", "Y"])
+    assert (conflict.start_s, conflict.end_s) == (90, 200)
+
+
+def test_continuity_conflict_follows_start_time_order() -> None:
+    services = [_service(5, 500, INBOUND), _service(4, 0, OUTBOUND), _service(6, 1000, OUTBOUND)]
+
+    assert detect_conflicts(services, TRAVERSAL_TIMES) == []
+
+
+def test_first_service_of_a_vehicle_has_no_continuity_conflict() -> None:
+    assert detect_conflicts([_service(1, 0, INBOUND)], TRAVERSAL_TIMES) == []
+
+
+def test_longer_traversal_time_causes_overlap() -> None:
+    services = [_service(1, 0, OUTBOUND), _service(2, 90, INBOUND)]
+
+    conflicts = detect_conflicts(services, {**TRAVERSAL_TIMES, "B1": 31})
+
+    assert [c.kind for c in conflicts] == ["overlap"]
+
+
+def test_new_conflicts_keep_only_conflicts_without_an_equal_one_before() -> None:
+    before = detect_conflicts([_service(1, 0, OUTBOUND), _service(2, 89, INBOUND)], TRAVERSAL_TIMES)
+    moved = detect_conflicts([_service(1, 0, OUTBOUND), _service(2, 88, INBOUND)], TRAVERSAL_TIMES)
+
+    assert new_conflicts(before, before) == []
+    assert new_conflicts(before, moved) == moved

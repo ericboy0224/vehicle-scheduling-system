@@ -33,7 +33,23 @@ export type Conflict = {
     /**
      * Service Ids
      */
-    service_ids: Array<number>;
+    service_ids: Array<number | null>;
+    /**
+     * Vehicle Ids
+     */
+    vehicle_ids: Array<string>;
+    /**
+     * Node Ids
+     */
+    node_ids: Array<string>;
+    /**
+     * Start S
+     */
+    start_s: number;
+    /**
+     * End S
+     */
+    end_s: number;
     /**
      * Block Ids
      */

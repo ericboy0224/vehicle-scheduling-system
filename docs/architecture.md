@@ -51,7 +51,9 @@ backend/
       track/
         track_map.py
         block.py
+        adjacency.py
       schedule/
+        service.py
       timeline/
       conflicts/
         conflict.py

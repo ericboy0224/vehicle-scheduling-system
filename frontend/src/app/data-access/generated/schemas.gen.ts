@@ -40,10 +40,39 @@ export const ConflictSchema = {
         },
         service_ids: {
             items: {
-                type: 'integer'
+                anyOf: [
+                    {
+                        type: 'integer'
+                    },
+                    {
+                        type: 'null'
+                    }
+                ]
             },
             type: 'array',
             title: 'Service Ids'
+        },
+        vehicle_ids: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Vehicle Ids'
+        },
+        node_ids: {
+            items: {
+                type: 'string'
+            },
+            type: 'array',
+            title: 'Node Ids'
+        },
+        start_s: {
+            type: 'integer',
+            title: 'Start S'
+        },
+        end_s: {
+            type: 'integer',
+            title: 'End S'
         },
         block_ids: {
             items: {
@@ -58,6 +87,10 @@ export const ConflictSchema = {
         'kind',
         'message',
         'service_ids',
+        'vehicle_ids',
+        'node_ids',
+        'start_s',
+        'end_s',
         'block_ids'
     ],
     title: 'Conflict'
