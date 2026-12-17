@@ -1,0 +1,13 @@
+<mat-toolbar>
+  <span class="brand">Vehicle Scheduler</span>
+  <nav aria-label="Pages">
+    @for (page of pages; track page.path) {
+      <a [routerLink]="page.path" routerLinkActive="active-page" ariaCurrentWhenActive="page">{{
+        page.title
+      }}</a>
+    }
+  </nav>
+</mat-toolbar>
+<main>
+  <router-outlet />
+</main>

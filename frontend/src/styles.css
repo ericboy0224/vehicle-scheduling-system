@@ -1,0 +1,10 @@
+html {
+  --mat-dialog-container-shape: 16px;
+  --mat-dialog-container-max-width: 640px;
+}
+
+body {
+  margin: 0;
+  font-family: Roboto, sans-serif;
+  background: #f7f9fc;
+}

@@ -1,0 +1,242 @@
+:host {
+  display: block;
+  font-family: Roboto, system-ui, sans-serif;
+  color: #1a1c1e;
+  font-size: 15px;
+}
+
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 24px 120px;
+}
+
+h1 {
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.15;
+  margin: 0 0 6px;
+}
+
+.intro {
+  margin: 0 0 4px;
+  color: #44474e;
+  max-width: 70ch;
+}
+
+.range {
+  margin: 0 0 20px;
+  color: #44474e;
+  font-size: 13px;
+}
+
+.load-failure {
+  background: #ffdad6;
+  color: #410002;
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.load-failure span {
+  font-weight: 500;
+}
+
+.load-failure button {
+  margin-left: auto;
+  background: #fff;
+  --mat-button-outlined-outline-color: #93000a;
+  --mat-button-outlined-label-text-color: #93000a;
+}
+
+.saved-message {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: #c4eed0;
+  color: #072711;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.saved-message span:first-child {
+  font-weight: 700;
+}
+
+.table-card {
+  background: #fff;
+  border: 1px solid #e1e5ec;
+  border-radius: 12px;
+  overflow-x: auto;
+  --mat-table-background-color: transparent;
+  --mat-table-header-container-height: 56px;
+  --mat-table-row-item-container-height: 56px;
+  --mat-table-row-item-label-text-size: 15px;
+  --mat-form-field-container-height: 40px;
+  --mat-form-field-container-vertical-padding: 8px;
+  --mat-form-field-outlined-container-shape: 6px;
+  --mat-form-field-outlined-outline-color: #74777f;
+  --mat-form-field-outlined-focus-outline-color: #005cbb;
+  --mat-form-field-subscript-text-size: 13px;
+}
+
+table {
+  width: 100%;
+}
+
+th,
+td {
+  border-bottom: 1px solid #e1e5ec;
+  padding: 6px 16px;
+  text-align: left;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+thead th {
+  font-size: 13px;
+  font-weight: 500;
+  color: #44474e;
+}
+
+.block-cell {
+  font-weight: 500;
+}
+
+.block-column {
+  width: 16%;
+}
+
+.time-column {
+  width: 44%;
+}
+
+.change-column {
+  width: 40%;
+}
+
+tr.changed {
+  background: #eef4ff;
+  --mat-form-field-outlined-outline-color: #005cbb;
+  --mat-form-field-outlined-outline-width: 2px;
+}
+
+tr.changed td:first-child {
+  box-shadow: inset 4px 0 0 #005cbb;
+}
+
+tr.invalid td:first-child {
+  box-shadow: inset 4px 0 0 #ba1a1a;
+}
+
+tr.invalid {
+  background: #fff8f7;
+  --mat-form-field-outlined-outline-width: 2px;
+  --mat-form-field-outlined-error-outline-color: #ba1a1a;
+  --mat-form-field-outlined-error-focus-outline-color: #ba1a1a;
+  --mat-form-field-outlined-error-hover-outline-color: #ba1a1a;
+  --mat-form-field-error-text-color: #ba1a1a;
+}
+
+.bar {
+  height: 14px;
+  background: #e9edf3;
+  border-radius: 7px;
+}
+
+.time-field {
+  width: 132px;
+  font-size: 16px;
+}
+
+.time-field mat-error {
+  white-space: nowrap;
+}
+
+button:focus-visible {
+  outline: 2px solid #005cbb;
+  outline-offset: 2px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.change {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.change-chip {
+  font-size: 14px;
+  background: #d8e2ff;
+  color: #001a41;
+  border-radius: 4px;
+  padding: 3px 8px;
+}
+
+.change button {
+  min-height: 36px;
+  height: 36px;
+}
+
+.saved-chip {
+  font-size: 12px;
+  color: #0d652d;
+  background: #c4eed0;
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+
+.action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: #fff;
+  border-top: 1px solid #e1e5ec;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
+}
+
+.action-bar-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.unsaved-count {
+  font-weight: 500;
+}
+
+.invalid-count {
+  color: #ba1a1a;
+  font-size: 14px;
+}
+
+.actions {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 8px;
+}
+
+.actions button {
+  --mat-button-filled-disabled-container-color: var(--mat-sys-primary);
+  --mat-button-filled-disabled-label-text-color: var(--mat-sys-on-primary);
+  --mat-button-outlined-disabled-outline-color: var(--mat-sys-outline);
+  --mat-button-outlined-disabled-label-text-color: var(--mat-sys-primary);
+}
+
+.actions button:disabled {
+  opacity: 0.45;
+}

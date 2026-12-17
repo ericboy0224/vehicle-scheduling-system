@@ -1,0 +1,121 @@
+@let impact = store.impact();
+<h2 mat-dialog-title id="impact-title">
+  @if (impact?.state === 'failed') {
+    {{ impact?.step === 'apply' ? 'Apply failed' : 'Impact check failed' }}
+  } @else {
+    Impact of {{ plural(rows().length, 'change') }}
+  }
+</h2>
+<mat-dialog-content>
+  <p class="lead">Nothing is saved yet. Apply saves all changes together, or none of them.</p>
+  @if (impact?.state === 'checking') {
+    <div class="progress" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      Checking the impact of {{ plural(rows().length, 'change') }}.
+    </div>
+  } @else if (impact?.state === 'applying') {
+    <div class="progress" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      Saving {{ plural(rows().length, 'change') }}.
+    </div>
+  } @else if (impact?.state === 'failed') {
+    <div class="failure" role="alert">
+      <div class="failure-title">
+        @if (impact.error.code === 'unreachable') {
+          {{
+            impact.step === 'apply'
+              ? 'The backend did not answer, so the changes are not saved.'
+              : 'The backend did not answer, so the impact is unknown.'
+          }}
+        } @else {
+          {{ impact.error.message }}
+        }
+      </div>
+      @for (fieldError of impact.error.field_errors; track $index) {
+        <div class="failure-text">{{ fieldError.field }}: {{ fieldError.message }}</div>
+      }
+      <div class="failure-text">
+        Nothing was saved. Your changes are still on the page. Close this dialog and submit again.
+      </div>
+    </div>
+  } @else if (impact?.state === 'checked') {
+    <div class="result">
+      <div class="changes">
+        <table mat-table aria-label="Changes to submit" [dataSource]="rows()">
+          <ng-container matColumnDef="block">
+            <th mat-header-cell *matHeaderCellDef scope="col">Block</th>
+            <td mat-cell *matCellDef="let row" role="rowheader" class="block-cell">
+              {{ row.blockId }}
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="now">
+            <th mat-header-cell *matHeaderCellDef scope="col">Now</th>
+            <td mat-cell *matCellDef="let row" class="num">{{ row.now }} s</td>
+          </ng-container>
+          <ng-container matColumnDef="next">
+            <th mat-header-cell *matHeaderCellDef scope="col">New</th>
+            <td mat-cell *matCellDef="let row" class="num next">{{ row.next }} s</td>
+          </ng-container>
+          <ng-container matColumnDef="difference">
+            <th mat-header-cell *matHeaderCellDef scope="col">Difference</th>
+            <td
+              mat-cell
+              *matCellDef="let row"
+              class="num"
+              [class.longer]="row.longer"
+              [class.shorter]="!row.longer"
+            >
+              {{ row.difference }}
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="columns"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns"></tr>
+        </table>
+      </div>
+      @if (impact.dryRun.conflicts.length === 0) {
+        <div class="clean" role="status">
+          <span aria-hidden="true">✓</span><span>No new conflicts. You can apply.</span>
+        </div>
+      } @else {
+        <div class="conflicts">
+          <div class="conflict-count">
+            {{ plural(impact.dryRun.conflicts.length, 'new conflict') }}
+          </div>
+          @for (conflict of impact.dryRun.conflicts; track $index) {
+            <div class="conflict">
+              <div class="conflict-head">
+                <span class="conflict-kind">{{ conflictTitles[conflict.kind] }}</span>
+                @if (conflict.block_ids.length > 0) {
+                  <span class="conflict-blocks">{{ conflictBlocks(conflict) }}</span>
+                }
+              </div>
+              <div class="conflict-message">{{ conflict.message }}</div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</mat-dialog-content>
+<mat-dialog-actions>
+  @if (impact?.state === 'checked' || impact?.state === 'applying') {
+    <button matButton type="button" [disabled]="impact.state === 'applying'" (click)="close()">
+      Cancel
+    </button>
+    <button
+      matButton="filled"
+      type="button"
+      [class.with-conflicts]="impact.dryRun.conflicts.length > 0"
+      [disabled]="impact.state === 'applying'"
+      (click)="apply()"
+    >
+      @if (impact.dryRun.conflicts.length === 0) {
+        Apply {{ plural(rows().length, 'change') }}
+      } @else {
+        Apply with {{ plural(impact.dryRun.conflicts.length, 'conflict') }}
+      }
+    </button>
+  } @else {
+    <button matButton type="button" (click)="close()">Close</button>
+  }
+</mat-dialog-actions>

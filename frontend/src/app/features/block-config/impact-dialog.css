@@ -1,0 +1,197 @@
+:host {
+  display: block;
+  font-family: Roboto, system-ui, sans-serif;
+  color: #1a1c1e;
+}
+
+h2 {
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.lead {
+  margin: 0 0 16px;
+  color: #44474e;
+  font-size: 14px;
+}
+
+mat-dialog-content {
+  color: #1a1c1e;
+}
+
+.progress {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 24px 0;
+  color: #44474e;
+}
+
+.spinner {
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 3px solid #d8e2ff;
+  border-top-color: #005cbb;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.failure {
+  background: #ffdad6;
+  color: #410002;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.failure-title {
+  font-weight: 500;
+}
+
+.failure-text {
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+.result,
+.conflicts {
+  display: flex;
+  flex-direction: column;
+}
+
+.result {
+  gap: 16px;
+}
+
+.conflicts {
+  gap: 8px;
+}
+
+.changes {
+  border: 1px solid #e1e5ec;
+  border-radius: 8px;
+  overflow: hidden;
+  --mat-table-background-color: transparent;
+  --mat-table-header-container-height: 32px;
+  --mat-table-row-item-container-height: 34px;
+}
+
+table {
+  width: 100%;
+}
+
+th,
+td {
+  border-bottom: 1px solid #e1e5ec;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+thead th {
+  font-size: 13px;
+  font-weight: 500;
+  color: #44474e;
+}
+
+.block-cell {
+  font-weight: 500;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.next {
+  font-weight: 700;
+}
+
+.longer {
+  color: #ba1a1a;
+}
+
+.shorter {
+  color: #0d652d;
+}
+
+.clean {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: #c4eed0;
+  color: #072711;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.clean span:first-child {
+  font-weight: 700;
+}
+
+.conflict-count {
+  background: #ffdad6;
+  color: #410002;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-weight: 500;
+}
+
+.conflict {
+  border: 1px solid #ffb4ab;
+  border-left: 4px solid #ba1a1a;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.conflict-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+}
+
+.conflict-kind {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ba1a1a;
+  text-transform: uppercase;
+}
+
+.conflict-blocks {
+  font-size: 12px;
+  color: #44474e;
+  background: #f0f1f5;
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+.conflict-message {
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+mat-dialog-actions {
+  gap: 8px;
+  padding: 12px 24px 20px;
+  border-top: 1px solid #e1e5ec;
+}
+
+.with-conflicts {
+  --mat-button-filled-container-color: var(--mat-sys-error);
+  --mat-button-filled-label-text-color: var(--mat-sys-on-error);
+}

@@ -1,0 +1,53 @@
+mat-toolbar {
+  --mat-toolbar-container-background-color: var(--mat-sys-primary);
+  --mat-toolbar-container-text-color: var(--mat-sys-on-primary);
+  height: auto;
+  min-height: 64px;
+  padding: 0 32px;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  font-family: Roboto, system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+
+.brand {
+  font-size: 20px;
+  font-weight: 500;
+  margin-right: 12px;
+}
+
+nav {
+  display: flex;
+  gap: 4px;
+  align-self: stretch;
+}
+
+nav a {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  color: inherit;
+  text-decoration: none;
+  opacity: 0.8;
+}
+
+nav a:hover {
+  opacity: 1;
+}
+
+nav a.active-page {
+  opacity: 1;
+  font-weight: 500;
+  box-shadow: inset 0 -3px 0 #fff;
+}
+
+nav a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+main {
+  display: block;
+}

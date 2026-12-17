@@ -1,0 +1,338 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApplicationInitStatus } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { provideGeneratedClient } from '../../data-access/generated-client';
+import { BlockConfigPage } from './block-config-page';
+
+const blocks = Array.from({ length: 14 }, (_, index) => ({
+  block_id: `B${index + 1}`,
+  traversal_time_s: 30,
+}));
+
+describe('BlockConfigPage', () => {
+  let fixture: ComponentFixture<BlockConfigPage>;
+  let element: HTMLElement;
+  let httpTesting: HttpTestingController;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      imports: [BlockConfigPage],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideGeneratedClient(),
+        { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+      ],
+    });
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+    httpTesting = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(BlockConfigPage);
+    element = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+  });
+
+  afterEach(() => httpTesting.verify());
+
+  async function reply(method: string, body: object | null, status = 200) {
+    const request = await vi.waitFor(() =>
+      httpTesting.expectOne(
+        (candidate) =>
+          candidate.method === method &&
+          candidate.url.startsWith('/api/blocks') &&
+          (method !== 'POST' || candidate.url === '/api/blocks/dry-run'),
+      ),
+    );
+    request.flush(body, { status, statusText: status === 200 ? 'OK' : 'Error' });
+    await fixture.whenStable();
+    return request;
+  }
+
+  async function load() {
+    await reply('GET', blocks);
+  }
+
+  function text(root: Element | null): string {
+    return root?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  }
+
+  function dialog(): Element | null {
+    return document.querySelector('mat-dialog-container');
+  }
+
+  function button(name: string, root: ParentNode = document): HTMLButtonElement {
+    const found = Array.from(root.querySelectorAll('button')).find(
+      (candidate) => (candidate.getAttribute('aria-label') ?? text(candidate)) === name,
+    );
+    if (!found) {
+      throw new Error(`No button named ${name}`);
+    }
+    return found;
+  }
+
+  function input(blockId: string): HTMLInputElement {
+    const found = element.querySelector<HTMLInputElement>(`#time-${blockId}`);
+    if (!found) {
+      throw new Error(`No input for ${blockId}`);
+    }
+    return found;
+  }
+
+  function row(blockId: string): HTMLTableRowElement {
+    return input(blockId).closest('tr') as HTMLTableRowElement;
+  }
+
+  function bar(): string {
+    return text(element.querySelector('.action-bar'));
+  }
+
+  async function type(blockId: string, value: string) {
+    const field = input(blockId);
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+  }
+
+  function click(name: string) {
+    button(name).click();
+    fixture.detectChanges();
+  }
+
+  async function submitTwoChanges() {
+    await load();
+    await type('B3', '45');
+    await type('B5', '20');
+    click('Submit 2 changes');
+    await vi.waitFor(() => expect(dialog()).not.toBeNull());
+  }
+
+  it('01 should show placeholder rows while the blocks load', async () => {
+    expect(element.querySelectorAll('tr.placeholder')).toHaveLength(8);
+    expect(bar()).toContain('No unsaved changes');
+    expect(button('Submit').disabled).toBe(true);
+    expect(button('Discard all').disabled).toBe(true);
+    await load();
+  });
+
+  it('02 should show the load error and load again on Try again', async () => {
+    await reply('GET', null, 500);
+    expect(text(element.querySelector('[role="alert"]'))).toContain(
+      'The backend does not answer. The blocks cannot load.',
+    );
+    expect(element.querySelectorAll('tbody tr')).toHaveLength(0);
+    click('Try again');
+    await load();
+    expect(element.querySelector('[role="alert"]')).toBeNull();
+    expect(element.querySelectorAll('tbody tr')).toHaveLength(14);
+  });
+
+  it('03 should list each block as an input with no changes', async () => {
+    await load();
+    expect(text(element.querySelector('.range'))).toBe('14 blocks · whole seconds from 1 to 3600');
+    expect(element.querySelectorAll('tbody tr')).toHaveLength(14);
+    expect(element.querySelector('table')?.classList).toContain('mat-mdc-table');
+    expect(input('B1').closest('mat-form-field')?.classList).toContain(
+      'mat-form-field-appearance-outline',
+    );
+    expect(input('B1').getAttribute('aria-label')).toBe('Traversal time of B1 in seconds');
+    expect(text(row('B1').querySelector('[role="rowheader"]'))).toBe('B1');
+    expect(text(row('B1').querySelector('.mat-mdc-form-field-text-suffix'))).toBe('s');
+    await vi.waitFor(() => expect(input('B1').value).toBe('30'));
+    expect(bar()).toContain('No unsaved changes');
+    expect(button('Submit').disabled).toBe(true);
+  });
+
+  it('04 should show the error of a row that is not valid and block Submit', async () => {
+    await load();
+    await type('B3', '45');
+    await type('B7', '0');
+    expect(row('B7').classList).toContain('invalid');
+    expect(text(row('B7').querySelector('mat-error'))).toBe('Enter a whole number from 1 to 3600.');
+    expect(row('B7').querySelector('mat-form-field')?.classList).toContain(
+      'mat-form-field-invalid',
+    );
+    expect(input('B7').classList).not.toContain('ng-touched');
+    expect(row('B3').querySelector('mat-error')).toBeNull();
+    expect(input('B7').getAttribute('aria-invalid')).toBe('true');
+    expect(input('B7').getAttribute('aria-describedby')).toBe('error-B7');
+    expect(bar()).toContain('2 unsaved changes');
+    expect(bar()).toContain('1 not valid: B7');
+    expect(button('Submit').disabled).toBe(true);
+    expect(button('Discard all').disabled).toBe(false);
+  });
+
+  it('05 should show each change with Undo and enable Submit', async () => {
+    await load();
+    await type('B3', '45');
+    await type('B5', '20');
+    expect(row('B3').classList).toContain('changed');
+    expect(text(row('B3'))).toContain('30 s → 45 s');
+    expect(bar()).toContain('2 unsaved changes');
+    expect(button('Submit 2 changes').disabled).toBe(false);
+  });
+
+  it('should undo one row', async () => {
+    await load();
+    await type('B3', '45');
+    click('Undo the change of B3');
+    expect(row('B3').classList).not.toContain('changed');
+    await vi.waitFor(() => expect(input('B3').value).toBe('30'));
+    expect(bar()).toContain('No unsaved changes');
+  });
+
+  it('should undo a row that is not valid', async () => {
+    await load();
+    await type('B7', '0');
+    expect(text(row('B7'))).not.toContain('→');
+    click('Undo the change of B7');
+    expect(row('B7').classList).not.toContain('invalid');
+    await vi.waitFor(() => expect(input('B7').value).toBe('30'));
+    expect(bar()).toContain('No unsaved changes');
+  });
+
+  it('should keep the impact dialog open and show progress while the changes apply', async () => {
+    await submitTwoChanges();
+    await reply('POST', { changes: [], conflicts: [] });
+    await vi.waitFor(() => expect(button('Apply 2 changes', dialog() as Element)).toBeTruthy());
+    click('Apply 2 changes');
+    await vi.waitFor(() => expect(text(dialog())).toContain('Saving 2 changes.'));
+    expect(text(dialog())).not.toContain('No new conflicts');
+    expect(button('Cancel', dialog() as Element).disabled).toBe(true);
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    document.querySelector<HTMLElement>('.cdk-overlay-backdrop')?.click();
+    await fixture.whenStable();
+    expect(dialog()).not.toBeNull();
+    await reply('PUT', blocks);
+    await vi.waitFor(() => expect(dialog()).toBeNull());
+  });
+
+  it('should discard all rows', async () => {
+    await load();
+    await type('B3', '45');
+    await type('B7', '0');
+    click('Discard all');
+    expect(element.querySelectorAll('tr.changed, tr.invalid')).toHaveLength(0);
+    await vi.waitFor(() => expect(input('B7').value).toBe('30'));
+    expect(bar()).toContain('No unsaved changes');
+  });
+
+  it('should not count a draft equal to the saved value', async () => {
+    await load();
+    await type('B3', '45');
+    await type('B3', '30');
+    expect(row('B3').classList).not.toContain('changed');
+    expect(bar()).toContain('No unsaved changes');
+    expect(button('Submit').disabled).toBe(true);
+  });
+
+  it('06 should open the dialog in the checking state', async () => {
+    await submitTwoChanges();
+    expect(text(dialog())).toContain('Impact of 2 changes');
+    expect(text(dialog())).toContain('Checking the impact of 2 changes.');
+    expect(button('Close', dialog() as Element)).toBeTruthy();
+    const dryRun = await reply('POST', { changes: [], conflicts: [] });
+    expect(dryRun.request.body).toEqual({
+      changes: [
+        { block_id: 'B3', traversal_time_s: 45 },
+        { block_id: 'B5', traversal_time_s: 20 },
+      ],
+    });
+  });
+
+  it('07 and 10 should show the conflicts, apply with conflicts, and mark the saved blocks', async () => {
+    await submitTwoChanges();
+    await reply('POST', {
+      changes: [],
+      conflicts: [
+        {
+          kind: 'occupancy',
+          message: 'Service 101 and service 102 hold B3 at the same time.',
+          service_ids: [101, 102],
+          block_ids: ['B3'],
+        },
+        {
+          kind: 'overlap',
+          message: 'Services 101 and 102 meet in interlock group 2.',
+          service_ids: [101, 102],
+          block_ids: ['B3', 'B5'],
+        },
+      ],
+    });
+    await vi.waitFor(() => expect(text(dialog())).toContain('2 new conflicts'));
+    expect(text(dialog())).toContain('Occupancy conflict');
+    expect(text(dialog())).toContain('Service 101 and service 102 hold B3 at the same time.');
+    expect(text(dialog())).toContain('B3 and B5 together');
+    const apply = button('Apply with 2 conflicts', dialog() as Element);
+    expect(apply.classList).toContain('with-conflicts');
+
+    apply.click();
+    const saved = blocks.map((block) =>
+      block.block_id === 'B3'
+        ? { ...block, traversal_time_s: 45 }
+        : block.block_id === 'B5'
+          ? { ...block, traversal_time_s: 20 }
+          : block,
+    );
+    const change = await reply('PUT', saved);
+    expect(change.request.body).toEqual({
+      changes: [
+        { block_id: 'B3', traversal_time_s: 45 },
+        { block_id: 'B5', traversal_time_s: 20 },
+      ],
+    });
+    await vi.waitFor(() => expect(dialog()).toBeNull());
+    expect(text(element.querySelector('.saved-message'))).toBe('✓2 blocks saved: B3, B5.');
+    expect(text(row('B3'))).toContain('Saved');
+    expect(text(row('B1'))).not.toContain('Saved');
+    expect(bar()).toContain('No unsaved changes');
+  });
+
+  it('08 should show no conflicts and the difference of each change', async () => {
+    await submitTwoChanges();
+    await reply('POST', { changes: [], conflicts: [] });
+    await vi.waitFor(() => expect(text(dialog())).toContain('No new conflicts. You can apply.'));
+    const cells = Array.from(dialog()?.querySelectorAll('tbody tr') ?? [], (tableRow) =>
+      Array.from(tableRow.children, text),
+    );
+    expect(cells).toEqual([
+      ['B3', '30 s', '45 s', '+15 s'],
+      ['B5', '30 s', '20 s', '-10 s'],
+    ]);
+    expect(button('Apply 2 changes', dialog() as Element).classList).not.toContain(
+      'with-conflicts',
+    );
+  });
+
+  it('09 should show the error state when the dry run fails and keep the drafts', async () => {
+    await submitTwoChanges();
+    await reply('POST', null, 500);
+    await vi.waitFor(() => expect(text(dialog())).toContain('Impact check failed'));
+    expect(text(dialog())).toContain('The backend did not answer, so the impact is unknown.');
+    click('Close');
+    await vi.waitFor(() => expect(dialog()).toBeNull());
+    expect(bar()).toContain('2 unsaved changes');
+    expect(row('B3').classList).toContain('changed');
+  });
+
+  it('should keep the drafts on Cancel', async () => {
+    await submitTwoChanges();
+    await reply('POST', { changes: [], conflicts: [] });
+    await vi.waitFor(() => expect(button('Cancel', dialog() as Element)).toBeTruthy());
+    click('Cancel');
+    await vi.waitFor(() => expect(dialog()).toBeNull());
+    expect(bar()).toContain('2 unsaved changes');
+    expect(button('Submit 2 changes').disabled).toBe(false);
+  });
+
+  it('should ask before unload only when unsaved changes exist', async () => {
+    await load();
+    const clean = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(clean);
+    expect(clean.defaultPrevented).toBe(false);
+    await type('B3', '45');
+    const dirty = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(dirty);
+    expect(dirty.defaultPrevented).toBe(true);
+  });
+});

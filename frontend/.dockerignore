@@ -1,0 +1,8 @@
+node_modules
+dist
+.angular
+.vscode
+coverage
+README.md
+Dockerfile
+.dockerignore
