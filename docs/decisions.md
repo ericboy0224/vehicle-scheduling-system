@@ -369,3 +369,11 @@ The coordinator answered the open questions of the T-3 backend worker, and the u
 
 Trade-off: Codegen adds one more generated file, but the frontend and the backend cannot disagree about which path is valid.
 
+## D-31 A drawer floats over the page
+
+A drawer opens from the right over the page and never pushes the page content. The list under it keeps its width and its columns. This replaces D-27 item 2. The Schedule Editor drawer is 480 px wide, and it takes the full width on a screen narrower than 600 px.
+
+A new platform in a path gets a stop time of 60 seconds. The user can change it.
+
+Trade-off: The drawer hides part of the list while it is open. The gain is that the list does not move each time the drawer opens.
+
