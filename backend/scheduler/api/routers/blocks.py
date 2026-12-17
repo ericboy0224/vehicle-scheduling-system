@@ -1,0 +1,32 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
+
+from scheduler.api import deps
+from scheduler.api.schemas.blocks import Impact, TraversalTimeChanges
+from scheduler.api.schemas.errors import ERROR_RESPONSES, SERVER_ERROR_RESPONSES
+from scheduler.app.ports import UnitOfWork
+from scheduler.app.use_cases import blocks
+from scheduler.domain.track.block import Block
+
+router = APIRouter(prefix="/blocks", tags=["blocks"], responses=SERVER_ERROR_RESPONSES)
+
+CurrentUnitOfWork = Annotated[UnitOfWork, Depends(deps.unit_of_work)]
+
+
+@router.get("")
+def list_blocks(unit_of_work: CurrentUnitOfWork) -> list[Block]:
+    return blocks.list_blocks(unit_of_work)
+
+
+@router.post("/dry-run", responses=ERROR_RESPONSES)
+def dry_run_traversal_times(body: TraversalTimeChanges, unit_of_work: CurrentUnitOfWork) -> Impact:
+    conflicts = blocks.dry_run_traversal_times(unit_of_work, body.to_blocks())
+    return Impact(changes=body.changes, conflicts=conflicts)
+
+
+@router.put("", responses=ERROR_RESPONSES)
+def change_traversal_times(
+    body: TraversalTimeChanges, unit_of_work: CurrentUnitOfWork
+) -> list[Block]:
+    return blocks.change_traversal_times(unit_of_work, body.to_blocks())

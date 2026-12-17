@@ -1,0 +1,48 @@
+[importlinter]
+root_package = scheduler
+include_external_packages = True
+
+[importlinter:contract:backend-layers]
+name = Backend layers
+type = layers
+layers =
+    scheduler.contract
+    scheduler.main
+    scheduler.api | scheduler.infra
+    scheduler.app | scheduler.config
+    scheduler.domain
+
+[importlinter:contract:domain-layers]
+name = Domain packages
+type = layers
+containers = scheduler.domain
+layers =
+    generation
+    conflicts
+    timeline
+    schedule
+    track
+
+[importlinter:contract:domain-is-pure]
+name = Domain uses no web or database framework
+type = forbidden
+source_modules = scheduler.domain
+forbidden_modules =
+    fastapi
+    starlette
+    sqlalchemy
+    alembic
+    psycopg
+    scheduler.config
+
+[importlinter:contract:application-is-pure]
+name = Application uses no web or database framework
+type = forbidden
+source_modules = scheduler.app
+forbidden_modules =
+    fastapi
+    starlette
+    sqlalchemy
+    alembic
+    psycopg
+    scheduler.config

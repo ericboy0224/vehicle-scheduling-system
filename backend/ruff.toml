@@ -1,0 +1,7 @@
+line-length = 100
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "ERA", "T20", "TID"]
+
+[lint.flake8-tidy-imports]
+ban-relative-imports = "all"
