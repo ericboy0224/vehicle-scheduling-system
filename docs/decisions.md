@@ -282,7 +282,7 @@ A service stores its start time at the first node and a stop time for each platf
 
 Each change of the schedule follows one rule. The backend first runs a dry run, and the change saves only if it adds no conflict. The backend checks again when it saves. This covers a traversal time change, a service change, and schedule generation (Q-19, Q-21).
 
-A dry run of a traversal time change also lists each service whose times change, with the old times and the new times.
+A dry run of a traversal time change also lists each service whose times change, with the old times and the new times. The Impact holds them as service time changes, ordered by start time, and leaves out each block whose new value equals its saved value.
 
 The system does not keep a change history, does not let a traversal time start at a later time, and does not move later services by itself.
 

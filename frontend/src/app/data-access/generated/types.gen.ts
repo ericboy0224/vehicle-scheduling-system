@@ -110,6 +110,10 @@ export type Impact = {
      * Conflicts
      */
     conflicts: Array<Conflict>;
+    /**
+     * Services
+     */
+    services: Array<ServiceTimeChange>;
 };
 
 /**
@@ -190,6 +194,14 @@ export type ServiceInput = {
      * Path
      */
     path: Array<PathNode>;
+};
+
+/**
+ * ServiceTimeChange
+ */
+export type ServiceTimeChange = {
+    before: Service;
+    after: Service;
 };
 
 /**

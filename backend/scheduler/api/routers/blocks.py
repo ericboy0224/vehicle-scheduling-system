@@ -25,8 +25,17 @@ def list_blocks(unit_of_work: CurrentUnitOfWork) -> list[Block]:
 
 @router.post("/dry-run", responses=ERROR_RESPONSES)
 def dry_run_traversal_times(body: TraversalTimeChanges, unit_of_work: CurrentUnitOfWork) -> Impact:
-    conflicts = blocks.dry_run_traversal_times(unit_of_work, body.to_blocks())
-    return Impact(changes=body.changes, conflicts=conflicts)
+    changes, conflicts, retimed = blocks.dry_run_traversal_times(unit_of_work, body.to_blocks())
+    return Impact.model_validate(
+        {
+            "changes": [change.model_dump() for change in changes],
+            "conflicts": conflicts,
+            "services": [
+                {"before": before.model_dump(), "after": after.model_dump()}
+                for before, after in retimed
+            ],
+        }
+    )
 
 
 @router.put("", responses=error_responses(404, 409, 422))

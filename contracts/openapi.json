@@ -732,12 +732,20 @@
             },
             "type": "array",
             "title": "Conflicts"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceTimeChange"
+            },
+            "type": "array",
+            "title": "Services"
           }
         },
         "type": "object",
         "required": [
           "changes",
-          "conflicts"
+          "conflicts",
+          "services"
         ],
         "title": "Impact"
       },
@@ -886,6 +894,22 @@
           "path"
         ],
         "title": "ServiceInput"
+      },
+      "ServiceTimeChange": {
+        "properties": {
+          "before": {
+            "$ref": "#/components/schemas/Service"
+          },
+          "after": {
+            "$ref": "#/components/schemas/Service"
+          }
+        },
+        "type": "object",
+        "required": [
+          "before",
+          "after"
+        ],
+        "title": "ServiceTimeChange"
       },
       "TimedPathNode": {
         "properties": {

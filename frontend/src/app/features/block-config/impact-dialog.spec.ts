@@ -64,6 +64,7 @@ describe('ImpactDialog', () => {
       changes,
       dryRun: {
         changes,
+        services: [],
         conflicts: [
           {
             kind: 'low_battery',
@@ -99,7 +100,11 @@ describe('ImpactDialog', () => {
   });
 
   it('should apply and close the dialog', async () => {
-    const element = await render({ state: 'checked', changes, dryRun: { changes, conflicts: [] } });
+    const element = await render({
+      state: 'checked',
+      changes,
+      dryRun: { changes, conflicts: [], services: [] },
+    });
     expect(text(element)).toContain('No new conflicts. You can apply.');
     expect(element.querySelector('table')?.classList).toContain('mat-mdc-table');
     expect(
@@ -117,7 +122,7 @@ describe('ImpactDialog', () => {
     const element = await render({
       state: 'applying',
       changes,
-      dryRun: { changes, conflicts: [] },
+      dryRun: { changes, conflicts: [], services: [] },
     });
     expect(text(element)).toContain('Saving 2 changes.');
     expect(element.querySelector('.result')).toBeNull();

@@ -23,8 +23,28 @@ def test_dry_run_returns_all_changes_and_saves_nothing(client: TestClient) -> No
     response = client.post("/blocks/dry-run", json=body)
 
     assert response.status_code == 200
-    assert response.json() == {**body, "conflicts": []}
+    assert response.json() == {**body, "conflicts": [], "services": []}
     assert client.get("/blocks").json() == ALL_BLOCKS
+
+
+def test_dry_run_leaves_out_saved_values_and_lists_retimed_services(client: TestClient) -> None:
+    service = {
+        "vehicle_id": "V1",
+        "start_s": 0,
+        "path": [{"node_id": "Y"}, {"node_id": "B1"}, {"node_id": "P1A", "stop_time_s": 60}],
+    }
+    created = client.post("/services", json=service).json()
+
+    response = client.post("/blocks/dry-run", json=_changes(("B1", 45), ("B2", 30)))
+
+    after = client.put("/blocks", json=_changes(("B1", 45))).json()
+    assert after[0]["traversal_time_s"] == 45
+    assert response.json() == {
+        "changes": [{"block_id": "B1", "traversal_time_s": 45}],
+        "conflicts": [],
+        "services": [{"before": created, "after": client.get("/services").json()[0]}],
+    }
+    assert response.json()["services"][0]["after"]["end_s"] == 105
 
 
 def test_change_saves_all_changes(client: TestClient) -> None:

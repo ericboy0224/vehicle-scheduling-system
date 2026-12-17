@@ -172,12 +172,20 @@ export const ImpactSchema = {
             },
             type: 'array',
             title: 'Conflicts'
+        },
+        services: {
+            items: {
+                $ref: '#/components/schemas/ServiceTimeChange'
+            },
+            type: 'array',
+            title: 'Services'
         }
     },
     type: 'object',
     required: [
         'changes',
-        'conflicts'
+        'conflicts',
+        'services'
     ],
     title: 'Impact'
 } as const;
@@ -331,6 +339,23 @@ export const ServiceInputSchema = {
         'path'
     ],
     title: 'ServiceInput'
+} as const;
+
+export const ServiceTimeChangeSchema = {
+    properties: {
+        before: {
+            $ref: '#/components/schemas/Service'
+        },
+        after: {
+            $ref: '#/components/schemas/Service'
+        }
+    },
+    type: 'object',
+    required: [
+        'before',
+        'after'
+    ],
+    title: 'ServiceTimeChange'
 } as const;
 
 export const TimedPathNodeSchema = {

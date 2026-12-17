@@ -25,7 +25,7 @@ class FakeBlocksGateway {
   dryRun(changes: TraversalTimeChange[]): Promise<Impact> {
     this.dryRunCalls.push(changes);
     return this.failure === null
-      ? Promise.resolve({ changes, conflicts: this.conflicts })
+      ? Promise.resolve({ changes, conflicts: this.conflicts, services: [] })
       : Promise.reject(this.failure);
   }
 
@@ -126,7 +126,7 @@ describe('BlockConfigStore', () => {
     expect(store.impact()).toEqual({
       state: 'checked',
       changes: [{ block_id: 'B1', traversal_time_s: 45 }],
-      dryRun: { changes: [{ block_id: 'B1', traversal_time_s: 45 }], conflicts: [] },
+      dryRun: { changes: [{ block_id: 'B1', traversal_time_s: 45 }], conflicts: [], services: [] },
     });
   });
 

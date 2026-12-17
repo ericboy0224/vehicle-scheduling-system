@@ -40,6 +40,7 @@ This file is the single source of names for documents and code. One concept has 
 | Service input | The values that a user enters for one service: the vehicle, the start time, and the path with its stop times. | |
 | Timed path node | A path node with the arrival time and the departure time that the backend computes (D-26). | |
 | Timed service | A service with its end time and its timed path nodes. A service that is not saved has no service ID. | |
+| Service time change | A service whose times change in a dry run of a traversal time change, with its timed service before and after the change. | |
 | Schedule | The set of all services. | `timetable` |
 | Departure interval | The time between two departures in schedule generation. | `headway`, `frequency` |
 | Generation window | The start time and the end time of schedule generation. | `operating hours`, `service hours` |
@@ -79,7 +80,7 @@ This file is the single source of names for documents and code. One concept has 
 | Block Configuration | The read and write page where a user sets the traversal time of each block. | `block settings` |
 | Draft | The value that a user typed in one row of Block Configuration and did not save yet. | |
 | Unsaved change | A row whose draft is not valid, or is a valid traversal time that differs from the saved value. | `dirty row`, `pending edit` |
-| Impact | The result of a dry run of all unsaved changes: the changes and the new conflicts. | |
+| Impact | The result of a dry run of all unsaved changes: the changes, the new conflicts, and the service time changes. | |
 | Impact dialog | The Block Configuration dialog that shows the impact and asks the user to apply the changes. | `preview dialog` |
 | Leave guard | The route guard that asks the user before the user leaves a page with unsaved changes. | |
 | Leave dialog | The dialog that the leave guard opens. It asks the user to stay or to leave without saving. | `exit dialog` |

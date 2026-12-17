@@ -1,5 +1,6 @@
 from pydantic import BaseModel
 
+from scheduler.api.schemas.services import Service
 from scheduler.domain.conflicts.conflict import Conflict
 from scheduler.domain.track.block import Block, TraversalTime
 
@@ -19,6 +20,12 @@ class TraversalTimeChanges(BaseModel):
         return [change.to_block() for change in self.changes]
 
 
+class ServiceTimeChange(BaseModel):
+    before: Service
+    after: Service
+
+
 class Impact(BaseModel):
     changes: list[TraversalTimeChange]
     conflicts: list[Conflict]
+    services: list[ServiceTimeChange]

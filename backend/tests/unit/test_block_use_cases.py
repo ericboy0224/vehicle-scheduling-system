@@ -37,11 +37,9 @@ def test_list_blocks_uses_track_map_order(unit_of_work) -> None:
 
 
 def test_dry_run_returns_no_new_conflicts_and_saves_nothing(unit_of_work) -> None:
-    conflicts = dry_run_traversal_times(
-        unit_of_work, _changes(("B2", 60), ("B10", 45), ("B14", 3600))
-    )
+    changes = _changes(("B2", 60), ("B10", 45), ("B14", 3600))
 
-    assert conflicts == []
+    assert dry_run_traversal_times(unit_of_work, changes) == (changes, [], [])
     assert unit_of_work.commits == 0
     assert all(block.traversal_time_s == 30 for block in unit_of_work.blocks.list_all())
 
@@ -79,7 +77,7 @@ def _chained_services(unit_of_work) -> None:
 def test_dry_run_lists_changed_blocks_that_cause_each_new_conflict(unit_of_work) -> None:
     _chained_services(unit_of_work)
 
-    [conflict] = dry_run_traversal_times(unit_of_work, _changes(("B5", 90), ("B1", 31)))
+    _, [conflict], _ = dry_run_traversal_times(unit_of_work, _changes(("B5", 90), ("B1", 31)))
 
     assert (conflict.kind, conflict.service_ids, conflict.block_ids) == (
         "overlap",
@@ -96,3 +94,28 @@ def test_change_traversal_times_rejects_new_conflict_and_saves_nothing(unit_of_w
 
     assert unit_of_work.events == ["lock"]
     assert unit_of_work.blocks.blocks["B1"].traversal_time_s == 30
+
+
+def test_dry_run_leaves_out_blocks_that_keep_their_saved_value(unit_of_work) -> None:
+    _chained_services(unit_of_work)
+    unit_of_work.services.add(_service(1000, "Y", "B1", "P1A"))
+
+    changes, conflicts, retimed = dry_run_traversal_times(
+        unit_of_work, _changes(("B1", 30), ("B5", 90))
+    )
+
+    assert changes == _changes(("B5", 90))
+    assert (conflicts, retimed) == ([], [])
+
+
+def test_dry_run_lists_each_service_whose_times_change_by_start_time(unit_of_work) -> None:
+    unit_of_work.services.add(_service(1000, "Y", "B1", "P1A"))
+    unit_of_work.services.add(_service(0, "Y", "B2", "P1B"))
+    unit_of_work.services.add(_service(500, "Y", "B1", "P1A"))
+
+    _, _, retimed = dry_run_traversal_times(unit_of_work, _changes(("B1", 45)))
+
+    assert [
+        (before.service_id, before.end_s, after.service_id, after.end_s)
+        for before, after in retimed
+    ] == [(103, 530, 103, 545), (101, 1030, 101, 1045)]
