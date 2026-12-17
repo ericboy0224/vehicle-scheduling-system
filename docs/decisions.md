@@ -354,3 +354,16 @@ The user accepted the design of T-5 (Conflict report).
 
 Trade-off: Conflicts can appear only through a change outside the API, so the page shows a small safety banner and no conflict list. Schedule generation (T-8) must plan charge time, or it cannot produce a schedule.
 
+## D-30 The services API shapes and the track map codegen
+
+The coordinator answered the open questions of the T-3 backend worker, and the user accepted the track map source for the frontend.
+
+1. A request body is a service input: the vehicle ID, the start time, and the path. Each path node has a node ID and a stop time. Only a platform has a stop time.
+2. A response is a timed service: the service, its end time, and each path node with the computed arrival time and departure time. A service that is not saved has no service ID.
+3. A dry run takes `replaces` and `service`. A delete sends no service. The response holds the timed service and the new conflicts.
+4. A conflict holds its kind, the vehicle IDs, the service IDs, the node IDs, the block IDs, the start time, and the end time. A null service ID marks the service that is not saved.
+5. A path has two nodes or more. A shorter path gives 422.
+6. `make codegen` writes the nodes, the adjacency list, and the interlock groups from the backend domain constants into a TypeScript file in the frontend domain layer. The frontend never copies them by hand. The node coordinates of the track map drawing stay a frontend constant.
+
+Trade-off: Codegen adds one more generated file, but the frontend and the backend cannot disagree about which path is valid.
+
