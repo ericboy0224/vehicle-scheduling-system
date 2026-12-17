@@ -1,4 +1,4 @@
-from sqlalchemy import CheckConstraint, Text
+from sqlalchemy import CheckConstraint, ForeignKey, Identity, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from scheduler.domain.track.track_map import BLOCKS
@@ -16,3 +16,32 @@ class BlockRecord(RecordBase):
 
     block_id: Mapped[str] = mapped_column(Text, primary_key=True)
     traversal_time_s: Mapped[int]
+
+
+class ServiceRecord(RecordBase):
+    __tablename__ = "services"
+    __table_args__ = (
+        CheckConstraint("vehicle_id ~ '^V[0-9]+$'", name="vehicle_id_format"),
+        CheckConstraint("start_s BETWEEN 0 AND 86399", name="start_s_range"),
+    )
+
+    service_id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    vehicle_id: Mapped[str] = mapped_column(Text)
+    start_s: Mapped[int]
+
+
+class PathNodeRecord(RecordBase):
+    __tablename__ = "path_nodes"
+    __table_args__ = (
+        CheckConstraint(
+            "(node_id LIKE 'P%') = (stop_time_s IS NOT NULL)", name="stop_time_s_at_platform"
+        ),
+        CheckConstraint("stop_time_s >= 0", name="stop_time_s_range"),
+    )
+
+    service_id: Mapped[int] = mapped_column(
+        ForeignKey("services.service_id", ondelete="CASCADE"), primary_key=True
+    )
+    seq: Mapped[int] = mapped_column(primary_key=True)
+    node_id: Mapped[str] = mapped_column(Text)
+    stop_time_s: Mapped[int | None]

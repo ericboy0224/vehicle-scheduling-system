@@ -27,7 +27,7 @@ T-2 builds this table. Migration 0002 creates the table and adds the rows B1 to 
 
 ### services
 
-T-3 builds this table.
+T-3 builds this table. Migration 0004 creates it. The CHECKs are `ck_services_vehicle_id_format` and `ck_services_start_s_range`.
 
 | Column | Type | Rule |
 |---|---|---|
@@ -37,7 +37,7 @@ T-3 builds this table.
 
 ### path_nodes
 
-T-3 builds this table. Each row is one path node (Q-17). The primary key is `service_id` and `seq`.
+T-3 builds this table. Migration 0004 creates it. Each row is one path node (Q-17). The primary key is `service_id` and `seq`.
 
 | Column | Type | Rule |
 |---|---|---|
@@ -46,7 +46,7 @@ T-3 builds this table. Each row is one path node (Q-17). The primary key is `ser
 | node_id | text | A node of the track map. The domain checks it. |
 | stop_time_s | integer or null | Set on a platform row only. Zero or more. |
 
-The table has two checks:
+The table has two checks, `ck_path_nodes_stop_time_s_at_platform` and `ck_path_nodes_stop_time_s_range`:
 
 ```sql
 CHECK ((node_id LIKE 'P%') = (stop_time_s IS NOT NULL)),

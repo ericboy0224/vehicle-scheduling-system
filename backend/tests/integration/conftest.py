@@ -39,6 +39,7 @@ def make_session(engine: Engine) -> Iterator[sessionmaker]:
     yield sessionmaker(bind=engine)
     with engine.begin() as connection:
         connection.execute(text("UPDATE blocks SET traversal_time_s = 30"))
+        connection.execute(text("DELETE FROM services"))
 
 
 @pytest.fixture

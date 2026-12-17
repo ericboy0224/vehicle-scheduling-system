@@ -82,6 +82,7 @@ backend/
           versions/
       repos/
         blocks.py
+        services.py
       unit_of_work.py
   tests/
     unit/
