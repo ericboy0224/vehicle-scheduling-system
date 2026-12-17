@@ -113,6 +113,134 @@ export type Impact = {
 };
 
 /**
+ * PathNode
+ */
+export type PathNode = {
+    /**
+     * Node Id
+     */
+    node_id: string;
+    /**
+     * Stop Time S
+     */
+    stop_time_s?: number | null;
+};
+
+/**
+ * Service
+ */
+export type Service = {
+    /**
+     * Service Id
+     */
+    service_id: number;
+    /**
+     * Vehicle Id
+     */
+    vehicle_id: string;
+    /**
+     * Start S
+     */
+    start_s: number;
+    /**
+     * End S
+     */
+    end_s: number;
+    /**
+     * Path
+     */
+    path: Array<TimedPathNode>;
+};
+
+/**
+ * ServiceChange
+ */
+export type ServiceChange = {
+    /**
+     * Replaces
+     */
+    replaces?: number | null;
+    service?: ServiceInput | null;
+};
+
+/**
+ * ServiceImpact
+ */
+export type ServiceImpact = {
+    service: TimedService | null;
+    /**
+     * Conflicts
+     */
+    conflicts: Array<Conflict>;
+};
+
+/**
+ * ServiceInput
+ */
+export type ServiceInput = {
+    /**
+     * Vehicle Id
+     */
+    vehicle_id: string;
+    /**
+     * Start S
+     */
+    start_s: number;
+    /**
+     * Path
+     */
+    path: Array<PathNode>;
+};
+
+/**
+ * TimedPathNode
+ */
+export type TimedPathNode = {
+    /**
+     * Node Id
+     */
+    node_id: string;
+    /**
+     * Stop Time S
+     */
+    stop_time_s: number | null;
+    /**
+     * Arrival S
+     */
+    arrival_s: number;
+    /**
+     * Departure S
+     */
+    departure_s: number;
+};
+
+/**
+ * TimedService
+ */
+export type TimedService = {
+    /**
+     * Service Id
+     */
+    service_id: number | null;
+    /**
+     * Vehicle Id
+     */
+    vehicle_id: string;
+    /**
+     * Start S
+     */
+    start_s: number;
+    /**
+     * End S
+     */
+    end_s: number;
+    /**
+     * Path
+     */
+    path: Array<TimedPathNode>;
+};
+
+/**
  * TraversalTimeChange
  */
 export type TraversalTimeChange = {
@@ -201,6 +329,10 @@ export type ChangeTraversalTimesErrors = {
      */
     404: ErrorResponse;
     /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
      * Unprocessable Content
      */
     422: ErrorResponse;
@@ -255,3 +387,218 @@ export type DryRunTraversalTimesResponses = {
 };
 
 export type DryRunTraversalTimesResponse = DryRunTraversalTimesResponses[keyof DryRunTraversalTimesResponses];
+
+export type ListServicesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/services';
+};
+
+export type ListServicesErrors = {
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type ListServicesError = ListServicesErrors[keyof ListServicesErrors];
+
+export type ListServicesResponses = {
+    /**
+     * Response List Services
+     *
+     * Successful Response
+     */
+    200: Array<Service>;
+};
+
+export type ListServicesResponse = ListServicesResponses[keyof ListServicesResponses];
+
+export type CreateServiceData = {
+    body: ServiceInput;
+    path?: never;
+    query?: never;
+    url: '/services';
+};
+
+export type CreateServiceErrors = {
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type CreateServiceError = CreateServiceErrors[keyof CreateServiceErrors];
+
+export type CreateServiceResponses = {
+    /**
+     * Successful Response
+     */
+    201: Service;
+};
+
+export type CreateServiceResponse = CreateServiceResponses[keyof CreateServiceResponses];
+
+export type DeleteServiceData = {
+    body?: never;
+    path: {
+        /**
+         * Service Id
+         */
+        service_id: number;
+    };
+    query?: never;
+    url: '/services/{service_id}';
+};
+
+export type DeleteServiceErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type DeleteServiceError = DeleteServiceErrors[keyof DeleteServiceErrors];
+
+export type DeleteServiceResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DeleteServiceResponse = DeleteServiceResponses[keyof DeleteServiceResponses];
+
+export type GetServiceData = {
+    body?: never;
+    path: {
+        /**
+         * Service Id
+         */
+        service_id: number;
+    };
+    query?: never;
+    url: '/services/{service_id}';
+};
+
+export type GetServiceErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type GetServiceError = GetServiceErrors[keyof GetServiceErrors];
+
+export type GetServiceResponses = {
+    /**
+     * Successful Response
+     */
+    200: Service;
+};
+
+export type GetServiceResponse = GetServiceResponses[keyof GetServiceResponses];
+
+export type UpdateServiceData = {
+    body: ServiceInput;
+    path: {
+        /**
+         * Service Id
+         */
+        service_id: number;
+    };
+    query?: never;
+    url: '/services/{service_id}';
+};
+
+export type UpdateServiceErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type UpdateServiceError = UpdateServiceErrors[keyof UpdateServiceErrors];
+
+export type UpdateServiceResponses = {
+    /**
+     * Successful Response
+     */
+    200: Service;
+};
+
+export type UpdateServiceResponse = UpdateServiceResponses[keyof UpdateServiceResponses];
+
+export type DryRunServiceChangeData = {
+    body: ServiceChange;
+    path?: never;
+    query?: never;
+    url: '/services/dry-run';
+};
+
+export type DryRunServiceChangeErrors = {
+    /**
+     * Not Found
+     */
+    404: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type DryRunServiceChangeError = DryRunServiceChangeErrors[keyof DryRunServiceChangeErrors];
+
+export type DryRunServiceChangeResponses = {
+    /**
+     * Successful Response
+     */
+    200: ServiceImpact;
+};
+
+export type DryRunServiceChangeResponse = DryRunServiceChangeResponses[keyof DryRunServiceChangeResponses];

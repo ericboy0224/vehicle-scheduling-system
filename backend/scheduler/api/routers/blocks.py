@@ -4,7 +4,11 @@ from fastapi import APIRouter, Depends
 
 from scheduler.api import deps
 from scheduler.api.schemas.blocks import Impact, TraversalTimeChanges
-from scheduler.api.schemas.errors import ERROR_RESPONSES, SERVER_ERROR_RESPONSES
+from scheduler.api.schemas.errors import (
+    ERROR_RESPONSES,
+    SERVER_ERROR_RESPONSES,
+    error_responses,
+)
 from scheduler.app.ports import UnitOfWork
 from scheduler.app.use_cases import blocks
 from scheduler.domain.track.block import Block
@@ -25,7 +29,7 @@ def dry_run_traversal_times(body: TraversalTimeChanges, unit_of_work: CurrentUni
     return Impact(changes=body.changes, conflicts=conflicts)
 
 
-@router.put("", responses=ERROR_RESPONSES)
+@router.put("", responses=error_responses(404, 409, 422))
 def change_traversal_times(
     body: TraversalTimeChanges, unit_of_work: CurrentUnitOfWork
 ) -> list[Block]:

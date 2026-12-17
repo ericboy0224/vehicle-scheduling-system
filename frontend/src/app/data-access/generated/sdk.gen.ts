@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ChangeTraversalTimesData, ChangeTraversalTimesErrors, ChangeTraversalTimesResponses, DryRunTraversalTimesData, DryRunTraversalTimesErrors, DryRunTraversalTimesResponses, ListBlocksData, ListBlocksErrors, ListBlocksResponses, ReadHealthData, ReadHealthErrors, ReadHealthResponses } from './types.gen';
+import type { ChangeTraversalTimesData, ChangeTraversalTimesErrors, ChangeTraversalTimesResponses, CreateServiceData, CreateServiceErrors, CreateServiceResponses, DeleteServiceData, DeleteServiceErrors, DeleteServiceResponses, DryRunServiceChangeData, DryRunServiceChangeErrors, DryRunServiceChangeResponses, DryRunTraversalTimesData, DryRunTraversalTimesErrors, DryRunTraversalTimesResponses, GetServiceData, GetServiceErrors, GetServiceResponses, ListBlocksData, ListBlocksErrors, ListBlocksResponses, ListServicesData, ListServicesErrors, ListServicesResponses, ReadHealthData, ReadHealthErrors, ReadHealthResponses, UpdateServiceData, UpdateServiceErrors, UpdateServiceResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -45,6 +45,57 @@ export const changeTraversalTimes = <ThrowOnError extends boolean = false>(optio
  */
 export const dryRunTraversalTimes = <ThrowOnError extends boolean = false>(options: Options<DryRunTraversalTimesData, ThrowOnError>): RequestResult<DryRunTraversalTimesResponses, DryRunTraversalTimesErrors, ThrowOnError> => (options.client ?? client).post<DryRunTraversalTimesResponses, DryRunTraversalTimesErrors, ThrowOnError>({
     url: '/blocks/dry-run',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List Services
+ */
+export const listServices = <ThrowOnError extends boolean = false>(options?: Options<ListServicesData, ThrowOnError>): RequestResult<ListServicesResponses, ListServicesErrors, ThrowOnError> => (options?.client ?? client).get<ListServicesResponses, ListServicesErrors, ThrowOnError>({ url: '/services', ...options });
+
+/**
+ * Create Service
+ */
+export const createService = <ThrowOnError extends boolean = false>(options: Options<CreateServiceData, ThrowOnError>): RequestResult<CreateServiceResponses, CreateServiceErrors, ThrowOnError> => (options.client ?? client).post<CreateServiceResponses, CreateServiceErrors, ThrowOnError>({
+    url: '/services',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete Service
+ */
+export const deleteService = <ThrowOnError extends boolean = false>(options: Options<DeleteServiceData, ThrowOnError>): RequestResult<DeleteServiceResponses, DeleteServiceErrors, ThrowOnError> => (options.client ?? client).delete<DeleteServiceResponses, DeleteServiceErrors, ThrowOnError>({ url: '/services/{service_id}', ...options });
+
+/**
+ * Get Service
+ */
+export const getService = <ThrowOnError extends boolean = false>(options: Options<GetServiceData, ThrowOnError>): RequestResult<GetServiceResponses, GetServiceErrors, ThrowOnError> => (options.client ?? client).get<GetServiceResponses, GetServiceErrors, ThrowOnError>({ url: '/services/{service_id}', ...options });
+
+/**
+ * Update Service
+ */
+export const updateService = <ThrowOnError extends boolean = false>(options: Options<UpdateServiceData, ThrowOnError>): RequestResult<UpdateServiceResponses, UpdateServiceErrors, ThrowOnError> => (options.client ?? client).put<UpdateServiceResponses, UpdateServiceErrors, ThrowOnError>({
+    url: '/services/{service_id}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Dry Run Service Change
+ */
+export const dryRunServiceChange = <ThrowOnError extends boolean = false>(options: Options<DryRunServiceChangeData, ThrowOnError>): RequestResult<DryRunServiceChangeResponses, DryRunServiceChangeErrors, ThrowOnError> => (options.client ?? client).post<DryRunServiceChangeResponses, DryRunServiceChangeErrors, ThrowOnError>({
+    url: '/services/dry-run',
     ...options,
     headers: {
         'Content-Type': 'application/json',

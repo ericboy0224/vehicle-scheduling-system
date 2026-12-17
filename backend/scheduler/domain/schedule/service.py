@@ -49,6 +49,7 @@ class UnknownServiceError(Exception):
 
 
 class TimedPathNode(PathNode):
+    stop_time_s: StopTime | None
     arrival_s: int
     departure_s: int
 

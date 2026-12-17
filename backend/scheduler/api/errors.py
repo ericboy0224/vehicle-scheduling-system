@@ -4,6 +4,9 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from scheduler.api.schemas.errors import ErrorResponse, FieldError
+from scheduler.domain.conflicts.conflict import NewConflictError
+from scheduler.domain.schedule.service import UnknownServiceError
+from scheduler.domain.track.adjacency import PathError
 from scheduler.domain.track.block import (
     DuplicateBlockError,
     EmptyChangesError,
@@ -57,6 +60,25 @@ async def _empty_changes(request: Request, exc: EmptyChangesError) -> JSONRespon
     return _change_error(422, "validation_error", "changes", exc)
 
 
+def _is_dry_run(request: Request) -> bool:
+    return request.url.path.endswith("/dry-run")
+
+
+async def _path_error(request: Request, exc: PathError) -> JSONResponse:
+    prefix = "service.path" if _is_dry_run(request) else "path"
+    field = prefix if exc.position is None else f"{prefix}.{exc.position}.node_id"
+    return _change_error(422, "invalid_path", field, exc)
+
+
+async def _unknown_service(request: Request, exc: UnknownServiceError) -> JSONResponse:
+    field = "replaces" if _is_dry_run(request) else "service_id"
+    return _change_error(404, "unknown_service", field, exc)
+
+
+async def _new_conflict(request: Request, exc: NewConflictError) -> JSONResponse:
+    return _error(409, ErrorResponse(code="new_conflict", message=str(exc), field_errors=[]))
+
+
 async def _http_error(request: Request, exc: HTTPException) -> JSONResponse:
     return _error(
         exc.status_code,
@@ -81,4 +103,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(UnknownBlockError, _unknown_block)
     app.add_exception_handler(DuplicateBlockError, _duplicate_block)
     app.add_exception_handler(EmptyChangesError, _empty_changes)
+    app.add_exception_handler(PathError, _path_error)
+    app.add_exception_handler(UnknownServiceError, _unknown_service)
+    app.add_exception_handler(NewConflictError, _new_conflict)
     app.add_exception_handler(HTTPException, _http_error)

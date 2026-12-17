@@ -182,6 +182,236 @@ export const ImpactSchema = {
     title: 'Impact'
 } as const;
 
+export const PathNodeSchema = {
+    properties: {
+        node_id: {
+            type: 'string',
+            title: 'Node Id'
+        },
+        stop_time_s: {
+            anyOf: [
+                {
+                    type: 'integer',
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Stop Time S'
+        }
+    },
+    type: 'object',
+    required: [
+        'node_id'
+    ],
+    title: 'PathNode'
+} as const;
+
+export const ServiceSchema = {
+    properties: {
+        service_id: {
+            type: 'integer',
+            title: 'Service Id'
+        },
+        vehicle_id: {
+            type: 'string',
+            title: 'Vehicle Id'
+        },
+        start_s: {
+            type: 'integer',
+            title: 'Start S'
+        },
+        end_s: {
+            type: 'integer',
+            title: 'End S'
+        },
+        path: {
+            items: {
+                $ref: '#/components/schemas/TimedPathNode'
+            },
+            type: 'array',
+            title: 'Path'
+        }
+    },
+    type: 'object',
+    required: [
+        'service_id',
+        'vehicle_id',
+        'start_s',
+        'end_s',
+        'path'
+    ],
+    title: 'Service'
+} as const;
+
+export const ServiceChangeSchema = {
+    properties: {
+        replaces: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Replaces'
+        },
+        service: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/ServiceInput'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        }
+    },
+    type: 'object',
+    title: 'ServiceChange'
+} as const;
+
+export const ServiceImpactSchema = {
+    properties: {
+        service: {
+            anyOf: [
+                {
+                    $ref: '#/components/schemas/TimedService'
+                },
+                {
+                    type: 'null'
+                }
+            ]
+        },
+        conflicts: {
+            items: {
+                $ref: '#/components/schemas/Conflict'
+            },
+            type: 'array',
+            title: 'Conflicts'
+        }
+    },
+    type: 'object',
+    required: [
+        'service',
+        'conflicts'
+    ],
+    title: 'ServiceImpact'
+} as const;
+
+export const ServiceInputSchema = {
+    properties: {
+        vehicle_id: {
+            type: 'string',
+            pattern: '^V[0-9]+$',
+            title: 'Vehicle Id'
+        },
+        start_s: {
+            type: 'integer',
+            maximum: 86399,
+            minimum: 0,
+            title: 'Start S'
+        },
+        path: {
+            items: {
+                $ref: '#/components/schemas/PathNode'
+            },
+            type: 'array',
+            title: 'Path'
+        }
+    },
+    type: 'object',
+    required: [
+        'vehicle_id',
+        'start_s',
+        'path'
+    ],
+    title: 'ServiceInput'
+} as const;
+
+export const TimedPathNodeSchema = {
+    properties: {
+        node_id: {
+            type: 'string',
+            title: 'Node Id'
+        },
+        stop_time_s: {
+            anyOf: [
+                {
+                    type: 'integer',
+                    minimum: 0
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Stop Time S'
+        },
+        arrival_s: {
+            type: 'integer',
+            title: 'Arrival S'
+        },
+        departure_s: {
+            type: 'integer',
+            title: 'Departure S'
+        }
+    },
+    type: 'object',
+    required: [
+        'node_id',
+        'stop_time_s',
+        'arrival_s',
+        'departure_s'
+    ],
+    title: 'TimedPathNode'
+} as const;
+
+export const TimedServiceSchema = {
+    properties: {
+        service_id: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Service Id'
+        },
+        vehicle_id: {
+            type: 'string',
+            title: 'Vehicle Id'
+        },
+        start_s: {
+            type: 'integer',
+            title: 'Start S'
+        },
+        end_s: {
+            type: 'integer',
+            title: 'End S'
+        },
+        path: {
+            items: {
+                $ref: '#/components/schemas/TimedPathNode'
+            },
+            type: 'array',
+            title: 'Path'
+        }
+    },
+    type: 'object',
+    required: [
+        'service_id',
+        'vehicle_id',
+        'start_s',
+        'end_s',
+        'path'
+    ],
+    title: 'TimedService'
+} as const;
+
 export const TraversalTimeChangeSchema = {
     properties: {
         block_id: {
