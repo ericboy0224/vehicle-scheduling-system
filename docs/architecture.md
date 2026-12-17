@@ -148,6 +148,8 @@ frontend/
         delete-dialog.ts
         conflict-list.ts
       schedule-viewer/
+        schedule-viewer-page.ts
+        schedule-viewer-store.ts
       block-config/
         block-config.routes.ts
         block-config-page.ts

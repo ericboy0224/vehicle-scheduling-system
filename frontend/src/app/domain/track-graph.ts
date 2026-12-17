@@ -16,6 +16,9 @@ export const isYard = (nodeId: string): boolean => nodeId === yardId;
 export const isPlatform = (nodeId: string): boolean => platformIdSet.has(nodeId);
 export const isBlock = (nodeId: string): boolean => blockIdSet.has(nodeId);
 
+export const stationOf = (platformId: string): string => `S${platformId.charAt(1)}`;
+export const stationIds: readonly string[] = [...new Set(platformIds.map(stationOf))];
+
 export function nextNodeIds(nodeId: string | null): readonly NodeId[] {
   if (nodeId === null) {
     return nodeIds;

@@ -86,6 +86,9 @@ This file is the single source of names for documents and code. One concept has 
 | Leave dialog | The dialog that the leave guard opens. It asks the user to stay or to leave without saving. | `exit dialog` |
 | Service drawer | The Schedule Editor side panel where a user adds or edits one service and sees its dry run (D-27). | |
 | Delete dialog | The Schedule Editor dialog that shows the dry run of a delete and asks the user to delete the service. | |
+| Gantt chart | The Schedule Viewer chart with one row for each vehicle and one bar for each service (D-28). | |
+| Current time line | The red vertical line in the Gantt chart at the current time of day (D-28). | `now line` |
+| Yard gap | The time that a vehicle waits in the yard between two of its services. The Gantt chart marks it. | |
 | Placeholder row | A gray table row that a page shows while its data loads. | `skeleton row` |
 | Path builder | The part of the track map where a user clicks nodes to build a path. | `route builder`, `path picker` |
 | Playback | The replay of the schedule on the track map at a faster speed. | `simulation`, `simulator`, `replay` |

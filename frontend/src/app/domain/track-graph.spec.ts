@@ -1,4 +1,12 @@
-import { isBlock, isPlatform, isYard, nextNodeIds, nodeIds } from './track-graph';
+import {
+  isBlock,
+  isPlatform,
+  isYard,
+  nextNodeIds,
+  nodeIds,
+  stationIds,
+  stationOf,
+} from './track-graph';
 
 describe('track graph', () => {
   it('should offer every node for the first node of a path', () => {
@@ -24,5 +32,10 @@ describe('track graph', () => {
     expect(isPlatform('B3')).toBe(false);
     expect(isBlock('B14')).toBe(true);
     expect(isBlock('Y')).toBe(false);
+  });
+
+  it('should give each platform its station', () => {
+    expect(stationIds).toEqual(['S1', 'S2', 'S3']);
+    expect(['P1A', 'P1B', 'P2B', 'P3A'].map(stationOf)).toEqual(['S1', 'S1', 'S2', 'S3']);
   });
 });
