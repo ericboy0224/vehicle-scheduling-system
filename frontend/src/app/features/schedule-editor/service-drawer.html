@@ -28,7 +28,7 @@
       id="vehicle"
       inputmode="numeric"
       required
-      pattern="[0-9]+"
+      [errorStateMatcher]="vehicleErrorState"
       [matAutocomplete]="vehicles"
       [disabled]="store.saving()"
       [ngModel]="store.vehicleText()"
@@ -40,7 +40,7 @@
         <mat-option [value]="vehicleId.slice(1)">{{ vehicleId }}</mat-option>
       }
     </mat-autocomplete>
-    <mat-error>Enter a vehicle number, such as 3.</mat-error>
+    <mat-error>Enter a vehicle number from 1 to 999999999, with no leading zero.</mat-error>
   </mat-form-field>
 
   <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -51,13 +51,14 @@
       class="num"
       required
       [matTimepicker]="picker"
+      [errorStateMatcher]="startTimeErrorState"
       [disabled]="store.saving()"
       [ngModel]="store.startTime()"
       (ngModelChange)="store.startTime.set($event)"
     />
     <mat-timepicker-toggle matIconSuffix [for]="picker" [disabled]="store.saving()" />
     <mat-timepicker #picker interval="5m" />
-    <mat-error>Enter a time such as 08:05:30.</mat-error>
+    <mat-error>Enter a time from 00:00:00 to {{ lastStartTime }}, such as 08:05:30.</mat-error>
   </mat-form-field>
 </div>
 

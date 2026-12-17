@@ -30,6 +30,7 @@ const [stopTimeRange] = PathNodeSchema.properties.stop_time_s.anyOf;
 export const minStopTimeS = stopTimeRange.minimum;
 export const maxStopTimeS = stopTimeRange.maximum;
 export const maxStartS = ServiceInputSchema.properties.start_s.maximum;
+export const vehicleIdPattern = new RegExp(ServiceInputSchema.properties.vehicle_id.pattern);
 
 function isResponse<T>(event: HttpEvent<T>): event is HttpResponse<T> {
   return event.type === HttpEventType.Response;

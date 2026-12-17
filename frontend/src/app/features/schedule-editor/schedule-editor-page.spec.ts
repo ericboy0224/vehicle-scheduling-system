@@ -188,6 +188,14 @@ describe('ScheduleEditorPage', () => {
     await settle();
   }
 
+  async function typeVehicle(value: string) {
+    const field = drawer().querySelector('#vehicle') as HTMLInputElement;
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await settle();
+  }
+
   async function dryRun(body: object, status = 200) {
     return reply('POST', `${servicesUrl}/dry-run`, body, status);
   }
@@ -292,6 +300,27 @@ describe('ScheduleEditorPage', () => {
       await settle();
     }
     expect(element.querySelector('app-service-drawer')).toBeNull();
+  });
+
+  it('03 should show a field error for a vehicle or a start time out of range', async () => {
+    await load();
+    await click('+ New service');
+    await addNode('Y');
+    await addNode('B1');
+    await typeStartTime('08:00:00');
+    await dryRun({ service: null, conflicts: [] });
+    for (const vehicle of ['0', '007', '1234567890']) {
+      await typeVehicle(vehicle);
+      expect(text(drawer())).toContain(
+        'Enter a vehicle number from 1 to 999999999, with no leading zero.',
+      );
+    }
+    await typeVehicle('3');
+    expect(text(drawer())).not.toContain('Enter a vehicle number');
+    await typeStartTime('24:00:00');
+    expect(text(drawer())).toContain('Enter a time from 00:00:00 to 23:59:59, such as 08:05:30.');
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    httpTesting.expectNone(`${servicesUrl}/dry-run`);
   });
 
   it('04 should show the spinner while the dry run waits', async () => {

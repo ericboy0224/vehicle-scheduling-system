@@ -12,10 +12,11 @@ import {
   type ServiceInput,
   ServicesGateway,
   type TimedPathNode,
+  vehicleIdPattern,
 } from '../../data-access/gateways/services-gateway';
 import { isBlock, isPlatform, isYard, type NodeId, nextNodeIds } from '../../domain/track-graph';
 
-export { maxStopTimeS, minStopTimeS };
+export { maxStartS, maxStopTimeS, minStopTimeS };
 export type { Conflict, Service } from '../../data-access/gateways/services-gateway';
 
 export const dryRunDelayMs = 400;
@@ -44,8 +45,6 @@ export interface Drawer {
 }
 
 export type WriteState = { state: 'writing' } | { state: 'failed'; error: ErrorResponse } | null;
-
-const vehicleNumberPattern = /^\d+$/;
 
 function vehicleNumber(vehicleId: string): number {
   return Number(vehicleId.slice(1));
@@ -126,8 +125,8 @@ export class ScheduleEditorStore {
     return seconds !== null && seconds <= maxStartS ? seconds : null;
   });
   readonly vehicleId = computed(() => {
-    const text = this.vehicleText().trim();
-    return vehicleNumberPattern.test(text) ? `V${Number(text)}` : null;
+    const vehicleId = `V${this.vehicleText().trim()}`;
+    return vehicleIdPattern.test(vehicleId) ? vehicleId : null;
   });
   readonly nextNodeIds = computed<readonly NodeId[]>(() =>
     nextNodeIds(this.path().at(-1)?.nodeId ?? null),

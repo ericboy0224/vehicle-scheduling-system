@@ -210,12 +210,18 @@ describe('ScheduleEditorStore', () => {
     await wait(1000);
     store.addNode('B1');
     store.addNode('P1A');
-    store.setStopTime(2, 4000);
-    await wait(1000);
+    for (const stopTimeS of [4000, null, 60.5]) {
+      store.setStopTime(2, stopTimeS);
+      await wait(1000);
+    }
     store.setStopTime(2, 60);
-    store.vehicleText.set('X');
-    await wait(1000);
-    store.vehicleText.set('3');
+    for (const vehicleText of ['X', '0', '007', '1234567890', '']) {
+      store.vehicleText.set(vehicleText);
+      expect(store.vehicleId()).toBeNull();
+      await wait(1000);
+    }
+    store.vehicleText.set('999999999');
+    expect(store.vehicleId()).toBe('V999999999');
     store.startTime.set(new Date(Number.NaN));
     await wait(1000);
     expect(gateway.dryRunCalls).toEqual([]);

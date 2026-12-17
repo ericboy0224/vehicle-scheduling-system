@@ -37,6 +37,7 @@ import {
 import { clock } from '../../shared/clock';
 import { ConflictList } from './conflict-list';
 import {
+  maxStartS,
   maxStopTimeS,
   minStopTimeS,
   type PathRow,
@@ -125,6 +126,7 @@ export class ServiceDrawer {
   protected readonly clock = clock;
   protected readonly minStopTimeS = minStopTimeS;
   protected readonly maxStopTimeS = maxStopTimeS;
+  protected readonly lastStartTime = clock(maxStartS);
   protected readonly columns = ['position', 'node', 'stopTime', 'computed'];
   protected readonly replaces = computed(() => this.store.drawer()?.replaces ?? null);
   protected readonly rows = computed<TimedRow[]>(() => {
@@ -146,6 +148,13 @@ export class ServiceDrawer {
       ? next
       : `${next} Pick ${orList(vehicleIds)} to reuse a vehicle, or type another number.`;
   });
+  protected readonly vehicleErrorState: ErrorStateMatcher = {
+    isErrorState: (control) => Boolean(control?.dirty) && this.store.vehicleId() === null,
+  };
+  protected readonly startTimeErrorState: ErrorStateMatcher = {
+    isErrorState: (control) =>
+      Boolean(control?.dirty) && (Boolean(control?.invalid) || this.store.startS() === null),
+  };
   protected readonly trackRow = (index: number) => index;
 
   protected addNode(change: MatSelectChange<string | null>): void {
