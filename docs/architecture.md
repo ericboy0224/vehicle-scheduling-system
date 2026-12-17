@@ -1,0 +1,204 @@
+# Architecture
+
+## Goal
+
+Each change must touch one layer. A bug must lead you to one folder. A tool swap must replace one layer and no other. Tools reject imports that break the direction of a layer.
+
+## System view
+
+```
+Browser
+   |
+Angular frontend --- HTTP and JSON ---> FastAPI backend --- SQL ---> PostgreSQL
+   ^                                         |
+   |                                         v
+   +-- generated client <-- contracts/openapi.json (API contract)
+```
+
+In Docker Compose, nginx in the frontend container serves the page. It sends each path under the API base URL to the backend and removes the `/api` prefix.
+
+The backend owns every rule. The frontend shows data and collects input. The API contract is the only link between the two code bases. Codegen makes the generated client from the API contract.
+
+## Backend layers
+
+The import direction goes down the table. A layer can import only from the layers below it. The root package is `scheduler`. Folder names use the short names in docs/Glossary.md.
+
+| Layer | Folder | Holds | Can import |
+|---|---|---|---|
+| Main | backend/scheduler/main.py | The application factory. It connects adapters to ports. | All layers |
+| API | backend/scheduler/api | Routers, schemas, error mapping, dependency stubs. | Application, domain |
+| Infrastructure | backend/scheduler/infra | Records, repositories, database session, migrations. | Application, domain |
+| Application | backend/scheduler/app | Use cases and ports. | Domain |
+| Domain | backend/scheduler/domain | Entities and rules in Python. | The Python standard library and Pydantic (D-6) |
+
+The API layer and the infrastructure layer do not import each other. The API layer declares dependency stubs. The main module replaces each stub with an adapter.
+
+The domain layer has five packages. The direction inside it goes down the list.
+
+1. generation: schedule generation.
+2. conflicts: one detector for each conflict kind.
+3. timeline: occupancy intervals, battery levels, and the vehicle constants.
+4. schedule: services, stops, vehicles, and the continuity rule.
+5. track: nodes, links, interlock groups, and the path rule.
+
+```
+backend/
+  scheduler/
+    main.py
+    contract.py
+    config.py
+    domain/
+      track/
+        track_map.py
+        block.py
+      schedule/
+      timeline/
+      conflicts/
+        conflict.py
+      generation/
+    app/
+      ports.py
+      use_cases/
+        blocks.py
+    api/
+      routers/
+        blocks.py
+        health.py
+      schemas/
+        blocks.py
+        errors.py
+        health.py
+      deps.py
+      errors.py
+    infra/
+      db/
+        base.py
+        records.py
+        session.py
+        migrations/
+          env.py
+          versions/
+      repos/
+        blocks.py
+      unit_of_work.py
+  tests/
+    unit/
+    integration/
+  alembic.ini
+  .importlinter
+  ruff.toml
+  Dockerfile
+  .dockerignore
+```
+
+## Frontend layers
+
+The import direction goes down the table. A layer can import only from the layers below it.
+
+| Layer | Folder | Holds | Can import |
+|---|---|---|---|
+| Feature | src/app/features/name | One user flow: pages, components, and a store. | Shared, data-access, core, domain |
+| Shared | src/app/shared | Presentational components, such as the track map. | Domain |
+| Data-access | src/app/data-access | Generated client, gateways, and shared stores. | Core, domain |
+| Core | src/app/core | Configuration, error handling, interceptors. | Domain |
+| Domain | src/app/domain | Pure TypeScript: track graph, path builder rules, playback engine. | Nothing |
+
+One feature never imports another feature. State that two features use moves to `data-access/stores`.
+
+The app shell is `src/app/app.ts` and `src/app/app.routes.ts`. It is outside the layer table. It holds the top navigation bar (Q-25). It keeps the backend status as state and does not show it (D-24). It can import features, through lazy routes, and data-access. A feature page file is `features/name/name-page.ts`. If a feature needs a route guard, it exports its routes from `features/name/name.routes.ts`, and the app shell loads them with `loadChildren`. The Angular Material theme is the prebuilt `azure-blue.css`, set in `angular.json` (Q-24).
+
+```
+frontend/
+  openapi-ts.config.ts
+  .dependency-cruiser.cjs
+  Dockerfile
+  nginx.conf
+  .dockerignore
+  src/app/
+    app.ts
+    app.routes.ts
+    domain/
+    core/
+      api-base-url.ts
+    data-access/
+      generated/
+      generated-client.ts
+      gateways/
+      stores/
+    shared/
+    features/
+      schedule-editor/
+      schedule-viewer/
+      block-config/
+        block-config.routes.ts
+        block-config-page.ts
+        block-config-store.ts
+        impact-dialog.ts
+        leave-dialog.ts
+        leave-guard.ts
+      playback/
+```
+
+## Root files
+
+| File | Job |
+|---|---|
+| docker-compose.yml | Starts the db, backend, and frontend containers. The backend waits for the db health check. The backend container runs `alembic upgrade head` before it starts uvicorn. |
+| .github/workflows/ci.yml | The CI workflow. docs/harness.md describes its jobs. |
+
+## API contract and codegen
+
+1. Change a router or a schema in `backend/scheduler/api`.
+2. Run `make contract`. The command writes `contracts/openapi.json`.
+3. Run `make client`. The command writes `frontend/src/app/data-access/generated`.
+4. Commit the contract and the generated client with the backend change.
+
+If the contract and the generated client differ in a pull request, the change is not complete.
+
+## Source of truth
+
+1. The backend serves the track map: nodes, links, and interlock groups. The frontend builds its graph from that answer.
+2. The frontend owns the drawing positions of the nodes. They live in the shared layer.
+3. The backend computes the timeline. Playback only moves along the timeline. The frontend does not repeat any conflict rule.
+4. The backend decides whether a path follows the adjacency list. The path builder uses the track graph only to guide clicks.
+
+## Change locator
+
+| If you need to | Change this |
+|---|---|
+| Fix a wrong conflict result | backend/scheduler/domain/conflicts, plus a unit test |
+| Change a battery number | backend/scheduler/domain/timeline |
+| Fix a path that the system accepts but must reject | backend/scheduler/domain/track |
+| Change the continuity rule | backend/scheduler/domain/schedule |
+| Change schedule generation | backend/scheduler/domain/generation |
+| Add or change a user action | backend/scheduler/app/use_cases |
+| Change a request or a response body | backend/scheduler/api/schemas, then run `make codegen` |
+| Change an error response | backend/scheduler/api/errors.py |
+| Change a table or a query | backend/scheduler/infra |
+| Replace PostgreSQL or the database library | backend/scheduler/infra only |
+| Replace the web framework | backend/scheduler/api and backend/scheduler/main.py only |
+| Replace the client generator | frontend/openapi-ts.config.ts and data-access/generated |
+| Fix a wrong value on a page | The feature folder, then the gateway |
+| Fix the track map drawing | frontend/src/app/shared |
+| Fix a wrong position in playback | frontend/src/app/domain, in the playback code |
+| Change how the frontend reaches the backend | frontend/src/app/core |
+
+## Request flow
+
+This is the flow for a new service.
+
+1. The Schedule Editor calls a gateway.
+2. The gateway calls the generated client.
+3. A router in the API layer parses the request into a schema.
+4. The router calls a use case with domain values.
+5. The use case applies the path rule from the domain layer.
+6. The use case saves the service through a repository port.
+7. An adapter in the infrastructure layer writes the record.
+8. The router returns a schema. The error handler maps each domain error to an HTTP status.
+
+## Test plan
+
+1. Domain tests run without a database. Each rule has a unit test.
+2. Use case tests use fake adapters for the ports. Domain and use case tests live in `tests/unit`.
+3. Integration tests call the API against a PostgreSQL container. Repository and migration tests use the same container. They live in `tests/integration`.
+4. Frontend domain tests cover the track graph and the playback engine.

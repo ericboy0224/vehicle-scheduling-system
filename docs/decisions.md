@@ -1,0 +1,305 @@
+# Decisions
+
+This file holds only the decisions that the user accepted. Proposals, open questions, and discussions live on the ticket board. A decision keeps the ID that it had on the ticket board.
+
+## D-1 Layers with one direction of imports
+
+Each change must touch the smallest layer. The backend has domain, application, API, and infrastructure layers. The frontend has domain, core, data-access, shared, and feature layers. Import tools reject wrong imports.
+
+Trade-off: Small features need more files than a flat structure. The gain is a short path from a symptom to its cause. See the change locator in docs/architecture.md.
+
+## D-2 English only
+
+All text in the repository is English. A file under an i18n folder is exempt. The hygiene check enforces it.
+
+## D-3 No comments without a human notice
+
+Code must explain itself through names. A comment is allowed only after a human notice, and it starts with `keep:`. The hygiene check enforces it.
+
+Trade-off: A hard rule can hide a real need for a comment. The `keep:` prefix is the way out.
+
+## D-4 One Glossary for documents and code
+
+docs/Glossary.md holds one term for each concept. The Avoid column lists words that the hygiene check rejects. AGENTS.md imports the Glossary, so each agent session starts with it.
+
+Trade-off: A new concept needs a Glossary row first. The cost is small. The gain is one name for each thing in code and documents.
+
+## D-5 Docs hold decisions, the ticket board holds the talk
+
+The docs folder holds only accepted decisions and done work. Each file stays short. The ticket board is a Claude artifact. It holds the tickets, the open questions, the discussions, and the experiment data. Docs do not copy the ticket board.
+
+Trade-off: An agent must read the ticket board to see an open discussion. The gain is that docs stay small and every line in them is true.
+
+## D-6 The domain layer uses Pydantic
+
+The domain layer uses Pydantic models for entities and their value checks. It does not import FastAPI, Starlette, or SQLAlchemy. If the shapes are equal, an API schema can reuse a domain entity.
+
+Trade-off: The domain depends on Pydantic, so a major Pydantic release can change domain code. The gain is less mapping code.
+
+## D-7 Ports belong to the application layer
+
+Repository and unit of work protocols live in `app/ports.py`. Adapters in the infrastructure layer implement them. The main module connects them with FastAPI dependency overrides.
+
+Trade-off: The wiring is indirect. The gain is that the API layer never imports the infrastructure layer, and use case tests run with fake repositories.
+
+## D-8 / D-12 API contract first, generated code committed
+
+FastAPI writes `contracts/openapi.json`. Hey API writes the Angular client from it. Both outputs are committed. CI makes sure that a new codegen run gives no difference.
+
+Trade-off: Each interface change needs one extra command. The gain is that the frontend and the backend cannot drift apart.
+
+## D-9 The backend owns every rule
+
+Path checks, conflicts, battery levels, and schedule generation run in the backend only. Playback in the frontend only moves along the timeline.
+
+Trade-off: A hint in the editor waits for one request. The gain is that no rule exists twice.
+
+## D-11 Synchronous database access
+
+The backend uses synchronous SQLAlchemy. FastAPI runs each synchronous endpoint in a thread pool, which is enough for this workload.
+
+## D-13 Short names in paths and identifiers
+
+Folders, files, and identifiers use the short names in the Short names table of docs/Glossary.md. For example, the application layer is the folder `app`, and the infrastructure layer is the folder `infra`. Documents keep the full Glossary terms. The hygiene check rejects a full name in a path.
+
+## D-14 The backend root package is scheduler
+
+The short name `app` is the application layer, so the root package cannot be `app`.
+
+## D-15 No effect in the frontend
+
+The frontend does not call `effect` or `afterRenderEffect`. A derived value uses `computed`. A derived value that a user can also set uses `linkedSignal`. The hygiene check rejects both calls in TypeScript files.
+
+Trade-off: Code that must talk to a non-signal API has no direct tool. The gain is that no code runs as a hidden side effect of a signal change.
+
+## D-17 A walking skeleton first, then vertical slices
+
+The first ticket is the walking skeleton. Each later ticket is a vertical slice for one page. docs/tickets.md shows the status of each ticket.
+
+Trade-off: The first ticket delivers no feature. The gain is that each later ticket adds a feature and does not change the tools.
+
+## D-18 One data model for all tickets
+
+The data model has its own design on the ticket board, apart from the tickets. docs/data-model.md holds the accepted tables. A ticket builds only those tables.
+
+Trade-off: Table design starts before a ticket needs a table. The gain is that the tables fit together, and the README explains one data model.
+
+## D-19 Meaningful commits with a checked format
+
+Each commit is one change with one purpose and one ticket. The commit check rejects a message that breaks the format in docs/harness.md, and the guard blocks `--no-verify`.
+
+Trade-off: Small fixes need their own commit message. The gain is that `git log` leads from a problem to its change and its ticket.
+
+## Q-1 The backend rejects an overlap conflict and a continuity conflict
+
+The backend saves nothing for a create or an update that causes an overlap conflict or a continuity conflict.
+
+Trade-off: A user who changes several linked services must change them in a safe order. The gain is that the stored schedule never has these two conflicts.
+
+## Q-2 Two prototypes pick the map library
+
+One prototype uses Cytoscape.js and one uses ngx-vflow. Each one builds a path from three clicked nodes and moves one vehicle mark. The results pick the library.
+
+## Q-3 Plain signal stores
+
+A feature keeps its state in a store class built on signals. The frontend has no state library.
+
+## Q-4 Four backend layers
+
+The backend keeps the domain, application, API, and infrastructure layers.
+
+## Q-5 The timeline is computed on each request
+
+The backend computes the timeline from the schedule on each request and does not store it.
+
+Trade-off: Each request computes the timeline again. The gain is that the timeline never goes out of sync.
+
+## Q-6 Times are whole seconds from 00:00
+
+Each time in the schedule is a whole number of seconds from 00:00 of the day. For example, 08:00:30 is 28830. The pages show clock times.
+
+Trade-off: A direct database query shows 28830 and not 08:00:30. The gain is that each rule uses integer math with no date and no time zone.
+
+## Q-7 No login
+
+The system has no login, because the requirements do not mention one.
+
+## Q-8 Poetry and pnpm
+
+The backend uses Poetry. The frontend uses pnpm.
+
+## Q-9 No subscribe in components
+
+A component does not call `subscribe`. It turns an observable into a signal with `toSignal`.
+
+## Q-10 Strict TypeScript from the start
+
+The frontend uses `strict`, `strictTemplates`, and no `any` from the first commit.
+
+## Q-11 The guard parses shell commands
+
+The guard splits each `Bash` command into words. It blocks shell writes to generated files. Quoted text does not trigger the dev and build block.
+
+Trade-off: The guard is more complex, and it still cannot see every write.
+
+## Q-13 Alembic migrations
+
+Alembic changes the database tables. The backend container runs `alembic upgrade head` before it starts.
+
+## Q-14 The track map is domain constants
+
+The nodes, the adjacency list, and the interlock groups are constants in the domain layer. The database stores only the traversal time of each block.
+
+Trade-off: The database cannot reject an unknown node in a path. The domain rejects it. The gain is that rule tests need no database.
+
+## Q-15 No vehicle table
+
+A vehicle is the column `services.vehicle_id`. No table holds vehicles.
+
+Trade-off: A typing error makes a new vehicle. The gain is one table less, and schedule generation can make new vehicle IDs.
+
+## Q-16 The system assigns the service ID
+
+The database assigns the service ID as an identity value. A user cannot type or change it. Nothing reads a meaning from the number (D-27).
+
+Trade-off: The number has no meaning, such as a vehicle or a line. The gain is that a duplicate ID cannot occur, and the API needs no duplicate check. A future ticket can add a separate service number with a meaning.
+
+## Q-17 One row for each path node
+
+The table `path_nodes` holds one row for each node of a path, in the order of `seq`. A row at a platform also holds the stop.
+
+Trade-off: A path change replaces all rows of the service. The gain is that each stop stays with its place in the path. A node can occur two times in one path.
+
+## Q-18 The backend derives the times at the yard
+
+Only platforms have times. The backend computes the departure from the yard and the arrival at the yard from the nearest platform time and the traversal times.
+
+Trade-off: A change of a traversal time moves these times. The arrival rule (Q-12) sets the exact calculation.
+
+## Q-19 Schedule generation replaces the schedule
+
+Schedule generation shows a preview first. After the user accepts it, it replaces all services.
+
+Trade-off: Services that a user made by hand are deleted. The page warns the user before the change.
+
+## Q-21 A traversal time change runs a dry run first
+
+A change of a traversal time does not save at once. The backend first computes the conflicts that the new value causes and returns them without a change to the database. The change saves only after the user accepts the result.
+
+Trade-off: The API needs a dry run and an apply step. The gain is that the user sees each new conflict before the schedule changes. This is the same pattern as schedule generation (Q-19).
+
+## Q-20 A traversal time is a whole number from 1 to 3600 seconds
+
+The API, the page, and a CHECK on `blocks` accept only whole numbers from 1 to 3600.
+
+Trade-off: The requirements do not give 3600. The gain is that a typing error, such as one extra zero, does not save.
+
+## Q-22 Block Configuration changes many blocks in one request
+
+`GET /blocks` lists all blocks. `POST /blocks/dry-run` takes `{changes}`, a list of objects with a `block_id` and a `traversal_time_s`. It returns the new conflicts of all changes together and saves nothing (Q-21). `PUT /blocks` takes the same body and saves all changes in one transaction, or none of them. Each conflict lists the changed blocks that cause it. No endpoint changes one block.
+
+Trade-off: An error can belong to any change in the list, so each field error gives the position of the change, such as `changes.2.traversal_time_s`. The gain is one dry run and one confirmation for many changes, and a conflict that two changes cause together shows before anything is saved.
+
+## Q-23 One error format for all endpoints
+
+Each error response uses the `ErrorResponse` schema in the API contract. It has a code, a message, and a list of field errors. An exception handler converts the FastAPI 422 response to this schema.
+
+Trade-off: We write and test the handler. The gain is that the generated client has a type for each error, and later tickets add conflict lists to the same schema.
+
+## Q-24 The frontend uses Angular Material
+
+Pages use Angular Material components for forms, tables, and error messages.
+
+Trade-off: Angular Material is a large dependency with a standard look. The gain is ready form behavior and accessibility.
+
+## Q-25 A top navigation bar holds the pages
+
+The routes are `/schedule-viewer`, `/schedule-editor`, `/block-config`, and `/playback`. The home route redirects to `/schedule-viewer`. The app shell keeps the backend status as state and does not show it (D-24).
+
+Trade-off: Many more pages will need a new layout. The gain is that the track map keeps the full width.
+
+## Q-26 Tests that need PostgreSQL use testcontainers-python
+
+Repository and migration tests start a PostgreSQL container for each test run.
+
+Trade-off: A local run needs Docker, and the tests are slower. The gain is one setup for local runs and CI, with a clean database each time.
+
+## Q-27 No end-to-end test before T-9
+
+Component tests and API tests cover T-2 to T-8. T-9 adds one end-to-end test across pages.
+
+Trade-off: Until T-9, only a manual check proves that the full stack works. The gain is smaller tickets.
+
+## D-20 A CHECK holds the format of the vehicle ID
+
+`services.vehicle_id` has `CHECK (vehicle_id ~ '^V[0-9]+$')`.
+
+Trade-off: The API and the page must give the same rule and error. The gain is that a later vehicles table can add a foreign key without bad IDs in the data.
+
+## D-21 A page starts from an accepted mock
+
+Before a Page stage starts, the agent makes a mock of the page on a design canvas artifact. The user reviews the mock. The page is built only after the user accepts it, and the page must match the mock.
+
+Trade-off: Each page needs one more review step. The gain is that the user decides the layout before code exists, and the page reads as well as the mock.
+
+## D-22 The Block Configuration page edits a batch of blocks
+
+The page follows mock D on the design canvas. Each row is an input. A changed row shows its saved value and its new value, and it has an Undo button. A value that equals the saved value is not a change. Submit opens a dialog that shows the dry run of all changes, with Apply and Cancel. Cancel keeps the changes on the page. If unsaved changes exist, the page asks before the user leaves it, through a route guard and the `beforeunload` event.
+
+Trade-off: The page holds a draft of many rows, so the store and the tests are larger. The gain is that the user sees the impact of all changes together, because the range of values is small.
+
+## D-23 The hygiene check enforces Angular Material controls
+
+In a template under `frontend/src/app`, the hygiene check rejects a native `table`, `input`, `textarea`, `select`, or `button` that does not use its Angular Material form (Q-24). The frontend rule file says the same. A mock decides the look, and Q-24 decides the component. If the two disagree, the agent asks the user. A mock names the Material component of each control.
+
+Trade-off: A page cannot use a native control without a change to this decision. The gain is that an agent cannot replace a Material component on its own, as happened on the T-2 page.
+
+## D-24 The backend status is state, not a visible part of the page
+
+The app shell reads the health check and keeps the result in the signal `backendStatus`. The navigation bar does not show it. A page shows its own error state when a call fails, such as the load error of Block Configuration.
+
+Trade-off: A user does not see that the backend is down until a page call fails. The gain is that the navigation bar shows only the pages, and the status stays available to code.
+
+## D-25 Each review finding becomes a check
+
+A light review of the harness found 30 rule breaks, and no check caught any of them. The user accepted the recommended fixes:
+
+1. The hygiene check reads inline templates in TypeScript files, and its tag pattern skips quoted attribute values.
+2. The hygiene check makes sure that each repository path in docs and rule files exists.
+3. `make check` runs the same checks as CI. The Stop hook runs the fast part. CI also runs Prettier.
+4. The layer checks forbid Angular, RxJS, and d3 in the frontend domain layer. They forbid `scheduler.config`, Alembic, and psycopg in the backend domain and application layers. A unit test fails if it loads the database code.
+5. ESLint rejects `subscribe` in a component and the suffix Service. `firstValueFrom` is allowed only for the result of a dialog.
+6. Each error response of the backend is an `ErrorResponse`, also for an unexpected error (Q-23).
+7. The database rejects an unknown block ID, and a test makes sure that the records and the migrations match.
+8. The frontend reads the traversal time range from the API contract.
+9. Before a ticket is Done, three light review workers check the backend, the frontend, and the harness. Each reads at most 10 files. Each finding becomes a check, a rule, or an open question.
+
+Trade-off: The hooks take a few more seconds, and each ticket has one more review step. The gain is that a rule break is found when it happens, not in a later review.
+
+## D-26 The backend computes every stop from the start time
+
+A service stores its start time at the first node and a stop time for each platform. The backend computes each arrival time and each departure time from these values and the traversal times. A block takes its traversal time. A platform takes its stop time. This replaces Q-12 and Q-18.
+
+Each change of the schedule follows one rule. The backend first runs a dry run, and the change saves only if it adds no conflict. The backend checks again when it saves. This covers a traversal time change, a service change, and schedule generation (Q-19, Q-21).
+
+A dry run of a traversal time change also lists each service whose times change, with the old times and the new times.
+
+The system does not keep a change history, does not let a traversal time start at a later time, and does not move later services by itself.
+
+Trade-off: R-1 names an arrival time and a departure time for each platform. The system computes them, and a user does not type them. The gain is that a stored time cannot disagree with the traversal times, and a user can undo a traversal time change when the user sets the old value again.
+
+## D-27 The Schedule Editor design
+
+The user accepted the design of the Schedule Editor page.
+
+1. The page shows a list of services, grouped by vehicle and sorted by start time.
+2. A drawer opens from the right side and pushes the list. The list keeps four columns: service, vehicle, start, and end.
+3. The user enters the vehicle, the start time, the path, and a stop time for each platform. The backend computes every other time (D-26).
+4. The vehicle field starts with V. It shows the next free number, and a list of the vehicles in use.
+5. The start time uses the Material timepicker with options every 5 minutes. A user can also type the time to the second.
+6. The path grows one node at a time. A select shows only the valid next nodes. The track map is not on this page (T-6).
+7. After each change, the page waits 0.4 seconds, then sends a dry run. A new request cancels an older one. The page sends nothing while the form is not valid.
+8. Save and Delete are possible only if the dry run shows no new conflict. The backend checks again and answers 409 with an `ErrorResponse`. A delete can cause a continuity conflict, so it also runs a dry run.
+
+Trade-off: The page sends many small dry run requests. The data is small, so each request is cheap. The gain is that the user sees each time and each conflict before a save.
+

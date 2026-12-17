@@ -1,0 +1,11 @@
+---
+description: Never edit generated files by hand
+paths:
+  - "contracts/**"
+  - "frontend/src/app/data-access/generated/**"
+---
+
+1. The file `contracts/openapi.json` comes from the backend. Do not edit it by hand.
+2. The folder `frontend/src/app/data-access/generated` comes from `contracts/openapi.json`. Do not edit it by hand.
+3. To change the HTTP interface, change a router or a schema in `backend/scheduler/api`. Then run `make codegen`.
+4. Commit the changed contract and the changed generated client together with the backend change.

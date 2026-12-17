@@ -1,0 +1,43 @@
+.PHONY: hooks hygiene hygiene-test contract client codegen arch check check-fast check-backend check-backend-fast check-frontend check-frontend-fast
+
+hooks:
+	git config core.hooksPath .githooks
+
+hygiene:
+	python3 tools/hygiene/check.py --all
+
+hygiene-test:
+	python3 -m unittest discover -s tools/hygiene
+
+contract:
+	cd backend && poetry run python -m scheduler.contract ../contracts/openapi.json
+
+client:
+	cd frontend && pnpm exec openapi-ts
+
+codegen: contract client
+
+arch:
+	cd backend && poetry run lint-imports
+	cd frontend && pnpm exec depcruise src --config .dependency-cruiser.cjs
+
+check: hygiene hygiene-test check-backend check-frontend
+
+check-fast: check-backend-fast check-frontend-fast
+
+check-backend: check-backend-fast
+	cd backend && poetry run pytest
+	cd backend && poetry run alembic upgrade head --sql > /dev/null
+
+check-backend-fast:
+	cd backend && poetry run ruff check .
+	cd backend && poetry run ruff format --check .
+	cd backend && poetry run lint-imports
+
+check-frontend: check-frontend-fast
+	cd frontend && pnpm exec ng test --watch=false
+
+check-frontend-fast:
+	cd frontend && pnpm exec prettier --check src
+	cd frontend && pnpm exec ng lint
+	cd frontend && pnpm exec depcruise src --config .dependency-cruiser.cjs
