@@ -303,3 +303,28 @@ The user accepted the design of the Schedule Editor page.
 
 Trade-off: The page sends many small dry run requests. The data is small, so each request is cheap. The gain is that the user sees each time and each conflict before a save.
 
+## D-28 The Schedule Viewer design
+
+The user accepted the design of the Schedule Viewer page. The page is read-only and is the start page (Q-25). It uses `GET /services` from T-3 and adds no endpoint.
+
+1. The top of the page is a Gantt chart: one row for each vehicle and one bar for each service, drawn with CSS widths.
+2. A red vertical line shows the current time of day (Q-6). It moves every 30 seconds. If the current time is outside the chart, the chart shows no line.
+3. The chart always fits the whole schedule. A zoom of one or two hours waits for schedule generation (T-8).
+4. Below the chart is a read-only stop table. A user switches between a view by vehicle and a view by station.
+5. A click on a bar or on a row opens the stops of that service inside the row. Several rows can be open at the same time.
+6. The page has no vehicle filter and no station filter. They wait for schedule generation (T-8), when the schedule is large.
+7. The current time comes from the clock of the browser. The system has no time zone, because it watches one site. If a user in another time zone opens the page, the line shows that user's local time. A later change can add one configured time zone for the site.
+8. A burst of change events causes at most one read of `GET /services` in 0.4 seconds. An event with the version on the screen causes no read.
+9. The chart tracks each bar by its service ID, and derives each row with `computed`, so a read redraws only the bars that changed.
+10. The current time line has its own signal and moves with a CSS transform, so it does not redraw the bars.
+11. During a read, the page keeps the old data on the screen and shows no placeholder rows.
+
+Trade-off: The page has two views of the same data, so it needs more tests. The gain is that a user can check the departure interval of each station before T-8 exists.
+
+## Q-31 Live updates use Server-Sent Events
+
+After each successful commit, the backend sends a small event on `GET /events`: the schedule changed, with a new version. The Schedule Viewer and the service list of the Schedule Editor read `GET /services` again when the version differs. The drawer keeps the values that the user is editing. A new connection first gets the current version, so a client misses no change after a reconnect.
+
+The application layer owns a `ScheduleEvents` port. The unit of work calls it after a commit. The first adapter broadcasts inside one backend process. A later adapter can use PostgreSQL `LISTEN` and `NOTIFY` for several processes, with no change to the API.
+
+Trade-off: The events route is the only async route, and nginx needs no buffering on it. The API contract cannot describe the stream, so the frontend gateway for it is written by hand. Safety does not depend on the events: each write still checks for new conflicts (D-26).
