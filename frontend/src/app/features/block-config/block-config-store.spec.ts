@@ -137,7 +137,7 @@ describe('BlockConfigStore', () => {
     const impact = store.impact();
     expect(impact?.state).toBe('failed');
     expect(impact?.state === 'failed' && impact.step).toBe('check');
-    expect(impact?.state === 'failed' && impact.error.code).toBe('unreachable');
+    expect(impact?.state === 'failed' && impact.error.code).toBe('unexpected');
     expect(store.changes()).toHaveLength(1);
   });
 

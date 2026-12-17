@@ -1,10 +1,4 @@
-import {
-  HttpClient,
-  HttpErrorResponse,
-  type HttpEvent,
-  HttpEventType,
-  type HttpResponse,
-} from '@angular/common/http';
+import { HttpClient, type HttpEvent, HttpEventType, type HttpResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, filter, map, type Observable, throwError } from 'rxjs';
 import {
@@ -19,7 +13,7 @@ import {
 } from '../generated';
 import { client } from '../generated/client.gen';
 import { PathNodeSchema, ServiceInputSchema } from '../generated/schemas.gen';
-import { toErrorResponse } from './error-response';
+import { emptyAnswerError, rejectWithErrorResponse, toErrorResponse } from './error-response';
 
 export type {
   Conflict,
@@ -39,10 +33,6 @@ export const maxStartS = ServiceInputSchema.properties.start_s.maximum;
 
 function isResponse<T>(event: HttpEvent<T>): event is HttpResponse<T> {
   return event.type === HttpEventType.Response;
-}
-
-function rejectWithErrorResponse(error: unknown): never {
-  throw toErrorResponse(error);
 }
 
 @Injectable({ providedIn: 'root' })
@@ -84,10 +74,13 @@ export class ServicesGateway {
     });
     return this.http.request<ServiceImpact>(request).pipe(
       filter(isResponse),
-      map((response) => response.body as ServiceImpact),
-      catchError((error: unknown) =>
-        throwError(() => toErrorResponse(error instanceof HttpErrorResponse ? error.error : error)),
-      ),
+      map((response) => {
+        if (response.body === null) {
+          throw emptyAnswerError;
+        }
+        return response.body;
+      }),
+      catchError((error: unknown) => throwError(() => toErrorResponse(error))),
     );
   }
 }

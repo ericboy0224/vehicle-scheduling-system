@@ -62,7 +62,13 @@ describe('BlocksGateway', () => {
     await expect(changed).rejects.toEqual(errorResponse);
   });
 
-  it('should turn an unknown error into an unreachable error response', () => {
-    expect(toErrorResponse(new Error('offline')).code).toBe('unreachable');
+  it('should name the HTTP status when the list fails without an error response', async () => {
+    const blocks = gateway.list();
+    const request = await vi.waitFor(() => httpTesting.expectOne('/api/blocks'));
+    request.flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await expect(blocks).rejects.toMatchObject({
+      message: 'The backend answered with HTTP status 503.',
+    });
+    expect(toErrorResponse(new Error('offline')).code).toBe('unexpected');
   });
 });

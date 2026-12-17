@@ -308,7 +308,7 @@ describe('BlockConfigPage', () => {
     await submitTwoChanges();
     await reply('POST', null, 500);
     await vi.waitFor(() => expect(text(dialog())).toContain('Impact check failed'));
-    expect(text(dialog())).toContain('The backend did not answer, so the impact is unknown.');
+    expect(text(dialog())).toContain('The backend answered with HTTP status 500.');
     click('Close');
     await vi.waitFor(() => expect(dialog()).toBeNull());
     expect(bar()).toContain('2 unsaved changes');

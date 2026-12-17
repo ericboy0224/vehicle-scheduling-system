@@ -8,6 +8,7 @@ import {
   type TraversalTimeChange,
 } from '../generated';
 import { TraversalTimeChangeSchema } from '../generated/schemas.gen';
+import { rejectWithErrorResponse } from './error-response';
 
 export { toErrorResponse } from './error-response';
 
@@ -19,14 +20,20 @@ export const maxTraversalTimeS = TraversalTimeChangeSchema.properties.traversal_
 @Injectable({ providedIn: 'root' })
 export class BlocksGateway {
   list(): Promise<Block[]> {
-    return listBlocks({ throwOnError: true }).then(({ data }) => data);
+    return listBlocks({ throwOnError: true }).then(({ data }) => data, rejectWithErrorResponse);
   }
 
   dryRun(changes: TraversalTimeChange[]): Promise<Impact> {
-    return dryRunTraversalTimes({ body: { changes }, throwOnError: true }).then(({ data }) => data);
+    return dryRunTraversalTimes({ body: { changes }, throwOnError: true }).then(
+      ({ data }) => data,
+      rejectWithErrorResponse,
+    );
   }
 
   change(changes: TraversalTimeChange[]): Promise<Block[]> {
-    return changeTraversalTimes({ body: { changes }, throwOnError: true }).then(({ data }) => data);
+    return changeTraversalTimes({ body: { changes }, throwOnError: true }).then(
+      ({ data }) => data,
+      rejectWithErrorResponse,
+    );
   }
 }

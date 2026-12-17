@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { apiBaseUrl } from '../../core/api-base-url';
 import { provideGeneratedClient } from '../generated-client';
-import { toErrorResponse } from './error-response';
+import { emptyAnswerError, toErrorResponse } from './error-response';
 import { maxStopTimeS, minStopTimeS, ServicesGateway } from './services-gateway';
 
 const servicesUrl = `${apiBaseUrl}/services`;
@@ -122,8 +122,42 @@ describe('ServicesGateway', () => {
     await expect(dryRun).rejects.toEqual(fieldError);
   });
 
-  it('should turn an unknown error into an unreachable error response', () => {
-    expect(toErrorResponse(new Error('offline')).code).toBe('unreachable');
+  it('should name the HTTP status when the error body is not an error response', async () => {
+    const created = gateway.create(input);
+    const request = await vi.waitFor(() => httpTesting.expectOne(servicesUrl));
+    request.flush('<html>Bad Gateway</html>', { status: 502, statusText: 'Bad Gateway' });
+    await expect(created).rejects.toEqual({
+      code: 'http_status',
+      message: 'The backend answered with HTTP status 502.',
+      field_errors: [],
+    });
+  });
+
+  it('should say that the backend did not answer only for status 0', async () => {
+    const services = gateway.list();
+    const request = await vi.waitFor(() => httpTesting.expectOne(servicesUrl));
+    request.error(new ProgressEvent('error'), { status: 0 });
+    await expect(services).rejects.toMatchObject({
+      code: 'unreachable',
+      message: 'The backend did not answer.',
+    });
+    expect(toErrorResponse(new Error('offline')).code).toBe('unexpected');
     expect(toErrorResponse(conflictError)).toBe(conflictError);
+  });
+
+  it('should fail a dry run with an empty body', async () => {
+    const dryRun = firstValueFrom(gateway.dryRun({ replaces: 101 }));
+    httpTesting.expectOne(`${servicesUrl}/dry-run`).flush(null);
+    await expect(dryRun).rejects.toEqual(emptyAnswerError);
+  });
+
+  it('should name the HTTP status of a failed dry run', async () => {
+    const dryRun = firstValueFrom(gateway.dryRun({ replaces: 101 }));
+    httpTesting
+      .expectOne(`${servicesUrl}/dry-run`)
+      .flush(null, { status: 500, statusText: 'Internal Server Error' });
+    await expect(dryRun).rejects.toMatchObject({
+      message: 'The backend answered with HTTP status 500.',
+    });
   });
 });
