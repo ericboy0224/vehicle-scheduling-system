@@ -65,7 +65,7 @@ import { ScheduleEditorStore } from './schedule-editor-store';
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button matButton type="button" mat-dialog-close>Cancel</button>
+      <button matButton type="button" mat-dialog-close [disabled]="store.deleting()">Cancel</button>
       <button matButton="filled" type="button" [disabled]="!store.canDelete()" (click)="delete()">
         Delete
       </button>
@@ -77,7 +77,10 @@ export class DeleteDialog {
   protected readonly store = inject(ScheduleEditorStore);
 
   protected async delete(): Promise<void> {
-    if (await this.store.confirmDelete()) {
+    this.dialogRef.disableClose = true;
+    const deleted = await this.store.confirmDelete();
+    this.dialogRef.disableClose = false;
+    if (deleted) {
       this.dialogRef.close();
     }
   }

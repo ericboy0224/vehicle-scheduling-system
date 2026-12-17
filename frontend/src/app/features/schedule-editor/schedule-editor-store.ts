@@ -173,11 +173,10 @@ export class ScheduleEditorStore {
     source: this.serviceChange,
     computation: () => null,
   });
+  readonly saving = computed(() => this.saveState()?.state === 'writing');
   readonly canSave = computed(
     () =>
-      this.serviceChange() !== undefined &&
-      this.impact()?.conflicts.length === 0 &&
-      this.saveState()?.state !== 'writing',
+      this.serviceChange() !== undefined && this.impact()?.conflicts.length === 0 && !this.saving(),
   );
 
   readonly pathRows = computed<PathRow[]>(() => {
@@ -221,8 +220,9 @@ export class ScheduleEditorStore {
     source: this.deleteTarget,
     computation: () => null,
   });
+  readonly deleting = computed(() => this.deleteState()?.state === 'writing');
   readonly canDelete = computed(
-    () => this.deleteImpact()?.conflicts.length === 0 && this.deleteState()?.state !== 'writing',
+    () => this.deleteImpact()?.conflicts.length === 0 && !this.deleting(),
   );
 
   reload(): void {
@@ -230,6 +230,9 @@ export class ScheduleEditorStore {
   }
 
   openNew(): void {
+    if (this.saving()) {
+      return;
+    }
     this.drawer.set({ replaces: null });
     this.vehicleText.set(String(this.nextVehicleNumber()));
     this.startTime.set(null);
@@ -237,6 +240,9 @@ export class ScheduleEditorStore {
   }
 
   openEdit(service: Service): void {
+    if (this.saving()) {
+      return;
+    }
     this.drawer.set({ replaces: service });
     this.vehicleText.set(service.vehicle_id.slice(1));
     this.startTime.set(timeOfDay(service.start_s));
@@ -246,6 +252,9 @@ export class ScheduleEditorStore {
   }
 
   closeDrawer(): void {
+    if (this.saving()) {
+      return;
+    }
     this.drawer.set(null);
   }
 
@@ -272,20 +281,18 @@ export class ScheduleEditorStore {
     if (!this.canSave() || drawer === null || service === null) {
       return;
     }
-    const writing: WriteState = { state: 'writing' };
-    this.saveState.set(writing);
+    this.saveState.set({ state: 'writing' });
     try {
       await (drawer.replaces
         ? this.gateway.update(drawer.replaces.service_id, service)
         : this.gateway.create(service));
+      this.saveState.set(null);
       this.drawer.set(null);
-      this.services.reload();
     } catch (error) {
-      if (this.saveState() === writing) {
-        this.saveState.set({ state: 'failed', error: toErrorResponse(error) });
-        this.dryRun.reload();
-        this.services.reload();
-      }
+      this.saveState.set({ state: 'failed', error: toErrorResponse(error) });
+      this.dryRun.reload();
+    } finally {
+      this.services.reload();
     }
   }
 
@@ -302,19 +309,20 @@ export class ScheduleEditorStore {
     if (!this.canDelete() || target === null) {
       return false;
     }
-    const writing: WriteState = { state: 'writing' };
-    this.deleteState.set(writing);
+    this.deleteState.set({ state: 'writing' });
     try {
       await this.gateway.delete(target.service_id);
       this.deleteTarget.set(null);
-      this.services.reload();
+      if (this.drawer()?.replaces?.service_id === target.service_id) {
+        this.drawer.set(null);
+      }
       return true;
     } catch (error) {
-      if (this.deleteState() === writing) {
-        this.deleteState.set({ state: 'failed', error: toErrorResponse(error) });
-        this.deleteDryRun.reload();
-      }
+      this.deleteState.set({ state: 'failed', error: toErrorResponse(error) });
+      this.deleteDryRun.reload();
       return false;
+    } finally {
+      this.services.reload();
     }
   }
 }

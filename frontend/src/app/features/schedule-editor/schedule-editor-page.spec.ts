@@ -158,6 +158,20 @@ describe('ScheduleEditorPage', () => {
     await settle();
   }
 
+  function deleteDialog(): Promise<HTMLElement> {
+    return vi.waitFor(() => {
+      const found = document.querySelector('mat-dialog-container');
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+  }
+
+  function pressEscape(target: Element) {
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+    Object.defineProperty(escape, 'keyCode', { value: 27 });
+    target.dispatchEvent(escape);
+  }
+
   async function typeStartTime(value: string) {
     const field = drawer().querySelector('#start-time') as HTMLInputElement;
     field.value = value;
@@ -247,9 +261,7 @@ describe('ScheduleEditorPage', () => {
   it('03 should close the drawer on Escape', async () => {
     await load();
     await click('+ New service');
-    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
-    Object.defineProperty(escape, 'keyCode', { value: 27 });
-    drawer().dispatchEvent(escape);
+    pressEscape(drawer());
     await settle();
     expect(element.querySelector('app-service-drawer')).toBeNull();
   });
@@ -286,21 +298,45 @@ describe('ScheduleEditorPage', () => {
     await dryRun({ service: services[2], conflicts: [] });
     fixture.detectChanges();
     await click('Save', drawer());
+    const controls = Array.from(
+      drawer().querySelectorAll<HTMLInputElement | HTMLButtonElement>(
+        'input:not([readonly]), button',
+      ),
+    );
+    expect(controls.filter((control) => !control.disabled)).toEqual([]);
+    expect(drawer().querySelector('mat-select')?.getAttribute('aria-disabled')).toBe('true');
+    expect(button('Edit service 103').disabled).toBe(true);
+    expect(button('Delete service 103').disabled).toBe(true);
+    expect(button('+ New service').disabled).toBe(true);
+    element.querySelectorAll<HTMLElement>('tr.service')[1].click();
+    pressEscape(drawer());
+    await settle();
+    expect(text(drawer().querySelector('h2'))).toBe('Edit service 101');
     await reply('PUT', `${servicesUrl}/101`, conflictError, 409);
     fixture.detectChanges();
     expect(text(drawer())).toContain(`The save failed: ${conflictError.message}`);
+    expect(button('Edit service 103').disabled).toBe(false);
     await reply('GET', servicesUrl, services);
+    expect(button('Save', drawer()).disabled).toBe(true);
     await dryRun({ service: services[2], conflicts: [continuity] });
+    expect(button('Save', drawer()).disabled).toBe(true);
+  });
+
+  it('05 should block Save after an edit until the new dry run answers', async () => {
+    await load();
+    await click('Edit service 101');
+    await dryRun({ service: services[2], conflicts: [] });
+    expect(button('Save', drawer()).disabled).toBe(false);
+    await typeStartTime('08:00:30');
+    expect(button('Save', drawer()).disabled).toBe(true);
+    await dryRun({ service: timed(101, 'V1', 28830, ['Y', 'B1', 'P1A']), conflicts: [] });
+    expect(button('Save', drawer()).disabled).toBe(false);
   });
 
   it('06 should block a delete that causes a new conflict', async () => {
     await load();
     await click('Delete service 101');
-    const dialog = await vi.waitFor(() => {
-      const found = document.querySelector('mat-dialog-container');
-      expect(found).not.toBeNull();
-      return found as HTMLElement;
-    });
+    const dialog = await deleteDialog();
     expect(text(dialog.querySelector('h2'))).toBe('Delete service 101?');
     const request = await dryRun({ service: null, conflicts: [continuity] });
     expect(request.request.body).toEqual({ replaces: 101 });
@@ -313,11 +349,7 @@ describe('ScheduleEditorPage', () => {
   it('06 should delete a service without a new conflict', async () => {
     await load();
     await click('Delete service 101');
-    const dialog = await vi.waitFor(() => {
-      const found = document.querySelector('mat-dialog-container');
-      expect(found).not.toBeNull();
-      return found as HTMLElement;
-    });
+    const dialog = await deleteDialog();
     await dryRun({ service: null, conflicts: [] });
     fixture.detectChanges();
     expect(button('Delete', dialog).disabled).toBe(false);
@@ -325,5 +357,36 @@ describe('ScheduleEditorPage', () => {
     await reply('DELETE', `${servicesUrl}/101`, null, 204);
     await reply('GET', servicesUrl, services.slice(0, 2));
     await vi.waitFor(() => expect(document.querySelector('mat-dialog-container')).toBeNull());
+  });
+
+  it('06 should keep the dialog open while a delete runs and show its failure', async () => {
+    await load();
+    await click('Delete service 101');
+    const dialog = await deleteDialog();
+    await dryRun({ service: null, conflicts: [] });
+    await click('Delete', dialog);
+    expect(button('Cancel', dialog).disabled).toBe(true);
+    pressEscape(dialog);
+    await settle();
+    expect(document.querySelector('mat-dialog-container')).not.toBeNull();
+    await reply('DELETE', `${servicesUrl}/101`, conflictError, 409);
+    expect(text(dialog)).toContain(`The delete failed: ${conflictError.message}`);
+    expect(button('Cancel', dialog).disabled).toBe(false);
+    await reply('GET', servicesUrl, services);
+    await dryRun({ service: null, conflicts: [continuity] });
+    await click('Cancel', dialog);
+  });
+
+  it('06 should close the drawer when its service is deleted', async () => {
+    await load();
+    await click('Edit service 101');
+    await dryRun({ service: services[2], conflicts: [] });
+    await click('Delete service 101');
+    const dialog = await deleteDialog();
+    await dryRun({ service: null, conflicts: [] });
+    await click('Delete', dialog);
+    await reply('DELETE', `${servicesUrl}/101`, null, 204);
+    await reply('GET', servicesUrl, services.slice(0, 2));
+    await vi.waitFor(() => expect(element.querySelector('app-service-drawer')).toBeNull());
   });
 });

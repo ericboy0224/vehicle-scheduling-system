@@ -68,6 +68,8 @@ class FakeServicesGateway {
   readonly updateCalls: [number, ServiceInput][] = [];
   readonly deleteCalls: number[] = [];
   listCount = 0;
+  holdWrites = false;
+  release: (() => void) | null = null;
 
   list(): Promise<Service[]> {
     this.listCount += 1;
@@ -96,7 +98,7 @@ class FakeServicesGateway {
 
   delete(serviceId: number): Promise<void> {
     this.deleteCalls.push(serviceId);
-    return this.failure === null ? Promise.resolve() : Promise.reject(this.failure);
+    return this.write(undefined);
   }
 
   answer(conflicts: Conflict[], service: TimedService | null = null): void {
@@ -108,8 +110,15 @@ class FakeServicesGateway {
     call?.subscriber.complete();
   }
 
-  private write(service: Service): Promise<Service> {
-    return this.failure === null ? Promise.resolve(service) : Promise.reject(this.failure);
+  private write<T>(result: T): Promise<T> {
+    return new Promise((resolve, reject) => {
+      const settle = () => (this.failure === null ? resolve(result) : reject(this.failure));
+      if (this.holdWrites) {
+        this.release = settle;
+      } else {
+        settle();
+      }
+    });
   }
 }
 
@@ -281,17 +290,62 @@ describe('ScheduleEditorStore', () => {
     expect(gateway.listCount).toBe(listCount + 1);
   });
 
+  it('should block Save after an edit until the new dry run answers', async () => {
+    fillNewService();
+    await wait(dryRunDelayMs);
+    gateway.answer([]);
+    await wait();
+    expect(store.canSave()).toBe(true);
+    store.setStopTime(2, 90);
+    expect(store.canSave()).toBe(false);
+    await wait(dryRunDelayMs);
+    expect(gateway.dryRunCalls).toHaveLength(2);
+    expect(store.canSave()).toBe(false);
+    gateway.answer([]);
+    await wait();
+    expect(store.canSave()).toBe(true);
+  });
+
   it('should show the error response of a 409 and check again', async () => {
     fillNewService();
     await wait(dryRunDelayMs);
     gateway.answer([]);
     await wait();
     gateway.failure = conflictError;
+    const listCount = gateway.listCount;
     await store.save();
-    await wait(dryRunDelayMs);
+    await wait();
     expect(store.saveState()).toEqual({ state: 'failed', error: conflictError });
     expect(store.drawer()).not.toBeNull();
+    expect(gateway.listCount).toBe(listCount + 1);
+    expect(store.canSave()).toBe(false);
+    await wait(dryRunDelayMs);
     expect(gateway.dryRunCalls).toHaveLength(2);
+    expect(store.canSave()).toBe(false);
+    gateway.answer([]);
+    await wait();
+    expect(store.canSave()).toBe(true);
+  });
+
+  it('should keep the drawer while a save runs and show its failure', async () => {
+    fillNewService();
+    await wait(dryRunDelayMs);
+    gateway.answer([]);
+    await wait();
+    const drawer = store.drawer();
+    gateway.holdWrites = true;
+    gateway.failure = conflictError;
+    const saving = store.save();
+    expect(store.saving()).toBe(true);
+    store.openEdit(gateway.services[2]);
+    store.openNew();
+    store.closeDrawer();
+    expect(store.drawer()).toBe(drawer);
+    gateway.release?.();
+    await saving;
+    expect(store.saving()).toBe(false);
+    expect(store.drawer()).toBe(drawer);
+    expect(store.saveState()).toEqual({ state: 'failed', error: conflictError });
   });
 
   it('should fill the drawer from a saved service and update it', async () => {
@@ -338,13 +392,31 @@ describe('ScheduleEditorStore', () => {
     expect(store.deleteTarget()).toBeNull();
   });
 
+  it('should close the drawer when its service is deleted', async () => {
+    store.openEdit(gateway.services[2]);
+    store.openDelete(gateway.services[2]);
+    await wait();
+    gateway.answer([]);
+    await wait();
+    expect(await store.confirmDelete()).toBe(true);
+    expect(store.drawer()).toBeNull();
+  });
+
   it('should show the error response when the backend rejects a delete', async () => {
     store.openDelete(gateway.services[2]);
     await wait();
     gateway.answer([]);
     await wait();
     gateway.failure = conflictError;
-    expect(await store.confirmDelete()).toBe(false);
+    const listCount = gateway.listCount;
+    gateway.holdWrites = true;
+    const deleting = store.confirmDelete();
+    expect(store.deleting()).toBe(true);
+    expect(store.canDelete()).toBe(false);
+    gateway.release?.();
+    expect(await deleting).toBe(false);
+    await wait();
     expect(store.deleteState()).toEqual({ state: 'failed', error: conflictError });
+    expect(gateway.listCount).toBe(listCount + 1);
   });
 });
