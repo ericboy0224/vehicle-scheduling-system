@@ -138,6 +138,11 @@ frontend/
     shared/
     features/
       schedule-editor/
+        schedule-editor-page.ts
+        schedule-editor-store.ts
+        service-drawer.ts
+        delete-dialog.ts
+        conflict-list.ts
       schedule-viewer/
       block-config/
         block-config.routes.ts

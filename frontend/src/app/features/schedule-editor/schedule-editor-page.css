@@ -1,0 +1,164 @@
+:host {
+  display: block;
+  font-family: Roboto, system-ui, sans-serif;
+  color: #1a1c1e;
+  font-size: 15px;
+}
+
+.container {
+  height: calc(100vh - 64px);
+  background: transparent;
+}
+
+.drawer {
+  width: 480px;
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18);
+}
+
+@media (max-width: 599px) {
+  .drawer {
+    width: 100%;
+  }
+}
+
+.page {
+  padding: 32px 24px 64px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+h1 {
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.new {
+  --mat-button-filled-container-shape: 999px;
+}
+
+.load-failure {
+  background: #ffdad6;
+  color: #410002;
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.load-failure span {
+  font-weight: 500;
+}
+
+.load-failure button {
+  margin-left: auto;
+  background: #fff;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e1e5ec;
+  border-radius: 12px;
+  overflow-x: auto;
+  --mat-table-background-color: transparent;
+  --mat-table-header-container-height: 56px;
+  --mat-table-row-item-container-height: 56px;
+  --mat-table-row-item-label-text-size: 15px;
+}
+
+.empty {
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.empty p {
+  line-height: 1.6;
+  margin: 0 0 20px;
+}
+
+table {
+  width: 100%;
+}
+
+th,
+td {
+  border-bottom: 1px solid #e1e5ec;
+  padding: 6px 16px;
+  text-align: left;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+thead th {
+  font-weight: 500;
+  color: #44474e;
+}
+
+tr.group td {
+  background: #f1f2f7;
+  font-weight: 500;
+  color: #44474e;
+}
+
+tr.service {
+  cursor: pointer;
+}
+
+tr.service:hover td {
+  background: #f6f8fd;
+}
+
+tr.service:focus-visible {
+  outline: 2px solid #005cbb;
+  outline-offset: -2px;
+}
+
+tr.selected td,
+tr.selected:hover td {
+  background: #d8e2ff;
+}
+
+.num {
+  font-family: 'Roboto Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.path {
+  white-space: nowrap;
+}
+
+.muted {
+  color: #44474e;
+  font-size: 14px;
+}
+
+.actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.hidden-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.bar {
+  height: 14px;
+  background: #e9edf3;
+  border-radius: 7px;
+}

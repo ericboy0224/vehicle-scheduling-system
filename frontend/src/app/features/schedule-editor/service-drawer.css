@@ -1,0 +1,172 @@
+:host {
+  display: block;
+  padding: 20px;
+  font-size: 15px;
+  color: #1a1c1e;
+  --mat-form-field-container-height: 48px;
+  --mat-form-field-container-vertical-padding: 12px;
+  --mat-form-field-outlined-container-shape: 6px;
+  --mat-table-background-color: transparent;
+  --mat-table-header-container-height: 44px;
+  --mat-table-row-item-container-height: 52px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.service-id {
+  grid-column: 1 / -1;
+  --mat-form-field-outlined-outline-color: #74777f;
+}
+
+.service-id ::ng-deep .mdc-notched-outline > * {
+  border-style: dashed !important;
+}
+
+.arrow {
+  color: #74777f;
+  padding-right: 12px;
+  font-size: 12px;
+}
+
+.hint {
+  color: #44474e;
+  margin: 12px 0;
+  line-height: 1.5;
+}
+
+.path-card {
+  border: 1px solid #e1e5ec;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+
+table {
+  width: 100%;
+}
+
+th {
+  background: #f6f7fc;
+  color: #44474e;
+  font-weight: 500;
+}
+
+th,
+td {
+  padding: 4px 8px;
+  border-bottom: 1px solid #e1e5ec;
+}
+
+.position {
+  width: 32px;
+  color: #74777f;
+}
+
+.chip {
+  display: inline-block;
+  min-width: 44px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #e2e2e9;
+  font-weight: 500;
+}
+
+.chip.platform {
+  background: #d8e2ff;
+}
+
+.chip.yard {
+  background: #ffdbc9;
+}
+
+.stop-time {
+  width: 96px;
+  --mat-form-field-container-height: 40px;
+  --mat-form-field-container-vertical-padding: 8px;
+}
+
+.muted {
+  color: #44474e;
+}
+
+.computed {
+  text-align: right;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.computed.changed {
+  color: #005cbb;
+}
+
+tr.invalid td:first-child {
+  box-shadow: inset 4px 0 0 #ba1a1a;
+}
+
+.num {
+  font-family: 'Roboto Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.add {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  background: #f6f7fc;
+}
+
+.add-node {
+  width: 200px;
+}
+
+.status {
+  margin-top: 16px;
+  min-height: 32px;
+}
+
+.ok {
+  color: #146c2e;
+  margin: 0;
+}
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #c4c6d0;
+  border-top-color: #005cbb;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  vertical-align: middle;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}

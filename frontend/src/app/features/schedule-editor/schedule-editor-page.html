@@ -1,0 +1,130 @@
+<mat-drawer-container class="container" [hasBackdrop]="false">
+  <mat-drawer
+    class="drawer"
+    mode="over"
+    position="end"
+    aria-labelledby="drawer-title"
+    [opened]="drawerOpen()"
+    (closedStart)="store.closeDrawer()"
+  >
+    @if (drawerOpen()) {
+      <app-service-drawer />
+    }
+  </mat-drawer>
+
+  <mat-drawer-content>
+    <div class="page">
+      <div class="head">
+        <h1>Schedule Editor</h1>
+        <button matButton="filled" type="button" class="new" (click)="store.openNew()">
+          + New service
+        </button>
+      </div>
+
+      @if (store.services.error()) {
+        <div class="load-failure" role="alert">
+          <span>The backend does not answer. The services cannot load.</span>
+          <button matButton="outlined" type="button" (click)="store.reload()">Try again</button>
+        </div>
+      }
+
+      @if (isEmpty()) {
+        <div class="card empty">
+          <p>No services yet.<br />A service is one run of one vehicle along one path.</p>
+          <button matButton="filled" type="button" class="new" (click)="store.openNew()">
+            + New service
+          </button>
+        </div>
+      } @else if (!store.services.error()) {
+        <div class="card">
+          <table mat-table aria-label="Services" [dataSource]="listRows()" [trackBy]="trackRow">
+            <ng-container matColumnDef="service">
+              <th mat-header-cell *matHeaderCellDef scope="col">Service</th>
+              <td mat-cell *matCellDef="let row" class="num">{{ row.service.service_id }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="vehicle">
+              <th mat-header-cell *matHeaderCellDef scope="col">Vehicle</th>
+              <td mat-cell *matCellDef="let row">{{ row.service.vehicle_id }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="path">
+              <th mat-header-cell *matHeaderCellDef scope="col">Path (stops)</th>
+              <td mat-cell *matCellDef="let row" class="path">
+                {{ row.stops }} <span class="muted">{{ plural(row.blockCount, 'block') }}</span>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="start">
+              <th mat-header-cell *matHeaderCellDef scope="col">Start</th>
+              <td mat-cell *matCellDef="let row" class="num">{{ clock(row.service.start_s) }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="end">
+              <th mat-header-cell *matHeaderCellDef scope="col">End</th>
+              <td mat-cell *matCellDef="let row" class="num">{{ clock(row.service.end_s) }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef scope="col">
+                <span class="hidden-label">Actions</span>
+              </th>
+              <td mat-cell *matCellDef="let row" class="actions">
+                <button
+                  matIconButton
+                  type="button"
+                  [attr.aria-label]="'Edit service ' + row.service.service_id"
+                  (click)="$event.stopPropagation(); store.openEdit(row.service)"
+                >
+                  ✎
+                </button>
+                <button
+                  matIconButton
+                  type="button"
+                  [attr.aria-label]="'Delete service ' + row.service.service_id"
+                  (click)="$event.stopPropagation(); openDelete(row.service)"
+                >
+                  🗑
+                </button>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="group">
+              <td mat-cell *matCellDef="let group" [attr.colspan]="columns.length">
+                {{ group.vehicleId }} · {{ plural(group.services.length, 'service') }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="placeholder">
+              <td mat-cell *matCellDef="let width" [attr.colspan]="columns.length">
+                <div class="bar" [style.width.%]="width"></div>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="columns"></tr>
+            <tr
+              mat-row
+              *matRowDef="let width; columns: ['placeholder']; when: isPlaceholder"
+              class="placeholder"
+              aria-hidden="true"
+            ></tr>
+            <tr
+              mat-row
+              *matRowDef="let group; columns: ['group']; when: isGroup"
+              class="group"
+            ></tr>
+            <tr
+              mat-row
+              *matRowDef="let row; columns: columns"
+              class="service"
+              tabindex="0"
+              [class.selected]="row.service.service_id === selectedServiceId()"
+              (click)="store.openEdit(row.service)"
+              (keydown.enter)="store.openEdit(row.service)"
+            ></tr>
+          </table>
+        </div>
+      }
+    </div>
+  </mat-drawer-content>
+</mat-drawer-container>
