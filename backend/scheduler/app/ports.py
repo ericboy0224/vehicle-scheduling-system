@@ -22,6 +22,14 @@ class ServiceRepo(Protocol):
     def delete(self, service_id: int) -> None: ...
 
 
+class ScheduleEvents(Protocol):
+    def version(self) -> str: ...
+
+    def publish(self) -> None: ...
+
+    async def wait_for_change(self, version: str) -> str: ...
+
+
 class UnitOfWork(Protocol):
     blocks: BlockRepo
     services: ServiceRepo

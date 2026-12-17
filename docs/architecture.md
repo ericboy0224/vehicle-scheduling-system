@@ -15,7 +15,9 @@ Angular frontend --- HTTP and JSON ---> FastAPI backend --- SQL ---> PostgreSQL
    +-- generated client <-- contracts/openapi.json (API contract)
 ```
 
-In Docker Compose, nginx in the frontend container serves the page. It sends each path under the API base URL to the backend and removes the `/api` prefix.
+In Docker Compose, nginx in the frontend container serves the page. It sends each path under the API base URL to the backend and removes the `/api` prefix. On the events route, nginx does not buffer and waits up to one hour for data (Q-31).
+
+The events route `GET /events` is a Server-Sent Events stream. A new connection first gets the current schedule version. After each commit of the unit of work, the `ScheduleEvents` port sends a schedule event to every open connection. FastAPI sends a keep-alive comment every 15 seconds. The route is not in the API contract, because a gateway written by hand reads the stream (Q-31).
 
 The backend owns every rule. The frontend shows data and collects input. The API contract is the only link between the two code bases. Codegen makes the generated client from the API contract.
 
@@ -67,6 +69,7 @@ backend/
     api/
       routers/
         blocks.py
+        events.py
         health.py
         services.py
       schemas/
@@ -87,6 +90,7 @@ backend/
       repos/
         blocks.py
         services.py
+      schedule_events.py
       unit_of_work.py
   tests/
     unit/

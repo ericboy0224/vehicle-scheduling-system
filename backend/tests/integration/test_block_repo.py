@@ -4,6 +4,7 @@ from sqlalchemy.orm import sessionmaker
 
 from scheduler.domain.track.block import Block
 from scheduler.infra.db.records import BlockRecord
+from scheduler.infra.schedule_events import InProcessScheduleEvents
 from scheduler.infra.unit_of_work import SqlUnitOfWork
 
 
@@ -11,13 +12,13 @@ def _traversal_times(make_session: sessionmaker) -> dict[str, int]:
     with make_session() as session:
         return {
             block.block_id: block.traversal_time_s
-            for block in SqlUnitOfWork(session).blocks.list_all()
+            for block in SqlUnitOfWork(session, InProcessScheduleEvents()).blocks.list_all()
         }
 
 
 def test_unit_of_work_saves_blocks_on_commit(make_session: sessionmaker) -> None:
     with make_session() as session:
-        unit_of_work = SqlUnitOfWork(session)
+        unit_of_work = SqlUnitOfWork(session, InProcessScheduleEvents())
         unit_of_work.blocks.save_all(
             [Block(block_id="B7", traversal_time_s=90), Block(block_id="B2", traversal_time_s=15)]
         )
@@ -30,14 +31,16 @@ def test_unit_of_work_saves_blocks_on_commit(make_session: sessionmaker) -> None
 
 def test_repo_saves_nothing_without_commit(make_session: sessionmaker) -> None:
     with make_session() as session:
-        SqlUnitOfWork(session).blocks.save_all([Block(block_id="B1", traversal_time_s=45)])
+        SqlUnitOfWork(session, InProcessScheduleEvents()).blocks.save_all(
+            [Block(block_id="B1", traversal_time_s=45)]
+        )
 
     assert set(_traversal_times(make_session).values()) == {30}
 
 
 def test_commit_rolls_back_every_block_if_one_fails(make_session: sessionmaker) -> None:
     with make_session() as session, pytest.raises(IntegrityError):
-        unit_of_work = SqlUnitOfWork(session)
+        unit_of_work = SqlUnitOfWork(session, InProcessScheduleEvents())
         unit_of_work.blocks.save_all(
             [
                 Block(block_id="B1", traversal_time_s=45),
