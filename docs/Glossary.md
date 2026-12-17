@@ -101,6 +101,7 @@ This file is the single source of names for documents and code. One concept has 
 | Adapter | A class in the infrastructure layer that implements a port. | |
 | Repository | A port that stores and loads entities of one kind. | `dao` |
 | Unit of work | One database transaction that spans several repositories. | `session scope` |
+| Schedule lock | The PostgreSQL advisory lock that each write takes before it checks for new conflicts again (D-29). | `write lock` |
 | Entity | A domain object that has an identity. | `domain model` |
 | Record | An infrastructure class that maps to one database table. | `orm model`, `db model`, `database model`, `table model` |
 | Schema | An API layer class that describes the body of a request or a response. | `dto` |

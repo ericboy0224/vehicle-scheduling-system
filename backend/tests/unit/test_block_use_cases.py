@@ -5,6 +5,8 @@ from scheduler.app.use_cases.blocks import (
     dry_run_traversal_times,
     list_blocks,
 )
+from scheduler.domain.conflicts.conflict import NewConflictError
+from scheduler.domain.schedule.service import PathNode, ServiceInput
 from scheduler.domain.track.block import (
     Block,
     DuplicateBlockError,
@@ -13,42 +15,28 @@ from scheduler.domain.track.block import (
 )
 
 
-class FakeBlockRepo:
-    def __init__(self) -> None:
-        self.blocks = {
-            f"B{number}": Block(block_id=f"B{number}", traversal_time_s=30)
-            for number in (14, 2, 10, 1, *range(3, 10), 11, 12, 13)
-        }
-
-    def list_all(self) -> list[Block]:
-        return list(self.blocks.values())
-
-    def save_all(self, blocks: list[Block]) -> None:
-        self.blocks.update({block.block_id: block for block in blocks})
-
-
-class FakeUnitOfWork:
-    def __init__(self) -> None:
-        self.blocks = FakeBlockRepo()
-        self.commits = 0
-
-    def commit(self) -> None:
-        self.commits += 1
+def _service(start_s: int, *node_ids: str) -> ServiceInput:
+    return ServiceInput(
+        vehicle_id="V1",
+        start_s=start_s,
+        path=[
+            PathNode(node_id=node_id, stop_time_s=0 if node_id.startswith("P") else None)
+            for node_id in node_ids
+        ],
+    )
 
 
 def _changes(*pairs: tuple[str, int]) -> list[Block]:
     return [Block(block_id=block_id, traversal_time_s=value) for block_id, value in pairs]
 
 
-def test_list_blocks_uses_track_map_order() -> None:
-    assert [block.block_id for block in list_blocks(FakeUnitOfWork())] == [
+def test_list_blocks_uses_track_map_order(unit_of_work) -> None:
+    assert [block.block_id for block in list_blocks(unit_of_work)] == [
         f"B{number}" for number in range(1, 15)
     ]
 
 
-def test_dry_run_returns_no_new_conflicts_and_saves_nothing() -> None:
-    unit_of_work = FakeUnitOfWork()
-
+def test_dry_run_returns_no_new_conflicts_and_saves_nothing(unit_of_work) -> None:
     conflicts = dry_run_traversal_times(
         unit_of_work, _changes(("B2", 60), ("B10", 45), ("B14", 3600))
     )
@@ -58,12 +46,10 @@ def test_dry_run_returns_no_new_conflicts_and_saves_nothing() -> None:
     assert all(block.traversal_time_s == 30 for block in unit_of_work.blocks.list_all())
 
 
-def test_change_traversal_times_commits_all_changes_at_once() -> None:
-    unit_of_work = FakeUnitOfWork()
-
+def test_change_traversal_times_commits_all_changes_at_once(unit_of_work) -> None:
     result = change_traversal_times(unit_of_work, _changes(("B10", 45), ("B1", 90)))
 
-    assert unit_of_work.commits == 1
+    assert unit_of_work.events == ["lock", "commit"]
     assert [block.block_id for block in result] == [f"B{number}" for number in range(1, 15)]
     assert (result[0].traversal_time_s, result[9].traversal_time_s) == (90, 45)
 
@@ -77,11 +63,36 @@ def test_change_traversal_times_commits_all_changes_at_once() -> None:
         (_changes(("B1", 45), ("B99", 30)), UnknownBlockError),
     ],
 )
-def test_invalid_changes_raise_and_save_nothing(use_case, changes, error) -> None:
-    unit_of_work = FakeUnitOfWork()
-
+def test_invalid_changes_raise_and_save_nothing(unit_of_work, use_case, changes, error) -> None:
     with pytest.raises(error):
         use_case(unit_of_work, changes)
 
     assert unit_of_work.commits == 0
     assert all(block.traversal_time_s == 30 for block in unit_of_work.blocks.list_all())
+
+
+def _chained_services(unit_of_work) -> None:
+    unit_of_work.services.add(_service(0, "Y", "B1", "P1A"))
+    unit_of_work.services.add(_service(30, "P1A", "B1", "Y"))
+
+
+def test_dry_run_lists_changed_blocks_that_cause_each_new_conflict(unit_of_work) -> None:
+    _chained_services(unit_of_work)
+
+    [conflict] = dry_run_traversal_times(unit_of_work, _changes(("B5", 90), ("B1", 31)))
+
+    assert (conflict.kind, conflict.service_ids, conflict.block_ids) == (
+        "overlap",
+        [101, 102],
+        ["B1"],
+    )
+
+
+def test_change_traversal_times_rejects_new_conflict_and_saves_nothing(unit_of_work) -> None:
+    _chained_services(unit_of_work)
+
+    with pytest.raises(NewConflictError):
+        change_traversal_times(unit_of_work, _changes(("B1", 31)))
+
+    assert unit_of_work.events == ["lock"]
+    assert unit_of_work.blocks.blocks["B1"].traversal_time_s == 30

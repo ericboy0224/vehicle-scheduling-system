@@ -26,4 +26,6 @@ class UnitOfWork(Protocol):
     blocks: BlockRepo
     services: ServiceRepo
 
+    def lock_schedule(self) -> None: ...
+
     def commit(self) -> None: ...
