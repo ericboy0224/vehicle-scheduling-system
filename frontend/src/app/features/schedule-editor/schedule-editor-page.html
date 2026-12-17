@@ -35,6 +35,15 @@
         </div>
       }
 
+      @if (store.blocks.error()) {
+        <div class="load-failure" role="alert">
+          <span>The traversal times cannot load. The path shows no traversal times.</span>
+          <button matButton="outlined" type="button" (click)="store.blocks.reload()">
+            Try again
+          </button>
+        </div>
+      }
+
       @if (isEmpty()) {
         <div class="card empty">
           <p>No services yet.<br />A service is one run of one vehicle along one path.</p>
@@ -82,6 +91,7 @@
                   type="button"
                   [attr.aria-label]="'Edit service ' + row.service.service_id"
                   [disabled]="store.saving()"
+                  (keydown)="$event.stopPropagation()"
                   (click)="$event.stopPropagation(); store.openEdit(row.service)"
                 >
                   ✎
@@ -91,6 +101,7 @@
                   type="button"
                   [attr.aria-label]="'Delete service ' + row.service.service_id"
                   [disabled]="store.saving()"
+                  (keydown)="$event.stopPropagation()"
                   (click)="$event.stopPropagation(); openDelete(row.service)"
                 >
                   🗑

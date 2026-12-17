@@ -141,20 +141,28 @@ describe('ScheduleEditorPage', () => {
     return Array.from(element.querySelectorAll('.card th')).map(text);
   }
 
-  async function openSelect() {
+  async function nextNodeOptions(): Promise<HTMLElement[]> {
     const trigger = drawer().querySelector('mat-select .mat-mdc-select-trigger') as HTMLElement;
     trigger.click();
     fixture.detectChanges();
     await settle();
-    return Array.from(document.querySelectorAll('mat-option')).map(
-      (option) => option as HTMLElement,
-    );
+    return Array.from(document.querySelectorAll<HTMLElement>('mat-option'));
   }
 
   async function addNode(nodeId: string) {
-    const options = await openSelect();
-    options.find((option) => text(option) === nodeId)?.click();
+    const option = (await nextNodeOptions()).find((candidate) => text(candidate) === nodeId);
+    if (!option) {
+      throw new Error(`No next node ${nodeId}`);
+    }
+    option.click();
     fixture.detectChanges();
+    await settle();
+  }
+
+  async function closeOptions() {
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+    Object.defineProperty(escape, 'keyCode', { value: 27 });
+    document.querySelector('.mat-mdc-select-panel')?.dispatchEvent(escape);
     await settle();
   }
 
@@ -224,12 +232,12 @@ describe('ScheduleEditorPage', () => {
       'Vehicle: V3 is the next free number. Pick V1 or V2 to reuse a vehicle, or type another number.',
     );
 
-    expect(await openSelect()).toHaveLength(21);
-    (await openSelect()).find((option) => text(option) === 'Y')?.click();
-    fixture.detectChanges();
-    expect((await openSelect()).map(text)).toEqual(['B1', 'B2']);
-    (document.querySelector('mat-option') as HTMLElement).click();
-    fixture.detectChanges();
+    expect(await nextNodeOptions()).toHaveLength(21);
+    await closeOptions();
+    await addNode('Y');
+    expect((await nextNodeOptions()).map(text)).toEqual(['B1', 'B2']);
+    await closeOptions();
+    await addNode('B1');
     await addNode('P1A');
     await typeStartTime('08:10:15');
     expect(text(drawer())).toContain('block · 30 s');
@@ -263,6 +271,26 @@ describe('ScheduleEditorPage', () => {
     await click('+ New service');
     pressEscape(drawer());
     await settle();
+    expect(element.querySelector('app-service-drawer')).toBeNull();
+  });
+
+  it('03 should show an error when the traversal times cannot load', async () => {
+    await reply('GET', blocksUrl, null, 500);
+    await reply('GET', servicesUrl, services);
+    expect(text(element.querySelector('[role="alert"]'))).toContain(
+      'The traversal times cannot load.',
+    );
+    await click('Try again', element.querySelector('[role="alert"]') as Element);
+    await reply('GET', blocksUrl, [{ block_id: 'B1', traversal_time_s: 30 }]);
+    expect(element.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('03 should not open the edit form on Enter on a row action', async () => {
+    await load();
+    for (const name of ['Edit service 101', 'Delete service 101']) {
+      button(name).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await settle();
+    }
     expect(element.querySelector('app-service-drawer')).toBeNull();
   });
 
