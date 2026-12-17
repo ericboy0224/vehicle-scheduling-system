@@ -16,11 +16,23 @@ jobs:
           python-version: "3.13"
       - run: make hygiene
       - run: make hygiene-test
-      - name: Commit check
+      - name: Commit check on a pull request
         if: github.event_name == 'pull_request'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          status=0
+          for commit in $(git rev-list --reverse "$BASE..$HEAD"); do
+            echo "Commit $commit"
+            python3 tools/hygiene/commit_msg.py --commit "$commit" || status=1
+          done
+          exit $status
+      - name: Commit check on a push
+        if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+        env:
+          BASE: ${{ github.event.before }}
+          HEAD: ${{ github.sha }}
         run: |
           status=0
           for commit in $(git rev-list --reverse "$BASE..$HEAD"); do

@@ -41,7 +41,7 @@ Ticket: T-3
 
 The guard blocks `git commit --no-verify`, so an agent cannot skip the check.
 
-The command `python3 tools/hygiene/commit_msg.py --commit <hash>` checks one commit. It reads the message and the changed paths of that commit. On a pull request, the CI workflow runs it on each commit of the pull request.
+The command `python3 tools/hygiene/commit_msg.py --commit <hash>` checks one commit. It reads the message and the changed paths of that commit. The CI workflow runs it on each commit of a pull request. On a push, it runs it on each commit from `github.event.before` to `github.sha`.
 
 ## Hygiene check
 
@@ -165,7 +165,7 @@ GitHub Actions runs .github/workflows/ci.yml on each push and each pull request.
 
 | Job | Checks |
 |---|---|
-| hygiene | `make hygiene`, `make hygiene-test`, and the commit check on each commit of a pull request. |
+| hygiene | `make hygiene`, `make hygiene-test`, and the commit check on each commit of a pull request or a push. |
 | backend | Ruff, pytest, the backend layer check, and `alembic upgrade head --sql`. |
 | frontend | Prettier, lint, the frontend layer check, the unit tests, and the production build. |
 | codegen | `make codegen`, then `git diff --exit-code` on the API contract, the generated client, and the track map file. |
