@@ -328,3 +328,24 @@ After each successful commit, the backend sends a small event on `GET /events`: 
 The application layer owns a `ScheduleEvents` port. The unit of work calls it after a commit. The first adapter broadcasts inside one backend process. A later adapter can use PostgreSQL `LISTEN` and `NOTIFY` for several processes, with no change to the API.
 
 Trade-off: The events route is the only async route, and nginx needs no buffering on it. The API contract cannot describe the stream, so the frontend gateway for it is written by hand. Safety does not depend on the events: each write still checks for new conflicts (D-26).
+
+## D-10 One occupancy conflict covers blocks, interlock groups, and platforms
+
+The system reports one kind of occupancy conflict. It covers two vehicles in one block, two vehicles in two blocks of one interlock group, and two vehicles at one platform, at overlapping times. A vehicle holds a platform from its arrival to its departure. The yard has no limit.
+
+Trade-off: The requirements name only blocks and interlock groups, so the README states the platform rule as an assumption. The gain is one detector for every piece of track that holds one vehicle, and no two vehicles at one platform.
+
+## D-29 The conflict report design
+
+The user accepted the design of T-5 (Conflict report).
+
+1. Every new conflict blocks a save: overlap, continuity, occupancy, low-battery, and insufficient-charge conflicts (D-26).
+2. Each vehicle starts the day at battery level 80. A vehicle loses one unit when it enters a block. The yard and the platforms cost nothing.
+3. A vehicle charges only while it waits in the yard between two services. It gains one unit for each full 12 seconds, to a maximum of 100.
+4. The system checks the low-battery threshold each time a vehicle enters a block. It checks the departure minimum each time a service starts in the yard.
+5. A conflict is new if the conflicts before the change do not hold an equal conflict, with the same kind, services, place, and times.
+6. Each write takes a PostgreSQL advisory lock, checks for new conflicts again in the same transaction, and then commits. T-3 adds the lock, and the traversal time change of T-2 gets it too.
+7. `GET /conflicts` returns the conflicts of the current schedule. `GET /timeline` waits for Playback (T-7).
+8. The Schedule Viewer shows a red banner only when the schedule has conflicts. The banner lists each conflict, and the chart marks each bar of a service with a conflict. The Schedule Editor shows the new conflicts of a dry run (D-27).
+
+Trade-off: Conflicts can appear only through a change outside the API, so the page shows a small safety banner and no conflict list. Schedule generation (T-8) must plan charge time, or it cannot produce a schedule.

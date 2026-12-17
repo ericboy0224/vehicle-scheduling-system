@@ -60,10 +60,10 @@ This file is the single source of names for documents and code. One concept has 
 | Conflict | A rule break that the system finds in the schedule. The system reports it. | `clash`, `collision` |
 | Overlap conflict | Two services of one vehicle overlap in time. | `double booking` |
 | Continuity conflict | The next service of a vehicle starts at a different node than the end of its last service. | `location discontinuity`, `teleport` |
-| Occupancy conflict | Two vehicles hold one block, or two blocks of one interlock group, at the same time. | `block clash` |
+| Occupancy conflict | Two vehicles hold one block, two blocks of one interlock group, or one platform at the same time (D-10). | `block clash` |
 | Low-battery conflict | A vehicle has a battery level below the low-battery threshold outside the yard. | `low charge` |
 | Insufficient-charge conflict | A vehicle leaves the yard with a battery level below the departure minimum. | `undercharge` |
-| Occupancy interval | The time span in which a vehicle holds a block. It starts at entry and lasts one traversal time. | `occupation`, `block hold` |
+| Occupancy interval | The time span in which a vehicle holds a block or a platform. On a block it lasts one traversal time. On a platform it lasts one stop time. | `occupation`, `block hold` |
 | Timeline | The backend result that lists occupancy intervals and battery levels for each vehicle over time. | `trace` |
 
 ## Page and interface terms

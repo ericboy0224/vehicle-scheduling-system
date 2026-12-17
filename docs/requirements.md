@@ -104,5 +104,5 @@ The bonus requirements are independent. We plan to build all of them.
 1. The meaning of `<-->`: we read it as a two-way link.
 2. The result of a path that breaks R-3: we reject it with HTTP 422. The source says only that the system makes sure that the path is connected.
 3. Junction points: we treat them as drawing points. The adjacency list links B3 and B4 straight to B5, so a junction is not a node.
-4. Interlock rule: Bonus 3 names block occupancy conflicts and interlock violations as two items. The ticket board holds this question as D-10.
+4. Interlock rule: Bonus 3 names block occupancy conflicts and interlock violations as two items. D-10 settles it: one occupancy conflict covers blocks, interlock groups, and platforms.
 5. Path ends: the source does not say whether a path must start or end in the yard. We do not require it.
