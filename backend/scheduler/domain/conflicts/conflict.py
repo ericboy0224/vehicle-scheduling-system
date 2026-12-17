@@ -74,8 +74,8 @@ def _continuity(previous: TimedService, following: TimedService) -> Conflict | N
         service_ids=[previous.service_id, following.service_id],
         vehicle_ids=[previous.vehicle_id],
         node_ids=[previous.last_node_id, following.first_node_id],
-        start_s=previous.end_s,
-        end_s=following.start_s,
+        start_s=min(previous.end_s, following.start_s),
+        end_s=max(previous.end_s, following.start_s),
         block_ids=[],
     )
 

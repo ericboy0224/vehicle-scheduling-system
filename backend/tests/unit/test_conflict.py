@@ -87,3 +87,11 @@ def test_new_conflicts_keep_only_conflicts_without_an_equal_one_before() -> None
 
     assert new_conflicts(before, before) == []
     assert new_conflicts(before, moved) == moved
+
+
+def test_continuity_conflict_puts_the_earlier_time_in_start_s() -> None:
+    services = [_service(1, 0, OUTBOUND), _service(2, 50, OUTBOUND)]
+
+    continuity = [c for c in detect_conflicts(services, TRAVERSAL_TIMES) if c.kind == "continuity"]
+
+    assert [(c.start_s, c.end_s) for c in continuity] == [(50, 90)]

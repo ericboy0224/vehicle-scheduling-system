@@ -71,3 +71,10 @@ def test_service_rejects_wrong_vehicle_or_start_time(vehicle_id: str, start_s: o
 )
 def test_clock_formats_seconds_from_midnight(seconds: int, text: str) -> None:
     assert clock(seconds) == text
+
+
+def test_time_service_rejects_block_without_traversal_time() -> None:
+    service = Service(vehicle_id="V1", start_s=0, path=_path("Y", "B1", ("P1A", 60)))
+
+    with pytest.raises(KeyError, match="B1"):
+        time_service(service, {"B2": 30})

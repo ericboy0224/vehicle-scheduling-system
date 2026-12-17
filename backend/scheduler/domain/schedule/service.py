@@ -4,6 +4,8 @@ from typing import Annotated, Self
 
 from pydantic import BaseModel, Field, model_validator
 
+from scheduler.domain.track.track_map import YARD
+
 MAX_START_S = 86399
 
 VehicleId = Annotated[str, Field(pattern=r"^V[0-9]+$")]
@@ -73,7 +75,9 @@ class TimedService(BaseModel):
 def _stay_s(node: PathNode, traversal_times: Mapping[str, int]) -> int:
     if node.stop_time_s is not None:
         return node.stop_time_s
-    return traversal_times.get(node.node_id, 0)
+    if node.node_id == YARD:
+        return 0
+    return traversal_times[node.node_id]
 
 
 def time_service(service: Service, traversal_times: Mapping[str, int]) -> TimedService:
