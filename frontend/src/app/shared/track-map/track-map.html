@@ -135,6 +135,8 @@
         [attr.data-node-id]="group.nodeId"
         [class.yard]="isYard(group.nodeId)"
         [style.width.px]="group.row.width"
+        [style.row-gap.px]="isYard(group.nodeId) ? yardMarkGap.row : null"
+        [style.column-gap.px]="isYard(group.nodeId) ? yardMarkGap.column : null"
       >
         @for (label of group.labels; track $index) {
           <span class="chip">{{ label }}</span>

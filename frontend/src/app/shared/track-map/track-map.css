@@ -38,8 +38,8 @@ vflow {
 }
 
 .area.yard {
-  align-items: flex-end;
-  padding-bottom: 8px;
+  align-items: flex-start;
+  padding-top: 10px;
   border-color: #e6e0d4;
   background: #f6f4ef;
   font-size: 20px;
@@ -322,10 +322,6 @@ vflow {
   display: flex;
   flex-wrap: wrap;
   gap: 10px 8px;
-}
-
-.marks.yard {
-  column-gap: 16px;
 }
 
 .marks .chip {

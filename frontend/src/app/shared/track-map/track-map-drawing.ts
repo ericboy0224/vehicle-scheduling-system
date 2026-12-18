@@ -23,9 +23,11 @@ const mapMargin = 8;
 const arrowSize = 9;
 const arrowInset = 20;
 const yardMarkInset = 18;
-const yardMarkTop = 14;
-const yardColumnStep = 100;
-const yardRowStep = 44;
+const yardMarkTop = 6;
+export const yardMarkLimit = 12;
+export const yardMarkGap = { row: 4, column: 16 };
+const yardColumnStep = chipWidth + yardMarkGap.column;
+const yardRowStep = chipHeight + yardMarkGap.row;
 
 const boxLefts: Readonly<Record<string, number>> = {
   Y: 1760,

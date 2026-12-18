@@ -14,7 +14,9 @@ import {
   mapHeight,
   mapWidth,
   markPoint,
+  markGap,
   markRow,
+  yardMarkLimit,
   type Point,
   type Rect,
 } from './track-map-drawing';
@@ -85,7 +87,7 @@ const ends = (drawing: BlockDrawing): [Point, Point] => [
 const areaLabel = (area: (typeof areas)[number]): Rect =>
   area.kind === 'station'
     ? { x: area.x + area.width / 2 - 20, y: area.y + area.height / 2 - 8, width: 40, height: 26 }
-    : { x: area.x + area.width / 2 - 50, y: area.y + area.height - 32, width: 100, height: 24 };
+    : { x: area.x + area.width / 2 - 50, y: area.y + 10, width: 100, height: 24 };
 
 describe('track map drawing topology', () => {
   const boxIds = new Set(boxes.map((drawing) => drawing.nodeId));
@@ -263,15 +265,19 @@ describe('track map drawing clearance', () => {
     }
   });
 
-  it('should keep up to 8 vehicle marks at the yard inside the yard area and off its labels', () => {
+  it('should keep up to the yard mark limit inside the yard area and off its label', () => {
     const yardArea = areas.find((area) => area.kind === 'yard') as Rect & (typeof areas)[number];
-    const row = markRow('Y', 8);
-    expect(row).toEqual({ x: 1778, y: 120, width: 184, height: 166 });
-    expect(row.x).toBeGreaterThanOrEqual(yardArea.x);
-    expect(row.x + row.width).toBeLessThanOrEqual(yardArea.x + yardArea.width);
-    expect(rectToRect(row, box('Y'))).toBeGreaterThanOrEqual(clearance);
-    expect(rectToRect(row, areaLabel(yardArea))).toBeGreaterThan(0);
-    expect(markRow('Y', 1)).toEqual({ x: 1778, y: 120, width: 184, height: chipHeight });
+    expect(yardMarkLimit).toBe(12);
+    for (let count = 1; count <= yardMarkLimit; count += 1) {
+      const row = markRow('Y', count);
+      expect(row.x).toBeGreaterThanOrEqual(yardArea.x);
+      expect(row.x + row.width).toBeLessThanOrEqual(yardArea.x + yardArea.width);
+      expect(row.y + row.height).toBeLessThanOrEqual(yardArea.y + yardArea.height - markGap);
+      expect(rectToRect(row, box('Y'))).toBeGreaterThanOrEqual(markGap);
+      expect(rectToRect(row, areaLabel(yardArea))).toBeGreaterThan(0);
+    }
+    expect(markRow('Y', 1)).toEqual({ x: 1778, y: 112, width: 184, height: chipHeight });
+    expect(markRow('Y', yardMarkLimit)).toEqual({ x: 1778, y: 112, width: 184, height: 224 });
   });
 
   it('should put the marks of a platform above a top box and below a bottom box, inside the map', () => {

@@ -38,6 +38,7 @@ import {
   markRow,
   type Point,
   type Rect,
+  yardMarkGap,
 } from './track-map-drawing';
 
 export interface Mark {
@@ -124,6 +125,7 @@ export class TrackMap {
   protected readonly blocks = blocks;
   protected readonly mapWidth = mapWidth;
   protected readonly mapHeight = mapHeight;
+  protected readonly yardMarkGap = yardMarkGap;
   protected readonly nodes = computed(() =>
     createNodes<NodeData>([
       ...boxes.map((box) => ({
