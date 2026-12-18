@@ -69,7 +69,58 @@
   }
 </p>
 
+<div class="section">
+  <span>Path · {{ plural(store.path().length, 'node') }}</span>
+  <span class="hint">
+    {{
+      store.path().length === 0
+        ? 'Click any node or block to start'
+        : 'Click a highlighted node or block to add it'
+    }}
+  </span>
+</div>
+
+<app-track-map
+  [path]="store.pathNodeIds()"
+  [clickable]="mapClickable()"
+  (nodeClick)="store.addNode($event)"
+/>
+
 <div class="path-card">
+  <div class="add">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="add-node">
+      <mat-label>Add next node</mat-label>
+      <mat-select [value]="null" [disabled]="store.saving()" (selectionChange)="addNode($event)">
+        @for (nodeId of store.nextNodeIds(); track nodeId) {
+          <mat-option [value]="nodeId">{{ nodeId }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <button
+      matButton="outlined"
+      type="button"
+      [disabled]="store.saving() || !store.canRemoveLastNode()"
+      (click)="store.removeLastNode()"
+    >
+      Remove last
+    </button>
+    <button
+      matButton="outlined"
+      type="button"
+      [disabled]="store.saving() || !store.canUndo()"
+      (click)="store.undo()"
+    >
+      Undo
+    </button>
+    <button
+      matButton="outlined"
+      type="button"
+      [disabled]="store.saving() || !store.canReset()"
+      (click)="store.reset()"
+    >
+      Reset
+    </button>
+  </div>
   <table mat-table aria-label="Path" [dataSource]="rows()" [trackBy]="trackRow">
     <ng-container matColumnDef="position">
       <th mat-header-cell *matHeaderCellDef scope="col" class="position">#</th>
@@ -127,41 +178,6 @@
     <tr mat-header-row *matHeaderRowDef="columns"></tr>
     <tr mat-row *matRowDef="let row; columns: columns" [class.invalid]="!row.validStopTime"></tr>
   </table>
-
-  <div class="add">
-    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="add-node">
-      <mat-label>Add next node</mat-label>
-      <mat-select [value]="null" [disabled]="store.saving()" (selectionChange)="addNode($event)">
-        @for (nodeId of store.nextNodeIds(); track nodeId) {
-          <mat-option [value]="nodeId">{{ nodeId }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-    <button
-      matButton="outlined"
-      type="button"
-      [disabled]="store.saving() || !store.canRemoveLastNode()"
-      (click)="store.removeLastNode()"
-    >
-      Remove last
-    </button>
-    <button
-      matButton="outlined"
-      type="button"
-      [disabled]="store.saving() || !store.canUndo()"
-      (click)="store.undo()"
-    >
-      Undo
-    </button>
-    <button
-      matButton="outlined"
-      type="button"
-      [disabled]="store.saving() || !store.canReset()"
-      (click)="store.reset()"
-    >
-      Reset
-    </button>
-  </div>
 </div>
 
 <div class="status" aria-live="polite">

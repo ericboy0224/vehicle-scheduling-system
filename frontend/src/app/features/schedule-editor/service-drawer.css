@@ -26,12 +26,11 @@ h2 {
 
 .fields {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 
 .service-id {
-  grid-column: 1 / -1;
   --mat-form-field-outlined-outline-color: #74777f;
 }
 
@@ -51,7 +50,26 @@ h2 {
   line-height: 1.5;
 }
 
+.section {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 12px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #44474e;
+}
+
+.section .hint {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  color: #5b6168;
+}
+
 .path-card {
+  margin-top: 8px;
   border: 1px solid #e1e5ec;
   border-radius: 10px;
   overflow: hidden;
@@ -170,4 +188,18 @@ tr.invalid td:first-child {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 16px;
+}
+
+@media (max-width: 599px) {
+  :host {
+    padding: 12px;
+  }
+
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .section .hint {
+    display: none;
+  }
 }

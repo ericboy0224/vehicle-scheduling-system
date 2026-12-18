@@ -35,6 +35,8 @@ import {
   MatTimepickerToggle,
 } from '@angular/material/timepicker';
 import { clock } from '../../shared/clock';
+import { plural } from '../../shared/plural';
+import { TrackMap } from '../../shared/track-map/track-map';
 import { ConflictList } from './conflict-list';
 import {
   maxStartS,
@@ -106,6 +108,7 @@ function computedTime(row: PathRow, index: number, last: number): string {
     MatTimepicker,
     MatTimepickerInput,
     MatTimepickerToggle,
+    TrackMap,
   ],
   providers: [
     provideNativeDateAdapter({
@@ -124,10 +127,14 @@ function computedTime(row: PathRow, index: number, last: number): string {
 export class ServiceDrawer {
   protected readonly store = inject(ScheduleEditorStore);
   protected readonly clock = clock;
+  protected readonly plural = plural;
   protected readonly minStopTimeS = minStopTimeS;
   protected readonly maxStopTimeS = maxStopTimeS;
   protected readonly lastStartTime = clock(maxStartS);
   protected readonly columns = ['position', 'node', 'stopTime', 'computed'];
+  protected readonly mapClickable = computed(() =>
+    this.store.saving() ? [] : this.store.nextNodeIds(),
+  );
   protected readonly replaces = computed(() => this.store.drawer()?.replaces ?? null);
   protected readonly rows = computed<TimedRow[]>(() => {
     const rows = this.store.pathRows();

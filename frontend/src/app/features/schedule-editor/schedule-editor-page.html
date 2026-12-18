@@ -1,11 +1,12 @@
-<mat-drawer-container class="container" [hasBackdrop]="false">
+<mat-drawer-container class="container" [hasBackdrop]="true">
   <mat-drawer
     class="drawer"
     mode="over"
     position="end"
     aria-labelledby="drawer-title"
+    disableClose
     [opened]="drawerOpen()"
-    [disableClose]="store.saving()"
+    (keydown.escape)="closeOnEscape($event)"
     (closedStart)="store.closeDrawer()"
   >
     @if (drawerOpen()) {

@@ -330,6 +330,37 @@ describe('ScheduleEditorPage', () => {
     expect(enabled()).toEqual([false, true, false]);
   });
 
+  it('03 should add a valid next node from a click on the map', async () => {
+    await load();
+    await click('+ New service');
+    const mapNode = (name: string) =>
+      drawer().querySelector(`app-track-map [aria-label="${name}"]`) as HTMLElement;
+    const clickMap = async (name: string) => {
+      (mapNode(name).querySelector('.box, .hit') as HTMLElement).dispatchEvent(
+        new MouseEvent('click', { bubbles: true }),
+      );
+      await settle();
+    };
+    expect(text(drawer().querySelector('.section'))).toContain('Path · 0 nodes');
+    await clickMap('Yard Y');
+    await clickMap('Platform P2A');
+    await clickMap('Block B2');
+    expect(text(drawer().querySelector('.section'))).toContain('Path · 2 nodes');
+    expect(Array.from(drawer().querySelectorAll('.path-card .chip')).map(text)).toEqual([
+      'Y',
+      'B2',
+    ]);
+    expect(mapNode('Platform P1B').querySelector('.box')?.classList).toContain('clickable');
+  });
+
+  it('03 should keep the drawer open on a click on the backdrop', async () => {
+    await load();
+    await click('+ New service');
+    (element.querySelector('.mat-drawer-backdrop') as HTMLElement).click();
+    await settle();
+    expect(drawer()).not.toBeNull();
+  });
+
   it('03 should close the drawer on Escape', async () => {
     await load();
     await click('+ New service');

@@ -8,10 +8,12 @@
 .container {
   height: calc(100vh - 64px);
   background: transparent;
+  --mat-sidenav-scrim-color: rgba(20, 24, 28, 0.32);
 }
 
 .drawer {
-  width: 480px;
+  width: 780px;
+  max-width: 100%;
   box-shadow: -8px 0 24px rgba(0, 0, 0, 0.18);
 }
 

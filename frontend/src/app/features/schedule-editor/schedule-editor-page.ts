@@ -94,6 +94,12 @@ export class ScheduleEditorPage {
     return 'vehicleId' in row ? row.vehicleId : row.service.service_id;
   };
 
+  protected closeOnEscape(event: Event): void {
+    if (!event.defaultPrevented) {
+      this.store.closeDrawer();
+    }
+  }
+
   protected async openDelete(service: Service): Promise<void> {
     this.store.openDelete(service);
     const dialogRef = this.dialog.open(DeleteDialog, {
