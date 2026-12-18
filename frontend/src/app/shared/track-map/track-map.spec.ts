@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { type Mark, TrackMap, type TrackMapMode } from './track-map';
+import { mapWidth, markPoint, markRowWidth } from './track-map-drawing';
 
 @Component({
   imports: [TrackMap],
@@ -151,6 +152,26 @@ describe('TrackMap', () => {
     expect(chips('B9')).toEqual(['V2']);
     expect(group('P2A')?.classList).toContain('above');
     expect(group('B9')?.classList).not.toContain('above');
+  });
+
+  it('should keep each row of marks inside the map width', async () => {
+    const { host, update, element } = await render();
+    host.marks.set([
+      ...['V1', 'V2', 'V3', 'V4', 'V5', 'V6'].map((label) => ({ nodeId: 'Y', label })),
+      ...['V7', 'V8', 'V9'].map((label) => ({ nodeId: 'P3A', label })),
+      { nodeId: 'P2A', label: 'V10' },
+    ]);
+    await update();
+    const row = (nodeId: string, count: number) => {
+      const chips = element.querySelector<HTMLElement>(`.marks[data-node-id="${nodeId}"] .chips`);
+      const left = markPoint(nodeId)[0] + Number.parseFloat(chips?.style.left ?? 'NaN');
+      return [left, left + markRowWidth(count)];
+    };
+    const [yardLeft, yardRight] = row('Y', 6);
+    expect(yardLeft).toBeGreaterThanOrEqual(0);
+    expect(yardRight).toBeLessThanOrEqual(mapWidth);
+    expect(row('P3A', 3)[0]).toBeGreaterThanOrEqual(0);
+    expect(row('P2A', 1)).toEqual([752 - markRowWidth(1) / 2, 752 + markRowWidth(1) / 2]);
   });
 
   it('should color the held nodes and the nodes in a conflict', async () => {

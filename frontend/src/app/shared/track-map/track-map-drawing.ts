@@ -8,6 +8,9 @@ export const mapHeight = 347;
 const boxHeight = 48;
 const sideOffset = 12;
 const arrowLength = 26;
+const chipWidth = 84;
+const chipGap = 8;
+const mapMargin = 8;
 
 const boxCenters: Readonly<Record<string, Point>> = {
   Y: [1888, 68],
@@ -172,4 +175,11 @@ export function markPoint(nodeId: string, fromNodeId?: string, fraction = 0.5): 
   }
   const share = fromNodeId === block.to ? 1 - fraction : fraction;
   return [block.x1 + (block.x2 - block.x1) * share, block.y1 + (block.y2 - block.y1) * share];
+}
+
+export const markRowWidth = (count: number): number => count * chipWidth + (count - 1) * chipGap;
+
+export function markRowLeft(x: number, count: number): number {
+  const width = markRowWidth(count);
+  return Math.min(Math.max(-width / 2, mapMargin - x), mapWidth - mapMargin - x - width);
 }

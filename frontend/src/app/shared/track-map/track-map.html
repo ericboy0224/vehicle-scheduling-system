@@ -95,7 +95,7 @@
         [attr.data-node-id]="group.nodeId"
       >
         <i class="pointer"></i>
-        <div class="chips">
+        <div class="chips" [style.left.px]="group.left">
           @for (label of group.labels; track $index) {
             <span class="chip">{{ label }}</span>
           }

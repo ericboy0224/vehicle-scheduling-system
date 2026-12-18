@@ -223,10 +223,9 @@ vflow {
 .marks .chips {
   position: absolute;
   top: 30px;
-  left: 0;
   display: flex;
   gap: 8px;
-  transform: translateX(-50%);
+  width: max-content;
 }
 
 .marks.above .chips {
@@ -236,7 +235,7 @@ vflow {
 
 .marks .chip {
   box-sizing: border-box;
-  min-width: 84px;
+  width: 84px;
   height: 36px;
   padding: 0 12px;
   border: 3px solid #fff;

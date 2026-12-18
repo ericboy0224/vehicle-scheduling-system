@@ -32,6 +32,7 @@ import {
   mapHeight,
   mapWidth,
   markPoint,
+  markRowLeft,
   stations,
 } from './track-map-drawing';
 
@@ -176,7 +177,10 @@ export class TrackMap {
         labels: [mark.label],
       });
     }
-    return [...groups.values()];
+    return [...groups.values()].map((group) => ({
+      ...group,
+      left: markRowLeft(group.point.x, group.labels.length),
+    }));
   });
 
   protected readonly isJunction = (data: NodeData) => data.kind === 'junction';
