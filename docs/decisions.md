@@ -509,6 +509,7 @@ The build of Block Configuration made these choices that the mock does not show:
 3. On a screen narrower than 600 px, the map moves when a row gets focus, not on hover.
 4. The 400 px hint "A tap on the map scrolls the row of the block into view" is not built. The focus of the input scrolls the row into view.
 5. The inputs use Roboto with tabular numbers, not Roboto Mono.
+6. On a new schedule version, the page loads the saved blocks again and keeps each draft. A draft that equals the new saved value is not an unsaved change. If a saved value changes while the impact dialog checks or waits, the dialog shows its failed state, and the user must submit again (Q-31, D-26).
 
 Trade-off: The Gantt chart never shows the whole day at a readable size, so a user scrolls or uses the overview strip. The new map drawing changes the screenshots of three pages. The service filter adds one row of controls. At 1440 by 900, Block Configuration does not scroll. At 1280 by 800, it scrolls 66 px.
 

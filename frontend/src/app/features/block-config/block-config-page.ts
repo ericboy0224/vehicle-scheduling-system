@@ -106,7 +106,7 @@ export class BlockConfigPage {
   );
   protected readonly savedBlockIds = computed(() => new Set(this.store.savedBlockIds()));
   protected readonly tableRows = computed<TableRow[]>(() =>
-    this.store.blocks.isLoading()
+    this.store.blocks.isLoading() && this.store.blockList().length === 0
       ? [30, 45, 38, 50, 33, 42, 36, 48]
       : this.store.rows().map((row) => ({
           ...row,

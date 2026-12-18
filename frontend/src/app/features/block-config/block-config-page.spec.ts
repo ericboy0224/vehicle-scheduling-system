@@ -1,9 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ApplicationInitStatus } from '@angular/core';
+import { ApplicationInitStatus, signal, type WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideGeneratedClient } from '../../data-access/generated-client';
+import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
 import { blockIds } from '../../domain/generated/track-map';
 import { blockLinks } from '../../domain/track-graph';
 import { BlockConfigPage } from './block-config-page';
@@ -33,6 +34,7 @@ describe('BlockConfigPage', () => {
   let fixture: ComponentFixture<BlockConfigPage>;
   let element: HTMLElement;
   let httpTesting: HttpTestingController;
+  let version: WritableSignal<string | undefined>;
 
   beforeEach(async () => {
     viewportWidth = 900;
@@ -46,6 +48,7 @@ describe('BlockConfigPage', () => {
         mediaListeners.push({ query, handler }),
       removeListener: () => undefined,
     }));
+    version = signal<string | undefined>('a-0');
     TestBed.configureTestingModule({
       imports: [BlockConfigPage],
       providers: [
@@ -53,6 +56,7 @@ describe('BlockConfigPage', () => {
         provideHttpClientTesting(),
         provideGeneratedClient(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
+        { provide: ScheduleEventsGateway, useValue: { version } },
       ],
     });
     await TestBed.inject(ApplicationInitStatus).donePromise;
@@ -473,6 +477,49 @@ describe('BlockConfigPage', () => {
     element.querySelector<HTMLButtonElement>('mat-slide-toggle button')?.click();
     await settle();
     expect(legend()).not.toContain('Group 1');
+  });
+
+  it('should load the saved blocks again on a new schedule version and keep the drafts', async () => {
+    await load();
+    await type('B3', '45');
+    await type('B5', '20');
+    await settle();
+    version.set('a-1');
+    fixture.detectChanges();
+    expect(input('B3').value).toBe('45');
+    await reply(
+      'GET',
+      blocks.map((block) => (block.block_id === 'B3' ? { ...block, traversal_time_s: 45 } : block)),
+    );
+    await settle();
+    expect(input('B3').value).toBe('45');
+    expect(input('B5').value).toBe('20');
+    expect(mapBlock('B3').classList).not.toContain('changed');
+    expect(mapBlock('B5').classList).toContain('changed');
+    expect(button('Submit 1 change')).toBeTruthy();
+  });
+
+  it('should ask for a new Submit when the saved blocks change under the impact dialog', async () => {
+    await submitTwoChanges();
+    await reply('POST', { changes: [], conflicts: [], services: [] });
+    await settle();
+    expect(text(dialog())).toContain('No new conflicts. You can apply.');
+    version.set('a-1');
+    fixture.detectChanges();
+    await reply(
+      'GET',
+      blocks.map((block) =>
+        block.block_id === 'B1'
+          ? { ...block, traversal_time_s: block.traversal_time_s + 1 }
+          : block,
+      ),
+    );
+    await settle();
+    expect(text(dialog())).toContain('Impact check failed');
+    expect(text(dialog())).toContain(
+      'The saved traversal times changed while this dialog was open. Nothing was saved. Your changes are still on the page. Close this dialog and submit again.',
+    );
+    expect(() => button('Apply 2 changes')).toThrow();
   });
 
   it('should turn the interlock overlay off and on', async () => {

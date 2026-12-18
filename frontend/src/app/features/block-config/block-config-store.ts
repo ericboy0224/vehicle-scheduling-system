@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, resource, signal } from '@angular/core';
+import { computed, inject, Injectable, linkedSignal, resource, signal } from '@angular/core';
 import {
   type Block,
   BlocksGateway,
@@ -9,6 +9,7 @@ import {
   toErrorResponse,
   type TraversalTimeChange,
 } from '../../data-access/gateways/blocks-gateway';
+import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
 
 export { maxTraversalTimeS, minTraversalTimeS };
 
@@ -29,6 +30,19 @@ export type ImpactState =
       error: ErrorResponse;
     };
 
+export const staleImpactError: ErrorResponse = {
+  code: 'stale_impact',
+  message: 'The saved traversal times changed while this dialog was open.',
+  field_errors: [],
+};
+
+function sameTimes(
+  first: ReadonlyMap<string, number>,
+  second: ReadonlyMap<string, number>,
+): boolean {
+  return first.size === second.size && [...first].every(([id, time]) => second.get(id) === time);
+}
+
 function isTraversalTime(value: number | null): value is number {
   return (
     value !== null &&
@@ -41,17 +55,40 @@ function isTraversalTime(value: number | null): value is number {
 @Injectable()
 export class BlockConfigStore {
   private readonly gateway = inject(BlocksGateway);
+  private readonly events = inject(ScheduleEventsGateway);
 
-  readonly blocks = resource({ loader: () => this.gateway.list() });
+  private readonly readVersion = linkedSignal<string | undefined, string | null>({
+    source: () => this.events.version(),
+    computation: (version, previous) =>
+      previous?.source !== undefined && version !== previous.source
+        ? (version ?? null)
+        : (previous?.value ?? null),
+  });
+  readonly blocks = resource({
+    params: () => ({ version: this.readVersion() }),
+    loader: () => this.gateway.list(),
+  });
+  private readonly shownBlocks = linkedSignal<Block[] | undefined, Block[]>({
+    source: () => (this.blocks.hasValue() ? this.blocks.value() : undefined),
+    computation: (blocks, previous) => blocks ?? previous?.value ?? [],
+  });
   readonly drafts = signal<ReadonlyMap<string, number | null>>(new Map());
-  readonly impact = signal<ImpactState | null>(null);
+  private readonly impactState = signal<ImpactState | null>(null);
+  private readonly impactBaseline = signal<ReadonlyMap<string, number>>(new Map());
+  readonly impact = computed<ImpactState | null>(() => {
+    const impact = this.impactState();
+    const waiting = impact?.state === 'checking' || impact?.state === 'checked';
+    return impact && waiting && !sameTimes(this.impactBaseline(), this.savedTimes())
+      ? { state: 'failed', changes: impact.changes, step: 'check', error: staleImpactError }
+      : impact;
+  });
   readonly savedBlockIds = signal<string[]>([]);
   readonly hoveredBlockId = signal<string | null>(null);
   readonly focusedBlockId = signal<string | null>(null);
   readonly interlockOverlay = signal(true);
   readonly litBlockId = computed(() => this.hoveredBlockId() ?? this.focusedBlockId());
 
-  readonly blockList = computed(() => (this.blocks.hasValue() ? this.blocks.value() : []));
+  readonly blockList = this.shownBlocks.asReadonly();
   readonly savedTimes = computed(
     () => new Map(this.blockList().map((block) => [block.block_id, block.traversal_time_s])),
   );
@@ -109,7 +146,8 @@ export class BlockConfigStore {
     const changes = this.changes();
     const checking: ImpactState = { state: 'checking', changes };
     this.savedBlockIds.set([]);
-    this.impact.set(checking);
+    this.impactBaseline.set(this.savedTimes());
+    this.impactState.set(checking);
     try {
       const dryRun = await this.gateway.dryRun(changes);
       this.replaceImpact(checking, { state: 'checked', changes, dryRun });
@@ -129,7 +167,7 @@ export class BlockConfigStore {
       return;
     }
     const applying: ImpactState = { ...checked, state: 'applying' };
-    this.impact.set(applying);
+    this.impactState.set(applying);
     try {
       const blocks = await this.gateway.change(checked.changes);
       this.blocks.set(blocks);
@@ -147,12 +185,12 @@ export class BlockConfigStore {
   }
 
   cancel(): void {
-    this.impact.set(null);
+    this.impactState.set(null);
   }
 
   private replaceImpact(expected: ImpactState, next: ImpactState | null): void {
-    if (this.impact() === expected) {
-      this.impact.set(next);
+    if (this.impactState() === expected) {
+      this.impactState.set(next);
     }
   }
 }

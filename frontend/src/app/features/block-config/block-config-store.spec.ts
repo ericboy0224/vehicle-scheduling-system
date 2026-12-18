@@ -1,3 +1,4 @@
+import { signal, type WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
   type Block,
@@ -5,7 +6,13 @@ import {
   type Impact,
   type TraversalTimeChange,
 } from '../../data-access/gateways/blocks-gateway';
-import { BlockConfigStore, maxTraversalTimeS, minTraversalTimeS } from './block-config-store';
+import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
+import {
+  BlockConfigStore,
+  maxTraversalTimeS,
+  minTraversalTimeS,
+  staleImpactError,
+} from './block-config-store';
 
 class FakeBlocksGateway {
   blocks: Block[] = [
@@ -18,7 +25,10 @@ class FakeBlocksGateway {
   readonly dryRunCalls: TraversalTimeChange[][] = [];
   readonly changeCalls: TraversalTimeChange[][] = [];
 
+  lists = 0;
+
   list(): Promise<Block[]> {
+    this.lists += 1;
     return Promise.resolve(this.blocks);
   }
 
@@ -45,11 +55,26 @@ class FakeBlocksGateway {
 describe('BlockConfigStore', () => {
   let gateway: FakeBlocksGateway;
   let store: BlockConfigStore;
+  let version: WritableSignal<string | undefined>;
+
+  async function event(next: string, blocks: Block[]) {
+    gateway.blocks = blocks;
+    version.set(next);
+    await vi.waitFor(() => expect(store.savedTimes()).toEqual(timesOf(blocks)));
+  }
+
+  const timesOf = (blocks: Block[]) =>
+    new Map(blocks.map((block) => [block.block_id, block.traversal_time_s]));
 
   beforeEach(async () => {
     gateway = new FakeBlocksGateway();
+    version = signal<string | undefined>(undefined);
     TestBed.configureTestingModule({
-      providers: [BlockConfigStore, { provide: BlocksGateway, useValue: gateway }],
+      providers: [
+        BlockConfigStore,
+        { provide: BlocksGateway, useValue: gateway },
+        { provide: ScheduleEventsGateway, useValue: { version } },
+      ],
     });
     store = TestBed.inject(BlockConfigStore);
     await vi.waitFor(() => expect(store.blocks.hasValue()).toBe(true));
@@ -204,5 +229,67 @@ describe('BlockConfigStore', () => {
     expect(impact?.state === 'failed' && impact.error.message).toBe('The request is not valid.');
     expect(store.changes()).toHaveLength(1);
     expect(store.savedBlockIds()).toEqual([]);
+  });
+
+  it('should load the blocks once for the first schedule event and again for a new version', async () => {
+    version.set('a-0');
+    TestBed.tick();
+    await Promise.resolve();
+    expect(gateway.lists).toBe(1);
+    await event('a-1', [
+      { block_id: 'B1', traversal_time_s: 35 },
+      { block_id: 'B2', traversal_time_s: 40 },
+      { block_id: 'B3', traversal_time_s: 50 },
+    ]);
+    expect(gateway.lists).toBe(2);
+  });
+
+  it('should keep every draft when the saved blocks change and drop a draft equal to them', async () => {
+    version.set('a-0');
+    TestBed.tick();
+    store.setDraft('B1', 35);
+    store.setDraft('B2', 45);
+    store.setDraft('B3', 0);
+    await event('a-1', [
+      { block_id: 'B1', traversal_time_s: 35 },
+      { block_id: 'B2', traversal_time_s: 41 },
+      { block_id: 'B3', traversal_time_s: 50 },
+    ]);
+    expect(store.rows().map((row) => [row.block.block_id, row.draft, row.changed])).toEqual([
+      ['B1', 35, false],
+      ['B2', 45, true],
+      ['B3', 0, false],
+    ]);
+    expect(store.changes()).toEqual([{ block_id: 'B2', traversal_time_s: 45 }]);
+    expect(store.invalidBlockIds()).toEqual(['B3']);
+    expect(store.unsavedCount()).toBe(2);
+  });
+
+  it('should ask for a new Submit when the saved blocks change under an open impact', async () => {
+    version.set('a-0');
+    TestBed.tick();
+    store.setDraft('B2', 45);
+    await store.submit();
+    expect(store.impact()?.state).toBe('checked');
+    await event(
+      'a-1',
+      gateway.blocks.map((block) => ({ ...block })),
+    );
+    expect(store.impact()?.state).toBe('checked');
+    await event('a-2', [
+      { block_id: 'B1', traversal_time_s: 31 },
+      { block_id: 'B2', traversal_time_s: 40 },
+      { block_id: 'B3', traversal_time_s: 50 },
+    ]);
+    expect(store.impact()).toEqual({
+      state: 'failed',
+      changes: [{ block_id: 'B2', traversal_time_s: 45 }],
+      step: 'check',
+      error: staleImpactError,
+    });
+    await store.apply();
+    expect(gateway.changeCalls).toEqual([]);
+    await store.submit();
+    expect(store.impact()?.state).toBe('checked');
   });
 });

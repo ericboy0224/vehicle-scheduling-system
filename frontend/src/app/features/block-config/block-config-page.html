@@ -2,7 +2,7 @@
   <div class="heading">
     <h1>Block Configuration</h1>
     <span class="range">
-      @if (store.blocks.hasValue()) {
+      @if (store.blockList().length > 0) {
         {{ store.blockList().length }} blocks ·
       }
       whole seconds from {{ minTraversalTimeS }} to {{ maxTraversalTimeS }} · Submit shows the
