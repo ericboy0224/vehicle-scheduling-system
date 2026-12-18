@@ -224,8 +224,8 @@ vflow {
   position: absolute;
   top: 30px;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  width: max-content;
 }
 
 .marks.above .chips {

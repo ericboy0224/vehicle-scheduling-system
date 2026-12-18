@@ -11,6 +11,8 @@ const arrowLength = 26;
 const chipWidth = 84;
 const chipGap = 8;
 const mapMargin = 8;
+const yardRowMax = 3;
+const yardColumns = 2;
 
 const boxCenters: Readonly<Record<string, Point>> = {
   Y: [1888, 68],
@@ -179,7 +181,18 @@ export function markPoint(nodeId: string, fromNodeId?: string, fraction = 0.5): 
 
 export const markRowWidth = (count: number): number => count * chipWidth + (count - 1) * chipGap;
 
-export function markRowLeft(x: number, count: number): number {
+export interface MarkLayout {
+  above: boolean;
+  left: number;
+  width: number;
+}
+
+export function markLayout(nodeId: string, x: number, y: number, count: number): MarkLayout {
+  if (nodeId === yardId && count > yardRowMax) {
+    const width = markRowWidth(yardColumns);
+    return { above: false, left: -width / 2, width };
+  }
   const width = markRowWidth(count);
-  return Math.min(Math.max(-width / 2, mapMargin - x), mapWidth - mapMargin - x - width);
+  const left = Math.min(Math.max(-width / 2, mapMargin - x), mapWidth - mapMargin - x - width);
+  return { above: y < mapHeight / 2, left, width };
 }

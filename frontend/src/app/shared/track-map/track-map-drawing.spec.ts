@@ -1,4 +1,4 @@
-import { blocks, boxes, junctions, markPoint } from './track-map-drawing';
+import { blocks, boxes, junctions, markLayout, markPoint } from './track-map-drawing';
 
 describe('track map drawing', () => {
   const block = (blockId: string) => blocks.find((drawing) => drawing.blockId === blockId);
@@ -28,5 +28,13 @@ describe('track map drawing', () => {
     expect(markPoint('B5', 'B3', 0.25)).toEqual([1012, 68]);
     expect(markPoint('B1', 'P1A', 0.25)).toEqual([1554.5, 68]);
     expect(markPoint('B1', 'Y', 0.25)).toEqual([1711.5, 68]);
+  });
+
+  it('should keep one row of marks for up to 3 vehicles and stack more below the yard', () => {
+    expect(markLayout('P2A', 752, 68, 1)).toEqual({ above: true, left: -42, width: 84 });
+    expect(markLayout('Y', 1888, 68, 2)).toEqual({ above: true, left: -88, width: 176 });
+    expect(markLayout('Y', 1888, 68, 3)).toEqual({ above: true, left: -164, width: 268 });
+    expect(markLayout('Y', 1888, 68, 8)).toEqual({ above: false, left: -88, width: 176 });
+    expect(markLayout('P3B', 125, 280, 3)).toEqual({ above: false, left: -117, width: 268 });
   });
 });

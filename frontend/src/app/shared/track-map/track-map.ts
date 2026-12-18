@@ -31,8 +31,9 @@ import {
   junctions,
   mapHeight,
   mapWidth,
+  type MarkLayout,
+  markLayout,
   markPoint,
-  markRowLeft,
   stations,
 } from './track-map-drawing';
 
@@ -48,7 +49,6 @@ export type TrackMapMode = 'path-builder' | 'playback';
 interface MarkGroup {
   nodeId: string;
   point: { x: number; y: number };
-  above: boolean;
   labels: string[];
 }
 
@@ -170,16 +170,11 @@ export class TrackMap {
         continue;
       }
       const [x, y] = markPoint(mark.nodeId, mark.fromNodeId, mark.fraction);
-      groups.set(mark.nodeId, {
-        nodeId: mark.nodeId,
-        point: { x, y },
-        above: y < mapHeight / 2,
-        labels: [mark.label],
-      });
+      groups.set(mark.nodeId, { nodeId: mark.nodeId, point: { x, y }, labels: [mark.label] });
     }
-    return [...groups.values()].map((group) => ({
+    return [...groups.values()].map((group): MarkGroup & MarkLayout => ({
       ...group,
-      left: markRowLeft(group.point.x, group.labels.length),
+      ...markLayout(group.nodeId, group.point.x, group.point.y, group.labels.length),
     }));
   });
 

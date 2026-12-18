@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { type Mark, TrackMap, type TrackMapMode } from './track-map';
-import { mapWidth, markPoint, markRowWidth } from './track-map-drawing';
+import { boxes, mapWidth, markPoint } from './track-map-drawing';
 
 @Component({
   imports: [TrackMap],
@@ -154,7 +154,7 @@ describe('TrackMap', () => {
     expect(group('B9')?.classList).not.toContain('above');
   });
 
-  it('should keep each row of marks inside the map width', async () => {
+  it('should keep the marks inside the map and off the marks of the next block', async () => {
     const { host, update, element } = await render();
     host.marks.set([
       ...['V1', 'V2', 'V3', 'V4', 'V5', 'V6'].map((label) => ({ nodeId: 'Y', label })),
@@ -162,16 +162,19 @@ describe('TrackMap', () => {
       { nodeId: 'P2A', label: 'V10' },
     ]);
     await update();
-    const row = (nodeId: string, count: number) => {
-      const chips = element.querySelector<HTMLElement>(`.marks[data-node-id="${nodeId}"] .chips`);
+    const group = (nodeId: string) =>
+      element.querySelector<HTMLElement>(`.marks[data-node-id="${nodeId}"]`);
+    const span = (nodeId: string) => {
+      const chips = group(nodeId)?.querySelector<HTMLElement>('.chips');
       const left = markPoint(nodeId)[0] + Number.parseFloat(chips?.style.left ?? 'NaN');
-      return [left, left + markRowWidth(count)];
+      return [left, left + Number.parseFloat(chips?.style.width ?? 'NaN')];
     };
-    const [yardLeft, yardRight] = row('Y', 6);
-    expect(yardLeft).toBeGreaterThanOrEqual(0);
+    const [yardLeft, yardRight] = span('Y');
+    expect(yardLeft).toBeGreaterThanOrEqual(boxes[0].x);
     expect(yardRight).toBeLessThanOrEqual(mapWidth);
-    expect(row('P3A', 3)[0]).toBeGreaterThanOrEqual(0);
-    expect(row('P2A', 1)).toEqual([752 - markRowWidth(1) / 2, 752 + markRowWidth(1) / 2]);
+    expect(group('Y')?.classList).not.toContain('above');
+    expect(span('P3A')[0]).toBeGreaterThanOrEqual(0);
+    expect(span('P2A')).toEqual([710, 794]);
   });
 
   it('should color the held nodes and the nodes in a conflict', async () => {
