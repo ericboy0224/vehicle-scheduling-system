@@ -19,6 +19,6 @@ This file shows the status of each ticket. The ticket board holds the goals, the
 | T-6 | Track map and path builder | B-2, B-2.1 | Rules, Page | Done | None |
 | T-7 | Playback | B-2.2 | API, Page | Done | None |
 | T-8 | Schedule generation | B-3 | Rules, API, Page | Done | None |
-| T-9 | Submission | Submission | README, Clean run, Demo video | Build | Demo video |
+| T-9 | Submission | Submission | README, Clean run, Demo video | Done | None |
 | T-10 | Vehicle types | None | None | Future | None |
 | T-11 | Service number | None | None | Future | None |
