@@ -322,7 +322,7 @@ vflow {
   gap: 10px 8px;
 }
 
-.marks[data-node-id='Y'] {
+.marks.yard {
   column-gap: 16px;
 }
 

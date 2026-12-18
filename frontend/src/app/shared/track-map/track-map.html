@@ -132,6 +132,7 @@
         class="marks"
         aria-hidden="true"
         [attr.data-node-id]="group.nodeId"
+        [class.yard]="isYard(group.nodeId)"
         [style.width.px]="group.row.width"
       >
         @for (label of group.labels; track $index) {

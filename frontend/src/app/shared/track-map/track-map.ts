@@ -24,7 +24,7 @@ import {
   withAccessibility,
 } from 'ngx-vflow';
 import { map } from 'rxjs';
-import { isBlock } from '../../domain/track-graph';
+import { isBlock, isYard } from '../../domain/track-graph';
 import {
   areas,
   type BlockDrawing,
@@ -190,6 +190,7 @@ export class TrackMap {
     this.markGroups().flatMap((group) => group.dots.map(([x, y]) => ({ x, y }))),
   );
 
+  protected readonly isYard = isYard;
   protected readonly isJunction = (data: NodeData) => data.kind === 'junction';
 
   describe(id: string): string {
