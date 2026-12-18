@@ -401,7 +401,7 @@ Trade-off: A user cannot park a vehicle on a block, and a parked vehicle blocks 
 
 The user accepted the design of T-7 (Playback).
 
-1. The backend computes the timeline on each request and does not store it (Q-5). `GET /timeline` returns the occupancy intervals and the battery level changes of each vehicle, and the conflicts of the schedule. It returns the `Schedule-Version` header (Q-31). The page only plays the timeline.
+1. The backend computes the timeline on each request and does not store it (Q-5). `GET /timeline` returns the occupancy intervals and the battery level changes of each vehicle, and the conflicts of the schedule. It returns the `Schedule-Version` header (Q-31). The occupancy intervals and the battery levels of each vehicle are in time order, also when two services of one vehicle overlap. The page only plays the timeline.
 2. A vehicle is always at a known place (D-33). An idle hold has no service ID in the timeline.
 3. The range goes from the start of the first service to the end of the last service. If the current time of day is inside the range, the page opens at it. Else it opens at the start of the range. The page opens paused.
 4. The speeds are 10x, 60x, and 300x. The default is 60x.

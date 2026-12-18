@@ -113,6 +113,38 @@ describe('playback', () => {
     });
   });
 
+  it('should follow the sorted intervals of two overlapping services of one vehicle', () => {
+    const overlapping: TimelineVehicle = {
+      vehicle_id: 'V1',
+      occupancy_intervals: [
+        { node_id: 'Y', start_s: 0, end_s: 100, service_id: null },
+        { node_id: 'B1', start_s: 100, end_s: 130, service_id: 1 },
+        { node_id: 'B2', start_s: 120, end_s: 150, service_id: 2 },
+        { node_id: 'B3', start_s: 130, end_s: 160, service_id: 1 },
+        { node_id: 'P1B', start_s: 150, end_s: 86400, service_id: null },
+        { node_id: 'B5', start_s: 160, end_s: 190, service_id: 1 },
+      ],
+      battery_levels: [
+        { time_s: 0, level: 80 },
+        { time_s: 100, level: 79 },
+        { time_s: 120, level: 76 },
+        { time_s: 130, level: 78 },
+        { time_s: 160, level: 77 },
+      ],
+    };
+    expect(vehicleStateAt(overlapping, 125)).toMatchObject({
+      nodeId: 'B2',
+      serviceId: 2,
+      batteryLevel: 76,
+    });
+    expect(vehicleStateAt(overlapping, 140)).toMatchObject({
+      nodeId: 'B3',
+      fromNodeId: 'B2',
+      serviceId: 1,
+      batteryLevel: 78,
+    });
+  });
+
   it('should list only the conflicts that hold the playback time', () => {
     const conflicts = [
       { start_s: 10, end_s: 20 },

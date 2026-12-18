@@ -84,7 +84,9 @@ def _vehicle_timeline(run: list[TimedService], end_of_day_s: int) -> VehicleTime
             )
     hold(run[-1].last_node_id, run[-1].end_s, end_of_day_s, run[-1].service_id)
     return VehicleTimeline(
-        vehicle_id=run[0].vehicle_id, occupancy_intervals=intervals, battery_levels=levels
+        vehicle_id=run[0].vehicle_id,
+        occupancy_intervals=sorted(intervals, key=lambda interval: interval.start_s),
+        battery_levels=sorted(levels, key=lambda level: level.time_s),
     )
 
 

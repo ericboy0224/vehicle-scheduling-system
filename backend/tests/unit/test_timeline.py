@@ -110,3 +110,23 @@ def test_idle_hold_lasts_to_the_latest_end_time_after_the_end_of_the_day() -> No
     )
     assert second.occupancy_intervals[-1].end_s == 86500
     assert not second.occupancy_intervals[-1].idle
+
+
+def test_timeline_sorts_the_intervals_and_battery_levels_of_overlapping_services() -> None:
+    services = [
+        _timed(1, 100, "Y", "B1", ("P1A", 0), "B3", "B5", ("P2A", 0)),
+        _timed(2, 120, "Y", "B2", ("P1B", 0)),
+    ]
+
+    [timeline] = compute_timeline(services)
+
+    starts = [interval.start_s for interval in timeline.occupancy_intervals]
+    assert starts == sorted(starts)
+    assert [(i.node_id, i.service_id) for i in timeline.occupancy_intervals[2:6]] == [
+        ("B1", 1),
+        ("Y", 2),
+        ("B2", 2),
+        ("P1A", 1),
+    ]
+    times = [level.time_s for level in timeline.battery_levels]
+    assert times == sorted(times)

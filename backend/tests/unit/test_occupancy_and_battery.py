@@ -175,3 +175,10 @@ def test_departure_below_eighty_is_an_insufficient_charge_conflict() -> None:
     assert conflict.message == (
         "V1 (new service) leaves the yard with battery level 79 at 00:01:23. It needs 80."
     )
+
+
+def test_overlapping_services_give_no_insufficient_charge_conflict_at_the_yard_end() -> None:
+    first = _service(1, 0, *VIA_P1A)
+    second = _service(2, 40, *VIA_P1B)
+
+    assert _conflicts(first, second, kind="insufficient_charge") == [([2], ["V1"], ["Y"], 40, 40)]

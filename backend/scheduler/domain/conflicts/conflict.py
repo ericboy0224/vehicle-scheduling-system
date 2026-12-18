@@ -236,13 +236,11 @@ def detect_low_battery_conflicts(timelines: Sequence[VehicleTimeline]) -> list[C
 
 
 def _service_starts(timeline: VehicleTimeline) -> list[OccupancyInterval]:
-    intervals = timeline.occupancy_intervals
-    return [
-        interval
-        for previous, interval in zip([None, *intervals], intervals, strict=False)
-        if not interval.idle
-        and (previous is None or previous.idle or previous.service_id != interval.service_id)
-    ]
+    starts: dict[int | None, OccupancyInterval] = {}
+    for interval in timeline.occupancy_intervals:
+        if not interval.idle:
+            starts.setdefault(interval.service_id, interval)
+    return list(starts.values())
 
 
 def detect_insufficient_charge_conflicts(
