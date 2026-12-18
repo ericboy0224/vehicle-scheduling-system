@@ -614,3 +614,30 @@ export type DryRunServiceChangeResponses = {
 };
 
 export type DryRunServiceChangeResponse = DryRunServiceChangeResponses[keyof DryRunServiceChangeResponses];
+
+export type ListConflictsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/conflicts';
+};
+
+export type ListConflictsErrors = {
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type ListConflictsError = ListConflictsErrors[keyof ListConflictsErrors];
+
+export type ListConflictsResponses = {
+    /**
+     * Response List Conflicts
+     *
+     * Successful Response
+     */
+    200: Array<Conflict>;
+};
+
+export type ListConflictsResponse = ListConflictsResponses[keyof ListConflictsResponses];

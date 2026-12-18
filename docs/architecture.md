@@ -66,10 +66,12 @@ backend/
       ports.py
       use_cases/
         blocks.py
+        conflicts.py
         services.py
     api/
       routers/
         blocks.py
+        conflicts.py
         events.py
         health.py
         services.py

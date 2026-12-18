@@ -569,6 +569,41 @@
           }
         }
       }
+    },
+    "/conflicts": {
+      "get": {
+        "tags": [
+          "conflicts"
+        ],
+        "summary": "List Conflicts",
+        "operationId": "list_conflicts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Conflict"
+                  },
+                  "type": "array",
+                  "title": "Response List Conflicts"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

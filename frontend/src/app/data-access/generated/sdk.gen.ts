@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ChangeTraversalTimesData, ChangeTraversalTimesErrors, ChangeTraversalTimesResponses, CreateServiceData, CreateServiceErrors, CreateServiceResponses, DeleteServiceData, DeleteServiceErrors, DeleteServiceResponses, DryRunServiceChangeData, DryRunServiceChangeErrors, DryRunServiceChangeResponses, DryRunTraversalTimesData, DryRunTraversalTimesErrors, DryRunTraversalTimesResponses, GetServiceData, GetServiceErrors, GetServiceResponses, ListBlocksData, ListBlocksErrors, ListBlocksResponses, ListServicesData, ListServicesErrors, ListServicesResponses, ReadHealthData, ReadHealthErrors, ReadHealthResponses, UpdateServiceData, UpdateServiceErrors, UpdateServiceResponses } from './types.gen';
+import type { ChangeTraversalTimesData, ChangeTraversalTimesErrors, ChangeTraversalTimesResponses, CreateServiceData, CreateServiceErrors, CreateServiceResponses, DeleteServiceData, DeleteServiceErrors, DeleteServiceResponses, DryRunServiceChangeData, DryRunServiceChangeErrors, DryRunServiceChangeResponses, DryRunTraversalTimesData, DryRunTraversalTimesErrors, DryRunTraversalTimesResponses, GetServiceData, GetServiceErrors, GetServiceResponses, ListBlocksData, ListBlocksErrors, ListBlocksResponses, ListConflictsData, ListConflictsErrors, ListConflictsResponses, ListServicesData, ListServicesErrors, ListServicesResponses, ReadHealthData, ReadHealthErrors, ReadHealthResponses, UpdateServiceData, UpdateServiceErrors, UpdateServiceResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -102,3 +102,8 @@ export const dryRunServiceChange = <ThrowOnError extends boolean = false>(option
         ...options.headers
     }
 });
+
+/**
+ * List Conflicts
+ */
+export const listConflicts = <ThrowOnError extends boolean = false>(options?: Options<ListConflictsData, ThrowOnError>): RequestResult<ListConflictsResponses, ListConflictsErrors, ThrowOnError> => (options?.client ?? client).get<ListConflictsResponses, ListConflictsErrors, ThrowOnError>({ url: '/conflicts', ...options });
