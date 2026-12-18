@@ -39,13 +39,13 @@ DECISION_HEADING = re.compile(r"^##\s.*", re.MULTILINE)
 TICKET_ROW = re.compile(r"^\|\s*T-\d+\s*\|.*\|\s*$", re.MULTILINE)
 MATERIAL_ATTR = {
     "table": re.compile(r"\bmat-table\b"),
-    "input": re.compile(r"\bmatInput\b"),
+    "input": re.compile(r"\b(matInput|matSliderThumb|matSliderStartThumb|matSliderEndThumb)\b"),
     "textarea": re.compile(r"\bmatInput\b"),
     "button": re.compile(r"\b(matButton|matIconButton|matFab|matMiniFab|mat-(flat-|stroked-|raised-|icon-)?button|mat-(mini-)?fab)\b"),
 }
 MATERIAL_HINT = {
     "table": "use mat-table",
-    "input": "add matInput inside mat-form-field",
+    "input": "add matInput inside mat-form-field, or matSliderThumb inside mat-slider",
     "textarea": "add matInput inside mat-form-field",
     "select": "use mat-select",
     "button": "add matButton",

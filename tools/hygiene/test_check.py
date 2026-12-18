@@ -133,6 +133,7 @@ class MaterialTests(unittest.TestCase):
             '<table mat-table [dataSource]="rows"></table>\n'
             '<mat-form-field><input matInput type="number"></mat-form-field>\n'
             '<textarea matInput></textarea>\n'
+            '<mat-slider><input matSliderThumb></mat-slider>\n'
             '<button matButton="filled" type="button">A</button>\n'
             '<button mat-stroked-button type="button">B</button>\n'
             '<button matIconButton type="button">C</button>\n'
