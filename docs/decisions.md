@@ -519,7 +519,7 @@ On 2026-12-19 the user asked for stronger checks for reuse and decoupling, and d
 
 1. A piece that a second feature needs moves to its layer in the same change. Pure TypeScript goes to domain, format helpers and presentational components go to shared, and shared state goes to data-access stores. The rule file is .claude/rules/reuse.md.
 2. The architecture document lists each shared piece.
-3. `make dup` runs jscpd on the frontend source and the backend source. Spec files, tests, generated files, and migrations are out of scope. The threshold is 1.9% of lines. When T-12 is done, the value is 1.36%.
+3. `make dup` runs jscpd on the frontend source and the backend source. Spec files, tests, generated files, and migrations are out of scope. The threshold is 1.2% of lines. After the T-12 follow-ups, the value is 0.88%.
 4. A new import-linter contract rejects an import from one router into another.
 5. Each light review checks reuse and coupling.
 6. A copy whose look differs from page to page stays until a mock decides one look, because a merge changes what the user sees.

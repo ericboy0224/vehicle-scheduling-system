@@ -21,7 +21,7 @@ class DuplicationCheckTests(unittest.TestCase):
 
     def test_threshold_stays_at_the_recorded_value(self):
         config = json.loads(read("tools/hygiene/jscpd.json"))
-        self.assertLessEqual(config["threshold"], 1.9)
+        self.assertLessEqual(config["threshold"], 1.2)
         self.assertEqual(config["path"], ["../../frontend/src/app", "../../backend/scheduler"])
 
 
