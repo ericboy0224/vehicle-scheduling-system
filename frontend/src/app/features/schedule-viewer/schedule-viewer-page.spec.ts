@@ -237,9 +237,9 @@ describe('ScheduleViewerPage', () => {
     await answer();
     const zIndex = (selector: string) =>
       Number(getComputedStyle(element.querySelector(selector) as HTMLElement).zIndex);
-    expect(text(element.querySelector('.now-line-layer'))).toBe('');
-    expect(zIndex('.now-line-layer')).toBeLessThan(zIndex('button.bar'));
-    expect(zIndex('.now-line-layer')).toBeLessThan(zIndex('.yard-gap'));
+    expect(text(element.querySelector('.current-time-line-layer'))).toBe('');
+    expect(zIndex('.current-time-line-layer')).toBeLessThan(zIndex('button.bar'));
+    expect(zIndex('.current-time-line-layer')).toBeLessThan(zIndex('.yard-gap'));
     expect(zIndex('.now-tag-layer')).toBeGreaterThan(zIndex('.axis'));
     await click(button('15 min'));
     const covered = Array.from(element.querySelectorAll('.tick'))

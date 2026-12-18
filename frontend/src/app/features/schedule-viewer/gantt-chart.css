@@ -231,7 +231,7 @@ mat-button-toggle-group {
   pointer-events: none;
 }
 
-.now-line-layer {
+.current-time-line-layer {
   z-index: 1;
 }
 
@@ -248,7 +248,7 @@ mat-button-toggle-group {
   will-change: transform;
 }
 
-.now-line::before {
+.current-time-line::before {
   content: '';
   position: absolute;
   top: 0;

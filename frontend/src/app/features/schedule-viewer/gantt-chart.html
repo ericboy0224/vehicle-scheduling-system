@@ -51,8 +51,8 @@
 >
   <div class="content">
     @if (store.nowLeft() !== null) {
-      <div class="now-layer now-line-layer" aria-hidden="true">
-        <div class="now now-line" [style.transform]="nowTransform()"></div>
+      <div class="now-layer current-time-line-layer" aria-hidden="true">
+        <div class="now current-time-line" [style.transform]="nowTransform()"></div>
       </div>
       <div class="now-layer now-tag-layer" aria-hidden="true">
         <div class="now" [style.transform]="nowTransform()">
