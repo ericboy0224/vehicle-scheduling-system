@@ -109,6 +109,7 @@ h1 {
 
 table {
   width: 100%;
+  table-layout: fixed;
 }
 
 th,
@@ -147,15 +148,14 @@ th {
 }
 
 .time-column {
-  width: 120px;
+  width: 128px;
 }
 
 .change-column {
-  width: 150px;
+  width: 160px;
 }
 
 .links {
-  max-width: 0;
   overflow: hidden;
   color: #44474e;
   font-size: 12.5px;
@@ -220,6 +220,11 @@ tr.invalid {
 }
 
 .time-field mat-error {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
@@ -248,6 +253,7 @@ button:focus-visible {
 }
 
 .change button {
+  min-width: 0;
   min-height: 32px;
   height: 32px;
   padding: 0 10px;
@@ -312,6 +318,18 @@ button:focus-visible {
   .links-column,
   .change-chip {
     display: none;
+  }
+
+  .block-column {
+    width: 58px;
+  }
+
+  .interlock-column {
+    width: 80px;
+  }
+
+  .change-column {
+    width: auto;
   }
 
   .action-bar-inner {

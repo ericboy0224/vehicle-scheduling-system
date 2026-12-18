@@ -496,7 +496,15 @@ The build of the Schedule Editor made these choices that the mock does not show:
 6. The filter row shows only when the schedule has services. An empty schedule keeps the empty state of D-27.
 7. Escape in the search field clears it only while no drawer is open.
 
-Trade-off: The Gantt chart never shows the whole day at a readable size, so a user scrolls or uses the overview strip. The new map drawing changes the screenshots of three pages. The service filter adds one row of controls. At 1280 by 800, Block Configuration scrolls 52 px.
+The build of Block Configuration made these choices that the mock does not show:
+
+1. The error text of a row that is not valid is visually hidden, as in mock K-2, so each row stays 48 px high. A screen reader still reads it, and the action bar names each block that is not valid.
+2. The lit block is the hovered row, or else the focused row. On the map, only the blocks are in the tab order, and Enter on a block focuses its row input.
+3. On a screen narrower than 600 px, the map moves when a row gets focus, not on hover.
+4. The 400 px hint "A tap on the map scrolls the row of the block into view" is not built. The focus of the input scrolls the row into view.
+5. The inputs use Roboto with tabular numbers, not Roboto Mono.
+
+Trade-off: The Gantt chart never shows the whole day at a readable size, so a user scrolls or uses the overview strip. The new map drawing changes the screenshots of three pages. The service filter adds one row of controls. At 1440 by 900, Block Configuration does not scroll. At 1280 by 800, it scrolls 66 px.
 
 ## D-38 Reuse rules and a duplication check
 

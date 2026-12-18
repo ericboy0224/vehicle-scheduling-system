@@ -10,6 +10,7 @@
     </span>
     <mat-slide-toggle
       class="overlay-toggle"
+      hideIcon
       [checked]="store.interlockOverlay()"
       (change)="store.interlockOverlay.set($event.checked)"
       >Interlock groups</mat-slide-toggle
