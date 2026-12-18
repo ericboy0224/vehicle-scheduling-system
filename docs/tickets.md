@@ -14,7 +14,7 @@ This file shows the status of each ticket. The ticket board holds the goals, the
 | T-1 | Walking skeleton | R-8, Submission | Harness, Backend base, Database, Frontend base, Codegen, Docker Compose, CI | Done | None |
 | T-2 | Block Configuration | R-7 | Rules, Data model, API, Page | Done | None |
 | T-3 | Schedule Editor | R-1 to R-5 | Rules, Data model, API, Page | Done | None |
-| T-4 | Schedule Viewer | R-6 | API, Page | Build | Page |
+| T-4 | Schedule Viewer | R-6 | API, Page | Done | None |
 | T-5 | Conflict report | B-1.1, B-1.2, B-1.3 | Rules, API, Page | Build | Rules |
 | T-6 | Track map and path builder | B-2, B-2.1 | Rules, Page | Build | Rules |
 | T-7 | Playback | B-2.2 | API, Page | To do | API |

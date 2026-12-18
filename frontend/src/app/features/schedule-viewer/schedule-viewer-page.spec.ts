@@ -6,6 +6,7 @@ import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-event
 import { ServicesGateway } from '../../data-access/gateways/services-gateway';
 import { eight, FakeServicesGateway, services, timed } from './schedule-viewer-fixtures';
 import { ScheduleViewerPage } from './schedule-viewer-page';
+import { nowIntervalMs } from './schedule-viewer-store';
 
 describe('ScheduleViewerPage', () => {
   let fixture: ComponentFixture<ScheduleViewerPage>;
@@ -58,7 +59,7 @@ describe('ScheduleViewerPage', () => {
   }
 
   beforeEach(async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval'] });
     vi.setSystemTime(new Date(2026, 11, 18, 8, 12, 0));
     gateway = new FakeServicesGateway();
     version = signal<string | undefined>('a-0');
@@ -96,7 +97,7 @@ describe('ScheduleViewerPage', () => {
       'Schedule span 08:00:00 – 08:23:30',
     ]);
     expect(text(element.querySelector('.gantt-head'))).toBe(
-      'Vehicle timeline (read-only) 08:00 – 08:25 · click a bar to inspect stops',
+      'Services by vehicle (read-only) 08:00 – 08:25 · click a bar to inspect stops',
     );
     expect(Array.from(element.querySelectorAll('.lane-label')).map(text)).toEqual([
       'V1 (3)',
@@ -192,20 +193,36 @@ describe('ScheduleViewerPage', () => {
     );
   });
 
-  it('should keep the old data during a read and redraw only the changed bars', async () => {
+  it('should keep the old data during a read and keep the bars of unchanged services', async () => {
     await answer();
-    const before = [bar(101), bar(103)];
+    const before = [101, 102, 201, 103].map(bar);
+    gateway.version = 'a-1';
     version.set('a-1');
     await settle();
     expect(gateway.reads).toHaveLength(2);
     expect(element.querySelectorAll('tr.placeholder')).toHaveLength(0);
     expect(element.querySelectorAll('button.bar')).toHaveLength(4);
-    await answer([
-      ...services.filter((service) => service.service_id !== 103),
-      timed(103, 'V1', eight + 1080, ['Y', 'B1', 'P1A', 'B3', 'B5', 'P2A']),
-    ]);
-    expect(bar(101)).toBe(before[0]);
-    expect(bar(103)).toBe(before[1]);
+    await answer(
+      structuredClone([
+        ...services.filter((service) => service.service_id !== 103),
+        timed(103, 'V1', eight + 1080, ['Y', 'B1', 'P1A', 'B3', 'B5', 'P2A']),
+      ]),
+    );
+    const after = [101, 102, 201, 103].map(bar);
+    expect(after.every((element, index) => element === before[index])).toBe(true);
     expect(bar(103).style.left).toBe('72%');
+  });
+
+  it('should move the current time line without redrawing the bars', async () => {
+    await answer();
+    const store = fixture.componentInstance.store;
+    const lanes = store.lanes();
+    const before = Array.from(element.querySelectorAll('button.bar'));
+    vi.advanceTimersByTime(nowIntervalMs);
+    await settle();
+    expect(element.querySelector<HTMLElement>('.now')?.style.transform).toBe('translateX(50%)');
+    expect(store.lanes()).toBe(lanes);
+    const after = Array.from(element.querySelectorAll('button.bar'));
+    expect(after.every((element, index) => element === before[index])).toBe(true);
   });
 });
