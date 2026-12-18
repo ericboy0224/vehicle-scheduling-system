@@ -25,6 +25,10 @@ This file is the single source of names for documents and code. One concept has 
 | Interlock group | A set of blocks where only one block can hold a vehicle at a time. | `block group`, `exclusion group`, `mutex group` |
 | Traversal time | The seconds that a vehicle needs to cross one block. Each block has its own value. | `transit time`, `travel time`, `block duration` |
 | Traversal time change | A new traversal time for one block. A Block Configuration request holds a list of them. | `block update` |
+| Block tag | The rounded label on a block line of the track map. It holds the block ID and the travel direction (D-37). | `block badge` |
+| Station area | The light box around the two platforms of one station on the track map. | |
+| Yard area | The light box around the yard on the track map. It holds the marks of the vehicles at the yard. | |
+| Interlock overlay | The light band under the blocks of each interlock group on the track map. Block Configuration shows it. | `group highlight` |
 
 ## Schedule terms
 
@@ -92,18 +96,24 @@ This file is the single source of names for documents and code. One concept has 
 | Schedule Viewer | The read-only page that shows the full schedule. | `timetable viewer` |
 | Block Configuration | The read and write page where a user sets the traversal time of each block. | `block settings` |
 | Draft | The value that a user typed in one row of Block Configuration and did not save yet. | |
+| Lit block | The block tag of the Block Configuration row that has hover or focus. The track map draws it with a blue ring. | |
 | Unsaved change | A row whose draft is not valid, or is a valid traversal time that differs from the saved value. | `dirty row`, `pending edit` |
 | Impact | The result of a dry run of all unsaved changes: the changes, the new conflicts, and the service time changes. | |
 | Impact dialog | The Block Configuration dialog that shows the impact and asks the user to apply the changes. | `preview dialog` |
 | Leave guard | The route guard that asks the user before the user leaves a page with unsaved changes. | |
 | Leave dialog | The dialog that the leave guard opens. It asks the user to stay or to leave without saving. | `exit dialog` |
 | Service drawer | The Schedule Editor side panel where a user adds or edits one service and sees its dry run (D-27). | |
+| Service filter | The search field, the vehicle chips, and the time range that limit the rows of the Schedule Editor list. | `service search` |
 | Generation drawer | The Schedule Editor side panel where a user enters a departure interval and a generation window and sees the generation preview (Q-38). | |
 | Replace dialog | The dialog that asks the user to replace the whole schedule with the generation preview (Q-32). | |
 | Delete dialog | The Schedule Editor dialog that shows the dry run of a delete and asks the user to delete the service. | |
 | Gantt chart | The Schedule Viewer chart with one row for each vehicle and one bar for each service (D-28). | |
 | Current time line | The red vertical line in the Gantt chart at the current time of day (D-28). | `now line` |
 | Yard gap | The time that a vehicle waits in the yard between two of its services. The Gantt chart marks it. | |
+| Scale floor | The smallest scale of the Gantt chart, 6 px per minute, at which each loop bar shows its full service ID (D-37). | |
+| Zoom step | One of the three scales of the Gantt chart, named by the time between ticks: 30 min, 15 min, or 5 min. | `zoom level` |
+| Follow-now | The Gantt chart mode that keeps the current time line at one place and scrolls the chart as time moves. | `auto scroll`, `live mode` |
+| Overview strip | The thin bar above the Gantt chart that shows the whole range, the visible window, and conflict marks, with no labels. | `minimap` |
 | Conflict banner | The red box above the Gantt chart that lists each conflict of the schedule. It shows only when conflicts exist (D-29). | |
 | Placeholder row | A gray table row that a page shows while its data loads. | `skeleton row` |
 | Path builder | The part of the track map where a user clicks nodes to build a path. | `route builder`, `path picker` |

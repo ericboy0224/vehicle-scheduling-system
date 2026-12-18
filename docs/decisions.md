@@ -305,7 +305,7 @@ The user accepted the design of the Schedule Viewer page. The page is read-only 
 
 1. The top of the page is a Gantt chart: one row for each vehicle and one bar for each service, drawn with CSS widths.
 2. A red vertical line shows the current time of day (Q-6). It moves every 30 seconds. If the current time is outside the chart, the chart shows no line.
-3. The chart always fits the whole schedule. A zoom of one or two hours waits for schedule generation (T-8).
+3. The chart always fits the whole schedule. A zoom of one or two hours waits for schedule generation (T-8). D-37 replaces this item: the chart has a scale floor and scrolls.
 4. Below the chart is a read-only stop table. A user switches between a view by vehicle and a view by station.
 5. A click on a bar or on a row opens the stops of that service inside the row. Several rows can be open at the same time.
 6. The page has no vehicle filter and no station filter. They wait for schedule generation (T-8), when the schedule is large.
@@ -381,7 +381,7 @@ Trade-off: The drawer hides part of the list while it is open. The gain is that 
 
 The user accepted the design of T-6.
 
-1. The map follows the source image. A platform and the yard are boxes. A block is a line that a user can click. A junction point is a small circle that a user cannot click.
+1. The map follows the source image. A platform and the yard are boxes. A block is a line that a user can click. A junction point is a small circle that a user cannot click. D-37 adds a block tag on each block line.
 2. The map sits above the path list in the Schedule Editor drawer. The Add next node select stays for keyboard and screen reader users. The drawer always shows the map, so it is 780 px wide, and it takes the full width on a screen narrower than 600 px (D-31).
 3. A click on the map adds a valid next node to the end of the path and does nothing else. When the path is empty, a click on any node starts it. A user can also focus a node and press Enter. After the map or the select adds a node, a live region tells a screen reader, for example "Added B6. The path has 7 nodes."
 4. Remove last removes the last node. Undo goes back one step. Reset goes back to the saved path, or to an empty path for a new service. The steps live in the frontend store and end when the drawer closes or a save succeeds. A stop time that a user types goes into every step, so Undo never changes it back. Reset restores the saved stop times.
@@ -409,7 +409,7 @@ The user accepted the design of T-7 (Playback).
 4. The speeds are 10x, 60x, and 300x. The default is 60x.
 5. If a schedule event arrives, the page does not read the timeline again. It shows "Schedule changed" with a Reload button. Reload keeps the playback time and the speed, also when a read fails and Try again loads the timeline.
 6. D-29 blocks every new conflict, so the timeline is expected to have none. If it has one, the page shows a summary line above the map, such as "This schedule has 2 conflicts." It also shows a conflict banner while the playback time is inside the conflict, and the map marks its nodes in red. A conflict holds the playback time from its start time to just before its end time, like the backend detector. A conflict with equal start and end times holds only that time.
-7. The map takes the full page width at the top. The controls are below it, and the vehicle table is at the bottom. Several vehicles at one node show as chips side by side.
+7. The map takes the full page width at the top. The controls are below it, and the vehicle table is at the bottom. Several vehicles at one node show as chips side by side. D-37 moves the vehicle marks at the yard into the yard area, and a mark on a block sits beside its block tag.
 8. The battery level follows D-29. It starts at 80 and loses one unit when a vehicle enters a block. A vehicle charges only while it waits in the yard for its next service. It gains one unit for each full 12 seconds, to a maximum of 100 (D-29 item 3).
 9. A vehicle in the yard that does not charge shows "In yard". This happens before its first service, or at battery level 100. A vehicle in the yard that charges shows "In yard, charging".
 
@@ -465,3 +465,17 @@ On 2026-12-18 the user decided that the submission sends nothing to the reviewer
 Reason: The user wants to show the finished work in one place, and the user decides when and to whom to give it. A real recording shows that the system works. A reader of the captions can find the requirement behind each scene.
 
 Trade-off: The reviewers get no repository link and no video from the submission. The user must send them later. A private folder keeps control with the user, but it adds one manual step. A recording takes more work than screenshots, and it shows a past state that does not change when the code changes.
+
+## D-37 The page improvements design
+
+On 2026-12-19 the user asked for four improvements. The user delegated the discussion, the build, and the tests to the coordinator and the workers. So the coordinator accepted the mock in place of the user, and the user reviews the result. The mock is t12-page-improvements-design.html on the ticket board: https://share.orca.dev/a/WGVbiiRzcCoI .
+
+1. Track map drawing. Each block is a line with one block tag. The tag holds the block ID and the travel direction as one or two arrows. The ends of a line have no arrowhead. A line meets a platform at the middle of its side. Each station area and the yard area are light boxes with no hatch. Each block tag keeps at least 8 map units from every other line, tag, box, and junction point. A test holds this rule. Only the color and the border of a tag change with its state. The yard area holds the vehicle marks at the yard. A mark on a block sits beside its block tag and never covers a tag. Block Configuration can turn on the interlock overlay.
+2. Schedule Viewer. The first principle of the Gantt chart is clarity first. The chart never shrinks to fit the whole day. The scale floor is 6 px per minute, because a loop of 7 min 58 s needs 47 px for a four-digit service ID. The zoom steps are 30 min, 15 min, and 5 min between ticks, at 6, 12, and 30 px per minute. No zoom step goes below the floor. A bar shows its service ID and its ends, or only its ID, or no label. A yard gap label shows in full, in short, or not at all. No label is ever clipped. The chart scrolls along the time axis, and the vehicle column is sticky. Follow-now keeps the current time line at 25% of the visible width. A wheel, drag, or key input turns it off. The Now button turns it on again. An overview strip shows the whole range, the visible window, the current time, and conflict marks, with no labels.
+3. Schedule Editor. A service filter above the list has a search field, vehicle chips, and a From and To time. A search token matches a service ID prefix, a vehicle, a node, or a station. All tokens must match. The page shows "Showing N of M services" and a Clear filters button. The filter lives in the URL query, so Back and reload keep it. The frontend filters the loaded list. Rows are 44 px high.
+4. Block Configuration. The track map is at the top at full width, with the interlock overlay on. Two tables sit side by side at 1100 px and wider, B1 to B7 and B8 to B14. A narrower page has one table. Hover or focus on a row lights its block tag on the map. A click on a block tag focuses its row. A tag with an unsaved change or a draft that is not valid has the color of its row. New columns show the links from the adjacency list and the interlock group.
+
+Reason: The user said that the Gantt chart was not readable. At 1440 px it had 1.42 px per minute, and none of the 200 bars showed a full label. The scale floor comes from a measured label width. The overview strip keeps each conflict mark of D-29 in view when the chart scrolls. In the Schedule Editor, the three main lookups are by service ID, by vehicle and time, and by node. Each one has a control. In Block Configuration, the map and all 14 rows fit in 877 px of a 900 px window, and the map has the scale of Playback.
+
+Trade-off: The Gantt chart never shows the whole day at a readable size, so a user scrolls or uses the overview strip. The new map drawing changes the screenshots of three pages. The service filter adds one row of controls. At 1280 by 800, Block Configuration scrolls 52 px.
+
