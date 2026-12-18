@@ -46,6 +46,13 @@ This file is the single source of names for documents and code. One concept has 
 | Departure interval | The time between two departures in schedule generation. | `headway`, `frequency` |
 | Generation window | The start time and the end time of schedule generation. | `operating hours`, `service hours` |
 | Schedule generation | The creation of a schedule without conflicts from a departure interval and a generation window. | `auto scheduler`, `schedule builder` |
+| Loop | The fixed path of schedule generation from P1A through S2 and S3 back to P1A (Q-35). | `circuit` |
+| Yard service | A generated service between the yard and P1A through B1 (Q-34). | |
+| Shift | The loops that one vehicle runs between leaving the yard and coming back. A shift change swaps the vehicle at P1A. | |
+| Fleet size | The count of vehicles that schedule generation uses. | |
+| Minimum interval | The smallest spacing at which schedule generation builds a schedule without conflicts. | |
+| Spacing | The time between two loop departures that schedule generation uses. It is at or below the departure interval. | |
+| Generation preview | The dry run result of schedule generation: the timed services, the fleet size, the maximum wait of each station, and any conflicts. | |
 | Maximum wait | The longest time that a passenger waits at a station. It must not exceed the departure interval. | `passenger waiting` |
 
 ## Battery terms
@@ -87,6 +94,8 @@ This file is the single source of names for documents and code. One concept has 
 | Leave guard | The route guard that asks the user before the user leaves a page with unsaved changes. | |
 | Leave dialog | The dialog that the leave guard opens. It asks the user to stay or to leave without saving. | `exit dialog` |
 | Service drawer | The Schedule Editor side panel where a user adds or edits one service and sees its dry run (D-27). | |
+| Generation drawer | The Schedule Editor side panel where a user enters a departure interval and a generation window and sees the generation preview (Q-38). | |
+| Replace dialog | The dialog that asks the user to replace the whole schedule with the generation preview (Q-32). | |
 | Delete dialog | The Schedule Editor dialog that shows the dry run of a delete and asks the user to delete the service. | |
 | Gantt chart | The Schedule Viewer chart with one row for each vehicle and one bar for each service (D-28). | |
 | Current time line | The red vertical line in the Gantt chart at the current time of day (D-28). | `now line` |

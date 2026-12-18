@@ -412,3 +412,22 @@ The user accepted the design of T-7 (Playback).
 9. A vehicle in the yard that does not charge shows "In yard". This happens before its first service, or at battery level 100. A vehicle in the yard that charges shows "In yard, charging".
 
 Trade-off: Each request computes the timeline again, so a large schedule from T-8 needs a time measurement. The gain is that the page never plays a timeline that disagrees with the conflict rules.
+
+## Q-32 / Q-33 / Q-34 / Q-35 / Q-36 / Q-37 / Q-38 The schedule generation design
+
+The user accepted the seven questions of T-8 (Schedule generation) with the recommended option. The coordinator then answered three questions of the build worker.
+
+1. Q-32: A dry run shows a generation preview first. Apply replaces the whole schedule in one transaction. It takes the schedule lock and checks for new conflicts again (D-29). The replace dialog shows the count of removed services.
+2. Q-33: The system computes the fleet size. It names the vehicles from V1 upward.
+3. Q-34: One loop is one service. Each yard service, Y to P1A or P1A to Y through B1, is its own service.
+4. Q-35: The loop is fixed: P1A, B3, B5, P2A, B6, B7, P3A, B10, B11, P2B, B12, B13, and P1A again. S1 uses P1A, S3 uses P3A, and S2 uses both platforms.
+5. Q-36: Each stop of a generated service is 60 seconds, the same as the default of the Schedule Editor.
+6. Q-37: The system compares the departure interval with the minimum interval first. If the interval is smaller, a field error names the minimum. Each result goes through the conflict detectors (D-29). A result with a conflict cannot be applied.
+7. Q-38: A Generate schedule button in the Schedule Editor opens the generation drawer. The drawer holds the inputs, the generation preview, and Apply with the replace dialog. The preview shows a Gantt chart, the measured maximum wait of each station, the fleet size, and the count of removed services.
+8. The minimum interval is the smallest spacing at which the generator builds a schedule with shift changes and no conflict. Two vehicles alone allow a smaller spacing, but then P1A is never free, so no vehicle can go to the yard to charge.
+9. If the generator cannot use the departure interval itself, it uses the largest spacing below it that works. The measured maximum wait then stays at or below the interval. The preview shows the real spacing next to the requested interval, so the change is never silent.
+10. The system measures each station, with both of its platforms, from the start to the end of the generation window. If needed, the first loop starts before the window, so that each station has a departure within one interval of the window start. The preview lists the first departure at each station.
+
+Reason: A passenger at any station must wait at most one interval during the whole window (B-3). The preview lets the user see the result and the removed services before the schedule changes.
+
+Trade-off: Generation deletes each service that a user made by hand, and the system keeps no change history (D-26). The replace dialog and the count of removed services are the only protection. The fixed loop leaves P1B and P3B unused. The user cannot set the fleet size, the stop time, or the platforms.
