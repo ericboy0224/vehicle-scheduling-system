@@ -146,7 +146,9 @@
 </div>
 
 <div class="status" aria-live="polite">
-  @if (store.serviceChange() === undefined) {
+  @if (store.missingServiceError(); as error) {
+    <app-conflict-list [error]="error" errorTitle="The service no longer exists" />
+  } @else if (store.serviceChange() === undefined) {
     <p class="hint">
       Enter the vehicle, the start time, a path of two nodes or more, and a stop time for each
       platform. The page then checks the service.

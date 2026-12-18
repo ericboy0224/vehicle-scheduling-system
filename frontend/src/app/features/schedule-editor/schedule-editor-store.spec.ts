@@ -363,6 +363,25 @@ describe('ScheduleEditorStore', () => {
     expect(gateway.listCount).toBe(3);
   });
 
+  it('should keep the drawer and block Save when another user deleted its service', async () => {
+    store.openEdit(gateway.services[1]);
+    store.setStopTime(2, 90);
+    await wait(dryRunDelayMs);
+    gateway.answer([]);
+    await wait();
+    expect([store.canSave(), store.missingServiceError()]).toEqual([true, null]);
+    gateway.services = gateway.services.filter((service) => service.service_id !== 103);
+    gateway.version = 'a-1';
+    version.set('a-1');
+    await wait();
+    expect(store.drawer()?.replaces?.service_id).toBe(103);
+    expect(store.path()[2].stopTimeS).toBe(90);
+    expect(store.missingServiceError()?.message).toBe(
+      'Another user deleted service 103. You cannot save it.',
+    );
+    expect(store.canSave()).toBe(false);
+  });
+
   it('should block Save after an edit until the new dry run answers', async () => {
     fillNewService();
     await wait(dryRunDelayMs);

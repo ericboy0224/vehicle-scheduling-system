@@ -180,9 +180,28 @@ export class ScheduleEditorStore {
     computation: () => null,
   });
   readonly saving = computed(() => this.saveState()?.state === 'writing');
+  readonly missingServiceError = computed<ErrorResponse | null>(() => {
+    const replaces = this.drawer()?.replaces;
+    const services = this.shownServices();
+    if (
+      !replaces ||
+      !services ||
+      services.some((service) => service.service_id === replaces.service_id)
+    ) {
+      return null;
+    }
+    return {
+      code: 'service_deleted',
+      message: `Another user deleted service ${replaces.service_id}. You cannot save it.`,
+      field_errors: [],
+    };
+  });
   readonly canSave = computed(
     () =>
-      this.serviceChange() !== undefined && this.impact()?.conflicts.length === 0 && !this.saving(),
+      this.serviceChange() !== undefined &&
+      this.impact()?.conflicts.length === 0 &&
+      !this.saving() &&
+      this.missingServiceError() === null,
   );
 
   readonly pathRows = computed<PathRow[]>(() => {
