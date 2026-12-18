@@ -431,3 +431,17 @@ The user accepted the seven questions of T-8 (Schedule generation) with the reco
 Reason: A passenger at any station must wait at most one interval during the whole window (B-3). The preview lets the user see the result and the removed services before the schedule changes.
 
 Trade-off: Generation deletes each service that a user made by hand, and the system keeps no change history (D-26). The replace dialog and the count of removed services are the only protection. The fixed loop leaves P1B and P3B unused. The user cannot set the fleet size, the stop time, or the platforms.
+
+## D-35 The schedule generator method
+
+The schedule generator of T-8 uses these rules.
+
+1. Each loop departs P1A once per spacing. The loops go in turn to a fixed set of lanes. The lane count is the loop time plus two yard traversal times, divided by the spacing and rounded up.
+2. A shift takes a vehicle from the yard, runs loops of one lane, and returns it to the yard. A vehicle keeps a battery margin of 5 units, so it enters no block with a battery level below 35. A shift has the largest number of loops that keeps this margin, with both yard services. With default times, a shift has 5 loops.
+3. The fleet size search starts at the lane count. It adds one vehicle at a time until the generator builds the schedule and the conflict detectors find no conflict.
+4. The minimum interval search tries each whole second from the largest loop block time or the stop time upward. A spacing works if a test schedule of 12 loops in each lane has no conflict. The conflict detectors of T-5 decide, not a formula.
+5. Each result goes through the conflict detectors. A result with a conflict is never a success.
+
+Reason: The margin of 5 units absorbs a small traversal time change without a low-battery conflict. The search with the real detectors finds every case that a formula misses, such as the interlock group of B7 and B10.
+
+Trade-off: A shift with the margin has 5 loops and not 6, so the example case needs more yard services. The search costs about 0.5 seconds for each new set of traversal times. The fleet size is the smallest for this method, not for every possible schedule.

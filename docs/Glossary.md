@@ -52,6 +52,9 @@ This file is the single source of names for documents and code. One concept has 
 | Fleet size | The count of vehicles that schedule generation uses. | |
 | Minimum interval | The smallest spacing at which schedule generation builds a schedule without conflicts. | |
 | Spacing | The time between two loop departures that schedule generation uses. It is at or below the departure interval. | |
+| Generation input | The departure interval and the generation window that a user enters for schedule generation. | |
+| Lane | One of the fixed sets of loops that schedule generation gives in turn to each shift (D-35). | |
+| Station wait | The maximum wait and the first departure of one station in a generation preview. | |
 | Generation preview | The dry run result of schedule generation: the timed services, the fleet size, the maximum wait of each station, and any conflicts. | |
 | Maximum wait | The longest time that a passenger waits at a station. It must not exceed the departure interval. | `passenger waiting` |
 
@@ -63,6 +66,7 @@ This file is the single source of names for documents and code. One concept has 
 | Battery cost | The battery level that a vehicle loses on one block. The value is 1. | `battery drain` |
 | Low-battery threshold | The battery level below which a vehicle must be in the yard. The value is 30. | |
 | Departure minimum | The lowest battery level for leaving the yard. The value is 80. | `departure threshold` |
+| Battery margin | The 5 units above the low-battery threshold that schedule generation keeps. No generated vehicle enters a block below 35 (D-35). | |
 | Charge rate | The time that the yard needs to add one unit of battery level. The value is 12 seconds. | `charging speed` |
 
 ## Conflict terms
