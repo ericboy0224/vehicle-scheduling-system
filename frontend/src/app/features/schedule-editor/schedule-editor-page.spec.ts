@@ -330,6 +330,54 @@ describe('ScheduleEditorPage', () => {
     expect(enabled()).toEqual([false, true, false]);
   });
 
+  it('03 should reset an edited service to its saved path and its saved stop times', async () => {
+    await load();
+    await click('Edit service 103');
+    const pathNodes = () => Array.from(drawer().querySelectorAll('.path-card .chip')).map(text);
+    const stopTimes = () =>
+      Array.from(drawer().querySelectorAll<HTMLInputElement>('.stop-time input')).map(
+        (input) => input.value,
+      );
+    const savedNodes = ['Y', 'B1', 'P1A', 'B3', 'B5', 'P2A'];
+    expect(button('Reset', drawer()).disabled).toBe(true);
+    await click('Remove last', drawer());
+    const stopTime = drawer().querySelector('.stop-time input') as HTMLInputElement;
+    stopTime.value = '95';
+    stopTime.dispatchEvent(new Event('input'));
+    await settle();
+    expect(pathNodes()).toEqual(['Y', 'B1', 'P1A', 'B3', 'B5']);
+    expect(stopTimes()).toEqual(['95']);
+    await click('Reset', drawer());
+    expect(pathNodes()).toEqual(savedNodes);
+    expect(stopTimes()).toEqual(['60', '60']);
+    expect(button('Reset', drawer()).disabled).toBe(true);
+    await dryRun({ service: services[0], conflicts: [] });
+  });
+
+  it('03 should enable Reset after a stop time edit and disable it after Reset', async () => {
+    await load();
+    await click('Edit service 101');
+    await dryRun({ service: services[2], conflicts: [] });
+    expect(button('Reset', drawer()).disabled).toBe(true);
+    const stopTime = drawer().querySelector('.stop-time input') as HTMLInputElement;
+    stopTime.value = '75';
+    stopTime.dispatchEvent(new Event('input'));
+    await settle();
+    expect(button('Reset', drawer()).disabled).toBe(false);
+    expect(button('Undo', drawer()).disabled).toBe(true);
+    await click('Reset', drawer());
+    expect(button('Reset', drawer()).disabled).toBe(true);
+    expect((drawer().querySelector('.stop-time input') as HTMLInputElement).value).toBe('60');
+  });
+
+  it('03 should open a drawer 780 px wide over the list', async () => {
+    await load();
+    await click('+ New service');
+    expect(getComputedStyle(element.querySelector('mat-drawer') as HTMLElement).width).toBe(
+      '780px',
+    );
+  });
+
   it('03 should add a valid next node from a click on the map', async () => {
     await load();
     await click('+ New service');

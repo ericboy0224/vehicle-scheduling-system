@@ -369,7 +369,7 @@ Trade-off: Codegen adds one more generated file, but the frontend and the backen
 
 ## D-31 A drawer floats over the page
 
-A drawer opens from the right over the page and never pushes the page content. The list under it keeps its width and its columns. This replaces D-27 item 2. The Schedule Editor drawer is 480 px wide, and it takes the full width on a screen narrower than 600 px. While a user edits a path with the map, the drawer is 780 px wide (D-32). A light backdrop covers the page. A click on the backdrop does not close the drawer, so no typed value is lost. Escape, Cancel, and the close button still close it.
+A drawer opens from the right over the page and never pushes the page content. The list under it keeps its width and its columns. This replaces D-27 item 2. The Schedule Editor drawer always shows the track map (D-32), so it is 780 px wide. It takes the full width on a screen narrower than 600 px. A light backdrop covers the page. A click on the backdrop does not close the drawer, so no typed value is lost. Escape, Cancel, and the close button still close it.
 
 A new platform in a path gets a stop time of 60 seconds. The user can change it.
 
@@ -380,9 +380,9 @@ Trade-off: The drawer hides part of the list while it is open. The gain is that 
 The user accepted the design of T-6.
 
 1. The map follows the source image. A platform and the yard are boxes. A block is a line that a user can click. A junction point is a small circle that a user cannot click.
-2. The map sits above the path list in the Schedule Editor drawer. The Add next node select stays for keyboard and screen reader users. While a user edits a path, the drawer is 780 px wide.
+2. The map sits above the path list in the Schedule Editor drawer. The Add next node select stays for keyboard and screen reader users. The drawer always shows the map, so it is 780 px wide, and it takes the full width on a screen narrower than 600 px (D-31).
 3. A click on the map adds a valid next node to the end of the path and does nothing else. When the path is empty, a click on any node starts it.
-4. Remove last removes the last node. Undo goes back one step. Reset goes back to the saved path, or to an empty path for a new service. The steps live in the frontend store and end when the drawer closes or a save succeeds.
+4. Remove last removes the last node. Undo goes back one step. Reset goes back to the saved path, or to an empty path for a new service. The steps live in the frontend store and end when the drawer closes or a save succeeds. A stop time that a user types goes into every step, so Undo never changes it back. Reset restores the saved stop times.
 5. The Schedule Editor and Playback (T-7) show the map. The Schedule Viewer does not.
 
 Trade-off: A click on a node in the middle of the path does not cut the path, because a two-way block can appear twice in one path. A user who wants to change an early node presses Remove last or Undo more than once.

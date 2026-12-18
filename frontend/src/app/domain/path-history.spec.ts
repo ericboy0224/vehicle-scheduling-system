@@ -103,6 +103,19 @@ describe('path history', () => {
     expect(currentPath(history)[2]).toEqual(node('P1A', 60));
   });
 
+  it('should keep a typed stop time in every step so that only reset restores the saved one', () => {
+    let history = addPathNode(startPathHistory(saved), node('B3'));
+    history = setStopTime(history, 2, 90);
+    expect(history.steps.map((step) => step[2])).toEqual([node('P1A', 90), node('P1A', 90)]);
+    history = undo(history);
+    expect(currentPath(history)[2]).toEqual(node('P1A', 90));
+    expect(canUndo(history)).toBe(false);
+    expect(canReset(history)).toBe(true);
+    history = reset(history);
+    expect(currentPath(history)).toEqual(saved);
+    expect(canReset(history)).toBe(false);
+  });
+
   it('should not give a stop time to another node at the same position', () => {
     let history = startPathHistory([]);
     history = addPathNode(
