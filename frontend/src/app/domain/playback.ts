@@ -45,7 +45,12 @@ export const playbackSpeeds = [10, 60, 300] as const;
 export type PlaybackSpeed = (typeof playbackSpeeds)[number];
 export const defaultSpeed: PlaybackSpeed = 60;
 
-export function playbackRange(vehicles: readonly TimelineVehicle[]): PlaybackRange | null {
+export const lastSecondS = 86399;
+
+export function playbackRange(
+  vehicles: readonly TimelineVehicle[],
+  conflicts: readonly TimelineConflict[] = [],
+): PlaybackRange | null {
   const intervals = vehicles
     .flatMap((vehicle) => vehicle.occupancy_intervals)
     .filter((interval) => interval.service_id !== null);
@@ -53,8 +58,14 @@ export function playbackRange(vehicles: readonly TimelineVehicle[]): PlaybackRan
     return null;
   }
   return {
-    startS: Math.min(...intervals.map((interval) => interval.start_s)),
-    endS: Math.max(...intervals.map((interval) => interval.end_s)),
+    startS: Math.min(
+      ...intervals.map((interval) => interval.start_s),
+      ...conflicts.map((conflict) => Math.min(conflict.start_s, lastSecondS)),
+    ),
+    endS: Math.max(
+      ...intervals.map((interval) => interval.end_s),
+      ...conflicts.map((conflict) => Math.min(conflict.end_s, lastSecondS)),
+    ),
   };
 }
 
@@ -119,7 +130,11 @@ export function activeConflicts<T extends TimelineConflict>(
   conflicts: readonly T[],
   timeS: number,
 ): T[] {
-  return conflicts.filter((conflict) => conflict.start_s <= timeS && timeS <= conflict.end_s);
+  return conflicts.filter((conflict) =>
+    conflict.start_s === conflict.end_s
+      ? timeS === conflict.start_s
+      : conflict.start_s <= timeS && timeS < conflict.end_s,
+  );
 }
 
 export function nextPlaybackTime(

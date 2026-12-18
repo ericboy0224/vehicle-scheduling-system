@@ -154,4 +154,23 @@ describe('playback', () => {
     expect(activeConflicts(conflicts, 30)).toEqual([conflicts[1]]);
     expect(activeConflicts(conflicts, 25)).toEqual([]);
   });
+
+  it('should end a conflict before its end time, like the backend detector', () => {
+    const conflicts = [{ start_s: 10, end_s: 20 }];
+    expect(activeConflicts(conflicts, 10)).toEqual(conflicts);
+    expect(activeConflicts(conflicts, 19.5)).toEqual(conflicts);
+    expect(activeConflicts(conflicts, 20)).toEqual([]);
+  });
+
+  it('should stretch the range to cover every conflict, to at most 23:59:59', () => {
+    expect(playbackRange([v1, v2], [{ start_s: 30090, end_s: 86400 }])).toEqual({
+      startS: 28800,
+      endS: 86399,
+    });
+    expect(playbackRange([v1, v2], [{ start_s: 100, end_s: 200 }])).toEqual({
+      startS: 100,
+      endS: 30090,
+    });
+    expect(playbackRange([], [{ start_s: 100, end_s: 200 }])).toBeNull();
+  });
 });

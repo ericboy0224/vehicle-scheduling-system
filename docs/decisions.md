@@ -403,12 +403,12 @@ The user accepted the design of T-7 (Playback).
 
 1. The backend computes the timeline on each request and does not store it (Q-5). `GET /timeline` returns the occupancy intervals and the battery level changes of each vehicle, and the conflicts of the schedule. It returns the `Schedule-Version` header (Q-31). The occupancy intervals and the battery levels of each vehicle are in time order, also when two services of one vehicle overlap. The page only plays the timeline.
 2. A vehicle is always at a known place (D-33). An idle hold has no service ID in the timeline.
-3. The range goes from the start of the first service to the end of the last service. If the current time of day is inside the range, the page opens at it. Else it opens at the start of the range. The page opens paused.
+3. The range goes from the start of the first service to the end of the last service. If a conflict is outside it, the range grows to cover the conflict, to at most 23:59:59. If the current time of day is inside the range, the page opens at it. Else it opens at the start of the range. The page opens paused.
 4. The speeds are 10x, 60x, and 300x. The default is 60x.
 5. If a schedule event arrives, the page does not read the timeline again. It shows "Schedule changed" with a Reload button.
-6. D-29 blocks every new conflict, so the timeline is expected to have none. If it has one, the page shows a conflict banner while the playback time is inside the conflict, and the map marks its nodes in red.
+6. D-29 blocks every new conflict, so the timeline is expected to have none. If it has one, the page shows a summary line above the map, such as "This schedule has 2 conflicts." It also shows a conflict banner while the playback time is inside the conflict, and the map marks its nodes in red. A conflict holds the playback time from its start time to just before its end time, like the backend detector. A conflict with equal start and end times holds only that time.
 7. The map takes the full page width at the top. The controls are below it, and the vehicle table is at the bottom. Several vehicles at one node show as chips side by side.
-8. The battery level follows D-29. It starts at 80, loses one unit when a vehicle enters a block, and gains one unit for each full 12 seconds in the yard, to a maximum of 100.
+8. The battery level follows D-29. It starts at 80 and loses one unit when a vehicle enters a block. A vehicle charges only while it waits in the yard for its next service. It gains one unit for each full 12 seconds, to a maximum of 100 (D-29 item 3).
 9. A vehicle in the yard that does not charge shows "In yard". This happens before its first service, or at battery level 100. A vehicle in the yard that charges shows "In yard, charging".
 
 Trade-off: Each request computes the timeline again, so a large schedule from T-8 needs a time measurement. The gain is that the page never plays a timeline that disagrees with the conflict rules.

@@ -6,6 +6,12 @@
     </div>
   }
 
+  @if (store.conflicts().length > 0) {
+    <div class="banner summary" role="status">
+      <b>This schedule has {{ conflictCount() }}.</b>
+    </div>
+  }
+
   @for (conflict of store.activeConflicts(); track conflict) {
     <div class="banner conflict" role="alert">
       <b>{{ conflictTitles[conflict.kind] }}</b>

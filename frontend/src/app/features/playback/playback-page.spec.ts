@@ -270,6 +270,53 @@ describe('PlaybackPage', () => {
     expect(element.querySelector('.banner.conflict')).toBeNull();
   });
 
+  async function seekTo(timeS: number) {
+    const slider = element.querySelector<HTMLInputElement>('input[matSliderThumb]');
+    if (!slider) {
+      throw new Error('No slider');
+    }
+    slider.value = String(timeS);
+    slider.dispatchEvent(new Event('input'));
+    await settle();
+  }
+
+  const idleHoldConflict = {
+    kind: 'occupancy' as const,
+    message: 'V1 (waits after #101) and V3 (waits after #301) are at P1A at the same time.',
+    service_ids: [101, 301],
+    vehicle_ids: ['V1', 'V3'],
+    node_ids: ['P1A'],
+    start_s: 30000,
+    end_s: 86400,
+    block_ids: [],
+  };
+
+  it('should show one summary line above the map when the schedule has conflicts', async () => {
+    await start(7, 0, 0);
+    await answer({ ...timeline, conflicts: [...timeline.conflicts, idleHoldConflict] });
+    const summary = element.querySelector('.banner.summary');
+    expect(text(summary)).toBe('This schedule has 2 conflicts.');
+    expect(element.querySelectorAll('.banner.summary')).toHaveLength(1);
+    expect(summary?.compareDocumentPosition(element.querySelector('.map-card') as Node)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it('should show no summary line when the schedule has no conflicts', async () => {
+    await start(7, 0, 0);
+    await answer({ ...timeline, conflicts: [] });
+    expect(element.querySelector('.banner.summary')).toBeNull();
+  });
+
+  it('should stretch the range to 23:59:59 for a conflict after the last service', async () => {
+    await start(7, 0, 0);
+    await answer({ ...timeline, conflicts: [idleHoldConflict] });
+    expect(text(element.querySelector('.range'))).toBe('08:00:00 23:59:59');
+    await seekTo(86399);
+    expect(playbackTime()).toBe('23:59:59');
+    expect(text(element.querySelector('.banner.conflict b'))).toBe('Occupancy conflict');
+  });
+
   it('should show Schedule changed on a new version and keep the time after Reload', async () => {
     await start(8, 0, 15);
     await answer();

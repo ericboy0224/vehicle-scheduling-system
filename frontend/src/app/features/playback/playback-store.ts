@@ -51,7 +51,7 @@ export class PlaybackStore implements OnDestroy {
     ),
   );
   readonly conflicts = computed(() => this.shown()?.timeline.conflicts ?? []);
-  readonly range = computed(() => playbackRange(this.vehicleTimelines()));
+  readonly range = computed(() => playbackRange(this.vehicleTimelines(), this.conflicts()));
   readonly isEmpty = computed(() => this.shown() !== undefined && this.range() === null);
   readonly scheduleChanged = computed(() => {
     const event = this.events.version();

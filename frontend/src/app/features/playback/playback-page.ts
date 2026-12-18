@@ -76,6 +76,9 @@ export class PlaybackPage {
     this.timeText(this.ready() ? this.store.playbackTimeS() : undefined),
   );
   protected readonly sliderValue = computed(() => Math.floor(this.store.playbackTimeS()));
+  protected readonly conflictCount = computed(() =>
+    plural(this.store.conflicts().length, 'conflict'),
+  );
   protected readonly vehicleCount = computed(() => plural(this.store.vehicles().length, 'vehicle'));
   protected readonly conflictNodes = computed(() => new Set(this.store.conflictNodeIds()));
   protected readonly trackVehicle = (_index: number, vehicle: VehicleState) => vehicle.vehicleId;
