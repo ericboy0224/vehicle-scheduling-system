@@ -5,6 +5,10 @@
   aria-hidden="true"
   [style.height.px]="height()"
   (pointerdown)="grab($event)"
+  (pointermove)="drag($event)"
+  (pointerup)="stop()"
+  (pointercancel)="stop()"
+  (lostpointercapture)="stop()"
 >
   @for (bar of bars(); track bar.key) {
     <i

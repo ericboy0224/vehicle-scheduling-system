@@ -6,10 +6,6 @@ const edgePx = 3;
 const minHeightPx = 30;
 
 @Component({
-  host: {
-    '(document:pointermove)': 'drag($event)',
-    '(document:pointerup)': 'stop()',
-  },
   selector: 'app-overview-strip',
   styleUrl: './overview-strip.css',
   templateUrl: './overview-strip.html',
@@ -35,6 +31,7 @@ export class OverviewStrip {
 
   protected grab(event: PointerEvent): void {
     event.preventDefault();
+    this.strip().nativeElement.setPointerCapture(event.pointerId);
     const share = this.share(event);
     const { left, width } = this.visibleWindow();
     const inside = share >= left / 100 && share <= (left + width) / 100;
@@ -42,13 +39,13 @@ export class OverviewStrip {
     this.windowMove.emit(share - this.grabShare);
   }
 
-  drag(event: PointerEvent): void {
+  protected drag(event: PointerEvent): void {
     if (this.grabShare !== null) {
       this.windowMove.emit(this.share(event) - this.grabShare);
     }
   }
 
-  stop(): void {
+  protected stop(): void {
     this.grabShare = null;
   }
 

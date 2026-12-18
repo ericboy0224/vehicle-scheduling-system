@@ -99,7 +99,7 @@ describe('ScheduleViewerPage', () => {
   }
 
   async function pointer(type: string, target: EventTarget, clientX: number) {
-    target.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX }));
+    target.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX, pointerId: 1 }));
     await settle();
   }
 
@@ -455,18 +455,35 @@ describe('ScheduleViewerPage', () => {
     strip.getBoundingClientRect = () => ({ left: 0, width: 1000 }) as DOMRect;
     const visible = element.querySelector<HTMLElement>('.visible-window');
     expect(visible?.style.left).toMatch(/^37\.22/);
+    const capture = vi.spyOn(strip, 'setPointerCapture');
     await pointer('pointerdown', strip, 400);
+    expect(capture).toHaveBeenCalledWith(1);
     expect(scroller().scrollLeft).toBe(335);
-    await pointer('pointermove', document, 500);
+    await pointer('pointermove', strip, 500);
     expect(scroller().scrollLeft).toBe(425);
     expect(visible?.style.left).toMatch(/^47\.22/);
     expect(text(element.querySelector('.status'))).toBe(
       'Follow-now is off. Select Now to go back.',
     );
-    await pointer('pointerup', document, 500);
-    await pointer('pointermove', document, 900);
+    await pointer('pointerup', strip, 500);
+    await pointer('pointermove', strip, 900);
     expect(scroller().scrollLeft).toBe(425);
     await pointer('pointerdown', strip, 100);
     expect(scroller().scrollLeft).toBe(40);
+  });
+
+  it('should end a drag of the overview strip on a cancel or a lost pointer capture', async () => {
+    await answer();
+    await click(button('5 min'));
+    await showWidth(100);
+    const strip = element.querySelector('.strip') as HTMLElement;
+    strip.getBoundingClientRect = () => ({ left: 0, width: 1000 }) as DOMRect;
+    for (const end of ['pointercancel', 'lostpointercapture']) {
+      await pointer('pointerdown', strip, 400);
+      expect(scroller().scrollLeft).toBe(335);
+      await pointer(end, strip, 400);
+      await pointer('pointermove', strip, 900);
+      expect(scroller().scrollLeft).toBe(335);
+    }
   });
 });

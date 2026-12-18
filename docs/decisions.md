@@ -482,7 +482,7 @@ The build of the Schedule Viewer made these choices that the mock does not show:
 1. A manual scroll turns off follow-now when the scroll position differs from the follow-now position by more than 1 px. The chart does not listen for wheel, pointer, or key events. A click on a bar must not turn off follow-now, and the position check catches the scrollbar, the wheel, a trackpad, a touch drag, and the keys. A plain vertical wheel scrolls the page, so it does not turn off follow-now.
 2. The mock keeps a bar label at the left edge of the visible window. The build does the same at the right edge and for yard gap labels. Each label fits the visible part of its bar or gap, or it does not show.
 3. A new zoom step keeps the time at the middle of the visible window. After a schedule event, the time at the left edge stays. With follow-now on, the current time line stays at 25%.
-4. A press on the overview strip outside the visible window moves the window to that place, and the drag continues from there.
+4. A press on the overview strip outside the visible window moves the window to that place, and the drag continues from there. The strip captures the pointer, and a release, a cancel, or a lost capture ends the drag. Screen readers skip the strip. The scroll region of the chart is the keyboard path.
 5. The By vehicle and By station switch stays above the chart (D-28, item 4).
 6. At 400 px the page links scroll inside the toolbar, so no page scrolls sideways.
 7. The page measures each label with the canvas `measureText` in the font of the label, and keeps each width. The store holds the fonts, the paddings, and the borders, and the chart reads them. Each bar has a title with its service ID.
