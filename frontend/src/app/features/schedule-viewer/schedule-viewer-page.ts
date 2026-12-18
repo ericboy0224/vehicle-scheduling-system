@@ -15,12 +15,11 @@ import {
 } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { conflictTitles } from '../../data-access/gateways/conflicts-gateway';
-import { isBlock } from '../../domain/track-graph';
+import { isBlock, nodeKind } from '../../domain/track-graph';
 import { clock, duration } from '../../shared/clock';
 import { plural } from '../../shared/plural';
 import { GanttChart } from './gantt-chart';
 import {
-  nodeKind,
   type Service,
   ScheduleViewerStore,
   type StationStop,

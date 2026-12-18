@@ -3,12 +3,17 @@ import {
   isPlatform,
   isYard,
   nextNodeIds,
+  nodeKind,
   nodeIds,
   stationIds,
   stationOf,
 } from './track-graph';
 
 describe('track graph', () => {
+  it('should name the kind of each node', () => {
+    expect(['Y', 'P1A', 'B7'].map(nodeKind)).toEqual(['yard', 'platform', 'block']);
+  });
+
   it('should offer every node for the first node of a path', () => {
     expect(nextNodeIds([])).toEqual(nodeIds);
     expect(nodeIds).toHaveLength(21);

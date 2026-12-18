@@ -19,7 +19,14 @@ import {
 import * as pathHistory from '../../domain/path-history';
 import { groupByVehicle, vehicleNumber } from '../../domain/vehicle';
 import { plural } from '../../shared/plural';
-import { isBlock, isPlatform, isYard, type NodeId, nextNodeIds } from '../../domain/track-graph';
+import {
+  isBlock,
+  isPlatform,
+  type NodeId,
+  type NodeKind,
+  nextNodeIds,
+  nodeKind,
+} from '../../domain/track-graph';
 
 export { maxStartS, maxStopTimeS, minStopTimeS };
 export type { Conflict, Service } from '../../data-access/gateways/services-gateway';
@@ -28,7 +35,7 @@ export const dryRunDelayMs = 400;
 export const defaultStopTimeS = 60;
 
 export interface PathRow extends pathHistory.PathNode {
-  kind: 'yard' | 'platform' | 'block';
+  kind: NodeKind;
   validStopTime: boolean;
   traversalTimeS: number | null;
   timed: TimedPathNode | null;
@@ -69,13 +76,6 @@ export function timeOfDay(seconds: number): Date {
 
 function errorResponseOf(error: Error | undefined): ErrorResponse | null {
   return error ? toErrorResponse(error.cause ?? error) : null;
-}
-
-function kindOf(nodeId: string): PathRow['kind'] {
-  if (isYard(nodeId)) {
-    return 'yard';
-  }
-  return isPlatform(nodeId) ? 'platform' : 'block';
 }
 
 @Injectable()
@@ -214,7 +214,7 @@ export class ScheduleEditorStore {
       const saved = savedPath?.[index];
       return {
         ...pathNode,
-        kind: kindOf(pathNode.nodeId),
+        kind: nodeKind(pathNode.nodeId),
         validStopTime: !isPlatform(pathNode.nodeId) || isStopTime(pathNode.stopTimeS),
         traversalTimeS: isBlock(pathNode.nodeId)
           ? (traversalTimes.get(pathNode.nodeId) ?? null)

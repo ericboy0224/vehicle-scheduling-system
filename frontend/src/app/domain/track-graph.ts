@@ -16,6 +16,15 @@ export const isYard = (nodeId: string): boolean => nodeId === yardId;
 export const isPlatform = (nodeId: string): boolean => platformIdSet.has(nodeId);
 export const isBlock = (nodeId: string): boolean => blockIdSet.has(nodeId);
 
+export type NodeKind = 'yard' | 'platform' | 'block';
+
+export function nodeKind(nodeId: string): NodeKind {
+  if (isYard(nodeId)) {
+    return 'yard';
+  }
+  return isPlatform(nodeId) ? 'platform' : 'block';
+}
+
 export const stationOf = (platformId: string): string => `S${platformId.charAt(1)}`;
 export const stationIds: readonly string[] = [...new Set(platformIds.map(stationOf))];
 

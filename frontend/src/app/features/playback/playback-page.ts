@@ -17,7 +17,7 @@ import {
 import { conflictTitles } from '../../data-access/gateways/conflicts-gateway';
 import { lowBatteryThreshold } from '../../domain/generated/track-map';
 import { playbackSpeeds, type PlaybackSpeed, type VehicleState } from '../../domain/playback';
-import { isBlock, isYard } from '../../domain/track-graph';
+import { nodeKind } from '../../domain/track-graph';
 import { clock } from '../../shared/clock';
 import { plural } from '../../shared/plural';
 import { TrackMap } from '../../shared/track-map/track-map';
@@ -107,7 +107,7 @@ export class PlaybackPage {
     if (this.conflictNodes().has(nodeId)) {
       return 'in-conflict';
     }
-    return isYard(nodeId) ? 'yard' : isBlock(nodeId) ? 'block' : 'platform';
+    return nodeKind(nodeId);
   }
 
   protected setSpeed(speed: PlaybackSpeed): void {

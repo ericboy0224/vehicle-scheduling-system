@@ -6,7 +6,7 @@ import {
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
 import { serviceListResource } from '../../data-access/stores/service-list';
 import { type Service, ServicesGateway } from '../../data-access/gateways/services-gateway';
-import { isBlock, isPlatform, isYard, stationIds, stationOf } from '../../domain/track-graph';
+import { isPlatform, isYard, stationIds, stationOf } from '../../domain/track-graph';
 import { groupByVehicle } from '../../domain/vehicle';
 import { clock, currentTime, duration, hourMinute } from '../../shared/clock';
 
@@ -235,11 +235,4 @@ export class ScheduleViewerStore {
   reloadConflicts(): void {
     this.conflicts.reload();
   }
-}
-
-export function nodeKind(nodeId: string): 'yard' | 'platform' | 'block' {
-  if (isBlock(nodeId)) {
-    return 'block';
-  }
-  return isPlatform(nodeId) ? 'platform' : 'yard';
 }
