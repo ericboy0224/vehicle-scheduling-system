@@ -24,17 +24,19 @@ import {
   withAccessibility,
 } from 'ngx-vflow';
 import { map } from 'rxjs';
+import { isBlock } from '../../domain/track-graph';
 import {
+  areas,
   type BlockDrawing,
   blocks,
   boxes,
   junctions,
   mapHeight,
   mapWidth,
-  type MarkLayout,
-  markLayout,
   markPoint,
-  stations,
+  markRow,
+  type Point,
+  type Rect,
 } from './track-map-drawing';
 
 export interface Mark {
@@ -44,12 +46,12 @@ export interface Mark {
   fraction?: number;
 }
 
-export type TrackMapMode = 'path-builder' | 'playback';
+export type TrackMapLegend = 'path' | 'vehicles';
 
 interface MarkGroup {
   nodeId: string;
-  point: { x: number; y: number };
   labels: string[];
+  dots: Point[];
 }
 
 interface NodeData {
@@ -59,7 +61,7 @@ interface NodeData {
 type MapFlow = VflowComponent<NodeWithDefaults<NodeData>, EdgeWithDefaults<BlockDrawing>>;
 
 const narrowQuery = '(max-width: 599px)';
-const narrowView = { x: -90, zoom: 0.38 };
+const narrowView = { x: -200, zoom: 0.38 };
 
 const kindNames: Record<NodeData['kind'], string> = {
   yard: 'Yard',
@@ -99,7 +101,12 @@ export class TrackMap {
   readonly marks = input<readonly Mark[]>([]);
   readonly held = input<readonly string[]>([]);
   readonly inConflict = input<readonly string[]>([]);
-  readonly mode = input<TrackMapMode>('path-builder');
+  readonly lit = input<string | null>(null);
+  readonly unsaved = input<readonly string[]>([]);
+  readonly invalid = input<readonly string[]>([]);
+  readonly interlockOverlay = input(false);
+  readonly interactive = input(true);
+  readonly legend = input<TrackMapLegend>('path');
   readonly nodeClick = output<string>();
 
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
@@ -110,9 +117,10 @@ export class TrackMap {
     { initialValue: false },
   );
 
-  protected readonly stations = stations;
+  protected readonly areas = areas;
   protected readonly blocks = blocks;
-  private readonly focusable = computed(() => this.mode() === 'path-builder');
+  protected readonly mapWidth = mapWidth;
+  protected readonly mapHeight = mapHeight;
   protected readonly nodes = computed(() =>
     createNodes<NodeData>([
       ...boxes.map((box) => ({
@@ -121,7 +129,7 @@ export class TrackMap {
         width: box.width,
         height: box.height,
         draggable: false,
-        focusable: this.focusable(),
+        focusable: this.interactive(),
         data: { kind: box.kind },
       })),
       ...junctions.map((junction) => ({
@@ -143,7 +151,7 @@ export class TrackMap {
         source: block.from,
         target: block.to,
         interactionWidth: 0,
-        focusable: this.focusable(),
+        focusable: this.interactive(),
         data: block,
       })),
     ),
@@ -161,22 +169,26 @@ export class TrackMap {
   protected readonly lastNodeId = computed(() => this.path().at(-1) ?? null);
   protected readonly heldIds = computed(() => new Set(this.held()));
   protected readonly conflictIds = computed(() => new Set(this.inConflict()));
+  protected readonly unsavedIds = computed(() => new Set(this.unsaved()));
+  protected readonly invalidIds = computed(() => new Set(this.invalid()));
   protected readonly markGroups = computed(() => {
     const groups = new Map<string, MarkGroup>();
     for (const mark of this.marks()) {
-      const group = groups.get(mark.nodeId);
-      if (group) {
-        group.labels.push(mark.label);
-        continue;
+      const group = groups.get(mark.nodeId) ?? { nodeId: mark.nodeId, labels: [], dots: [] };
+      group.labels.push(mark.label);
+      if (isBlock(mark.nodeId)) {
+        group.dots.push(markPoint(mark.nodeId, mark.fromNodeId, mark.fraction));
       }
-      const [x, y] = markPoint(mark.nodeId, mark.fromNodeId, mark.fraction);
-      groups.set(mark.nodeId, { nodeId: mark.nodeId, point: { x, y }, labels: [mark.label] });
+      groups.set(mark.nodeId, group);
     }
-    return [...groups.values()].map((group): MarkGroup & MarkLayout => ({
+    return [...groups.values()].map((group): MarkGroup & { row: Rect } => ({
       ...group,
-      ...markLayout(group.nodeId, group.point.x, group.point.y, group.labels.length),
+      row: markRow(group.nodeId, group.labels.length),
     }));
   });
+  protected readonly dots = computed(() =>
+    this.markGroups().flatMap((group) => group.dots.map(([x, y]) => ({ x, y }))),
+  );
 
   protected readonly isJunction = (data: NodeData) => data.kind === 'junction';
 

@@ -22,7 +22,8 @@
 
   <div class="card map-card">
     <app-track-map
-      mode="playback"
+      legend="vehicles"
+      [interactive]="false"
       [marks]="store.marks()"
       [held]="store.heldNodeIds()"
       [inConflict]="store.conflictNodeIds()"

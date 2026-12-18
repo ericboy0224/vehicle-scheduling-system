@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { type Mark, TrackMap, type TrackMapMode } from './track-map';
-import { boxes, mapWidth, markPoint } from './track-map-drawing';
+import { type Mark, TrackMap, type TrackMapLegend } from './track-map';
+import { areas, blocks, markRow } from './track-map-drawing';
 
 @Component({
   imports: [TrackMap],
@@ -11,7 +11,12 @@ import { boxes, mapWidth, markPoint } from './track-map-drawing';
     [marks]="marks()"
     [held]="held()"
     [inConflict]="inConflict()"
-    [mode]="mode()"
+    [lit]="lit()"
+    [unsaved]="unsaved()"
+    [invalid]="invalid()"
+    [interlockOverlay]="interlockOverlay()"
+    [interactive]="interactive()"
+    [legend]="legend()"
     (nodeClick)="clicks.push($event)"
   />`,
 })
@@ -21,7 +26,12 @@ class Host {
   readonly marks = signal<readonly Mark[]>([]);
   readonly held = signal<readonly string[]>([]);
   readonly inConflict = signal<readonly string[]>([]);
-  readonly mode = signal<TrackMapMode>('path-builder');
+  readonly lit = signal<string | null>(null);
+  readonly unsaved = signal<readonly string[]>([]);
+  readonly invalid = signal<readonly string[]>([]);
+  readonly interlockOverlay = signal(false);
+  readonly interactive = signal(true);
+  readonly legend = signal<TrackMapLegend>('path');
   readonly clicks: string[] = [];
 }
 
@@ -49,7 +59,7 @@ describe('TrackMap', () => {
     return { fixture, element, host, update, box, block };
   }
 
-  it('should draw the boxes, the blocks, the junction points, and the stations', async () => {
+  it('should draw the boxes, the blocks, the junction points, and the areas', async () => {
     const { element } = await render();
     expect([...element.querySelectorAll('.box')].map((box) => box.textContent?.trim())).toEqual([
       'Y',
@@ -65,13 +75,62 @@ describe('TrackMap', () => {
     expect(
       [...element.querySelectorAll('.station')].map((station) => station.textContent?.trim()),
     ).toEqual(['S3', 'S2', 'S1']);
+    expect(element.querySelector('.area.yard')?.textContent?.trim()).toBe('Yard area');
   });
 
-  it('should give a two-way block two arrows and a one-way block one', async () => {
+  it('should give each block one tag with two arrows for two-way and one for one-way', async () => {
     const { block } = await render();
+    for (const drawing of blocks) {
+      expect(block(drawing.blockId).querySelectorAll('.tag')).toHaveLength(1);
+    }
     expect(block('B1').querySelectorAll('.arrow')).toHaveLength(2);
     expect(block('B2').querySelectorAll('.arrow')).toHaveLength(2);
     expect(block('B3').querySelectorAll('.arrow')).toHaveLength(1);
+  });
+
+  it('should show a free block with no state class and one plain tag', async () => {
+    const { block } = await render();
+    const states = [
+      'in-path',
+      'clickable',
+      'last',
+      'held',
+      'in-conflict',
+      'lit',
+      'unsaved',
+      'invalid',
+    ];
+    expect(states.filter((state) => block('B5').classList.contains(state))).toEqual([]);
+    expect(block('B5').querySelector('.ring')).toBeNull();
+  });
+
+  it('should light one block with a ring and mark unsaved and invalid blocks', async () => {
+    const { host, update, block } = await render();
+    host.lit.set('B7');
+    host.unsaved.set(['B9']);
+    host.invalid.set(['B11']);
+    await update();
+    expect(block('B7').classList).toContain('lit');
+    expect(block('B7').querySelectorAll('.ring')).toHaveLength(1);
+    expect(block('B7').querySelectorAll('.tag')).toHaveLength(1);
+    expect(block('B9').classList).toContain('unsaved');
+    expect(block('B11').classList).toContain('invalid');
+    expect(block('B9').querySelector('.ring')).toBeNull();
+    host.lit.set(null);
+    await update();
+    expect(block('B7').classList).not.toContain('lit');
+  });
+
+  it('should draw the interlock overlay only when it is on', async () => {
+    const { host, update, element } = await render();
+    expect(element.querySelector('.overlay')).toBeNull();
+    host.interlockOverlay.set(true);
+    await update();
+    const classes = [...element.querySelectorAll('.overlay line')].map((line) =>
+      line.getAttribute('class'),
+    );
+    expect(classes).toHaveLength(10);
+    expect(new Set(classes)).toEqual(new Set(['group-0', 'group-1', 'group-2']));
   });
 
   it('should mark the path, the last node, and the clickable nodes', async () => {
@@ -150,31 +209,27 @@ describe('TrackMap', () => {
     expect(chips('P2A')).toEqual(['V1']);
     expect(chips('Y')).toEqual(['V3', 'V4']);
     expect(chips('B9')).toEqual(['V2']);
-    expect(group('P2A')?.classList).toContain('above');
-    expect(group('B9')?.classList).not.toContain('above');
+    expect(element.querySelectorAll('.dot')).toHaveLength(1);
   });
 
-  it('should keep the marks inside the map and off the marks of the next block', async () => {
+  it('should keep the yard marks inside the yard area and a block mark beside its tag', async () => {
     const { host, update, element } = await render();
     host.marks.set([
       ...['V1', 'V2', 'V3', 'V4', 'V5', 'V6'].map((label) => ({ nodeId: 'Y', label })),
-      ...['V7', 'V8', 'V9'].map((label) => ({ nodeId: 'P3A', label })),
-      { nodeId: 'P2A', label: 'V10' },
+      { nodeId: 'B4', label: 'V7', fromNodeId: 'P1B', fraction: 0.5 },
     ]);
     await update();
-    const group = (nodeId: string) =>
-      element.querySelector<HTMLElement>(`.marks[data-node-id="${nodeId}"]`);
-    const span = (nodeId: string) => {
-      const chips = group(nodeId)?.querySelector<HTMLElement>('.chips');
-      const left = markPoint(nodeId)[0] + Number.parseFloat(chips?.style.left ?? 'NaN');
-      return [left, left + Number.parseFloat(chips?.style.width ?? 'NaN')];
+    const place = (nodeId: string) => {
+      const host = element.querySelector(`.marks[data-node-id="${nodeId}"]`)
+        ?.parentElement as HTMLElement;
+      return host.style.transform;
     };
-    const [yardLeft, yardRight] = span('Y');
-    expect(yardLeft).toBeGreaterThanOrEqual(boxes[0].x);
-    expect(yardRight).toBeLessThanOrEqual(mapWidth);
-    expect(group('Y')?.classList).not.toContain('above');
-    expect(span('P3A')[0]).toBeGreaterThanOrEqual(0);
-    expect(span('P2A')).toEqual([710, 794]);
+    const yardArea = areas.find((area) => area.kind === 'yard');
+    const yardRow = markRow('Y', 6);
+    expect(place('Y')).toBe(`translate(${yardRow.x}px, ${yardRow.y}px)`);
+    expect(yardRow.x).toBeGreaterThan(yardArea?.x ?? Infinity);
+    const blockRow = markRow('B4', 1);
+    expect(place('B4')).toBe(`translate(${blockRow.x}px, ${blockRow.y}px)`);
   });
 
   it('should color the held nodes and the nodes in a conflict', async () => {
@@ -188,9 +243,10 @@ describe('TrackMap', () => {
     expect(box('P1A').classList).not.toContain('held');
   });
 
-  it('should keep the map out of the tab order in playback', async () => {
+  it('should keep the map out of the tab order when it is not interactive', async () => {
     const { element, host, update } = await render();
-    host.mode.set('playback');
+    host.interactive.set(false);
+    host.legend.set('vehicles');
     await update();
     expect(element.querySelector('[aria-label="Yard Y"]')?.getAttribute('tabindex')).not.toBe('0');
     expect(element.querySelector('[aria-label="Block B1"]')?.getAttribute('tabindex')).not.toBe(

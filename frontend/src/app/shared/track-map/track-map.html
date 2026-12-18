@@ -15,16 +15,40 @@
     (nodesChanges.select)="select($event)"
     (edgesChanges)="select($event)"
   >
-    @for (station of stations; track station.id) {
+    @for (area of areas; track area.id) {
       <div
-        *vPortal="{ x: station.x, y: station.y }; layer: 'below'"
-        class="station"
+        *vPortal="{ x: area.x, y: area.y }; layer: 'below'"
+        class="area"
         aria-hidden="true"
-        [style.width.px]="station.width"
-        [style.height.px]="station.height"
+        [class.station]="area.kind === 'station'"
+        [class.yard]="area.kind === 'yard'"
+        [style.width.px]="area.width"
+        [style.height.px]="area.height"
       >
-        <span>{{ station.id }}</span>
+        <span>{{ area.label }}</span>
       </div>
+    }
+
+    @if (interlockOverlay()) {
+      <svg
+        *vPortal="{ x: 0, y: 0 }; layer: 'below'"
+        class="overlay"
+        aria-hidden="true"
+        [attr.width]="mapWidth"
+        [attr.height]="mapHeight"
+      >
+        @for (block of blocks; track block.blockId) {
+          @if (block.interlockGroup !== null) {
+            <line
+              [attr.class]="'group-' + block.interlockGroup"
+              [attr.x1]="block.x1"
+              [attr.y1]="block.y1"
+              [attr.x2]="block.x2"
+              [attr.y2]="block.y2"
+            />
+          }
+        }
+      </svg>
     }
 
     <div *vNode="let ctx of nodes(); when: isJunction" class="junction">
@@ -54,6 +78,9 @@
       [class.last]="lastNodeId() === ctx.edge.id"
       [class.held]="heldIds().has(ctx.edge.id)"
       [class.in-conflict]="conflictIds().has(ctx.edge.id)"
+      [class.lit]="lit() === ctx.edge.id"
+      [class.unsaved]="unsavedIds().has(ctx.edge.id)"
+      [class.invalid]="invalidIds().has(ctx.edge.id)"
     >
       <svg:line
         class="hit"
@@ -69,37 +96,47 @@
         [attr.x2]="ctx.data().x2"
         [attr.y2]="ctx.data().y2"
       />
-      <svg:polygon class="arrow" [attr.points]="ctx.data().arrowEnd" />
-      @if (ctx.data().arrowStart; as arrowStart) {
-        <svg:polygon class="arrow" [attr.points]="arrowStart" />
+      @if (lit() === ctx.edge.id) {
+        <svg:rect
+          class="ring"
+          [attr.x]="ctx.data().tag.x - 8"
+          [attr.y]="ctx.data().tag.y - 8"
+          [attr.width]="ctx.data().tag.width + 16"
+          [attr.height]="ctx.data().tag.height + 16"
+          [attr.rx]="ctx.data().tag.height / 2 + 8"
+        />
       }
       <svg:rect
-        class="pill"
-        rx="8"
-        width="68"
-        height="36"
-        [attr.x]="ctx.data().labelX - 34"
-        [attr.y]="ctx.data().labelY - 20"
+        class="tag"
+        [attr.x]="ctx.data().tag.x"
+        [attr.y]="ctx.data().tag.y"
+        [attr.width]="ctx.data().tag.width"
+        [attr.height]="ctx.data().tag.height"
+        [attr.rx]="ctx.data().tag.height / 2"
       />
-      <svg:text class="label" [attr.x]="ctx.data().labelX" [attr.y]="ctx.data().labelY + 9">
+      @for (points of ctx.data().arrows; track $index) {
+        <svg:polygon class="arrow" [attr.points]="points" />
+      }
+      <svg:text class="label" [attr.x]="ctx.data().labelX" [attr.y]="ctx.data().labelY">
         {{ ctx.edge.id }}
       </svg:text>
     </svg:g>
 
+    @for (dot of dots(); track $index) {
+      <i *vPortal="dot; layer: 'above'" class="dot" aria-hidden="true"></i>
+    }
+
     @for (group of markGroups(); track group.nodeId) {
       <div
-        *vPortal="group.point; layer: 'above'"
+        *vPortal="{ x: group.row.x, y: group.row.y }; layer: 'above'"
         class="marks"
         aria-hidden="true"
-        [class.above]="group.above"
         [attr.data-node-id]="group.nodeId"
+        [style.width.px]="group.row.width"
       >
-        <i class="pointer"></i>
-        <div class="chips" [style.left.px]="group.left" [style.width.px]="group.width">
-          @for (label of group.labels; track $index) {
-            <span class="chip">{{ label }}</span>
-          }
-        </div>
+        @for (label of group.labels; track $index) {
+          <span class="chip">{{ label }}</span>
+        }
       </div>
     }
   </vflow>
@@ -119,11 +156,12 @@
 
 @if (narrow()) {
   <p class="hint">Drag to move the map. Pinch to zoom.</p>
-} @else if (mode() === 'playback') {
+} @else if (legend() === 'vehicles') {
   <div class="legend" aria-hidden="true">
     <span><i class="swatch vehicle"></i>Vehicle</span>
     <span><i class="swatch held"></i>Held node</span>
     <span><i class="swatch in-conflict"></i>Conflict</span>
+    <span>◀ ▶ Direction of travel</span>
     <span>○ Junction point</span>
   </div>
 } @else {
@@ -131,6 +169,6 @@
     <span><i class="swatch path"></i>Path</span>
     <span><i class="swatch last"></i>Last node</span>
     <span><i class="swatch clickable"></i>Click to add</span>
-    <span>○ Junction point (not clickable)</span>
+    <span>○ Junction point</span>
   </div>
 }

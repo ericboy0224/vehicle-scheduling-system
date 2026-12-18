@@ -1,73 +1,99 @@
-import { adjacencyList, blockIds, platformIds, yardId } from '../../domain/generated/track-map';
+import { blockIds, interlockGroups, platformIds, yardId } from '../../domain/generated/track-map';
 
-type Point = readonly [number, number];
+export type Point = readonly [number, number];
 
 export const mapWidth = 2000;
-export const mapHeight = 347;
+export const mapHeight = 360;
 
-const boxHeight = 48;
-const sideOffset = 12;
-const arrowLength = 26;
-const chipWidth = 84;
-const chipGap = 8;
+export const tagWidth = 112;
+export const tagHeight = 44;
+export const chipWidth = 84;
+export const chipHeight = 34;
+export const chipGap = 8;
+export const markGap = 6;
+
+const boxWidth = 220;
+const boxHeight = 52;
+const areaPadding = 10;
+const areaTop = 16;
+const topRow = 80;
+const bottomRow = 290;
 const mapMargin = 8;
-const yardRowMax = 3;
-const yardColumns = 2;
+const arrowSize = 9;
+const arrowInset = 20;
+const yardMarkInset = 18;
+const yardMarkTop = 14;
+const yardColumnStep = 100;
+const yardRowStep = 44;
 
-const boxCenters: Readonly<Record<string, Point>> = {
-  Y: [1888, 68],
-  P1A: [1378, 68],
-  P1B: [1378, 280],
-  P2A: [752, 68],
-  P2B: [752, 280],
-  P3A: [125, 68],
-  P3B: [125, 280],
+const boxLefts: Readonly<Record<string, number>> = {
+  Y: 1760,
+  P1A: 1280,
+  P1B: 1280,
+  P2A: 650,
+  P2B: 650,
+  P3A: 20,
+  P3B: 20,
 };
-const boxSides: Readonly<Record<string, Point>> = {
-  Y: [1790, 1985],
-  P1A: [1280, 1476],
-  P1B: [1280, 1476],
-  P2A: [654, 850],
-  P2B: [654, 850],
-  P3A: [28, 223],
-  P3B: [28, 223],
+const boxRows: Readonly<Record<string, number>> = {
+  Y: topRow,
+  P1A: topRow,
+  P1B: bottomRow,
+  P2A: topRow,
+  P2B: bottomRow,
+  P3A: topRow,
+  P3B: bottomRow,
 };
 const junctionPoints: Readonly<Record<string, Point>> = {
-  J1: [437, 68],
-  J2: [432, 281],
-  J3: [1066, 68],
-  J4: [1071, 279],
+  J1: [440, topRow],
+  J2: [440, bottomRow],
+  J3: [1070, topRow],
+  J4: [1070, bottomRow],
 };
-const blockEnds: Readonly<Record<string, readonly [string, string]>> = {
-  B1: ['P1A', 'Y'],
-  B2: ['P1B', 'Y'],
-  B3: ['P1A', 'J3'],
-  B4: ['P1B', 'J3'],
-  B5: ['J3', 'P2A'],
-  B6: ['P2A', 'J1'],
-  B7: ['J1', 'P3A'],
-  B8: ['J1', 'P3B'],
-  B9: ['P3B', 'J2'],
-  B10: ['P3A', 'J2'],
-  B11: ['J2', 'P2B'],
-  B12: ['P2B', 'J4'],
-  B13: ['J4', 'P1A'],
-  B14: ['J4', 'P1B'],
-};
-const labelPositions: Readonly<Record<string, number>> = {
-  B4: 0.88,
-  B8: 0.85,
-  B10: 0.85,
-  B13: 0.88,
+const stationLefts: Readonly<Record<string, number>> = { S3: 20, S2: 650, S1: 1280 };
+
+export type MarkSide = 'above' | 'below' | 'left' | 'right';
+
+interface BlockSource {
+  ends: readonly [string, string];
+  twoWay: boolean;
+  tagAt: number;
+  markSide: MarkSide;
+}
+
+const blockSources: Readonly<Record<string, BlockSource>> = {
+  B1: { ends: ['P1A', 'Y'], twoWay: true, tagAt: 0.46, markSide: 'above' },
+  B2: { ends: ['P1B', 'Y'], twoWay: true, tagAt: 0.5, markSide: 'below' },
+  B3: { ends: ['P1A', 'J3'], twoWay: false, tagAt: 0.5, markSide: 'above' },
+  B4: { ends: ['P1B', 'J3'], twoWay: false, tagAt: 0.74, markSide: 'left' },
+  B5: { ends: ['J3', 'P2A'], twoWay: false, tagAt: 0.5, markSide: 'above' },
+  B6: { ends: ['P2A', 'J1'], twoWay: false, tagAt: 0.5, markSide: 'above' },
+  B7: { ends: ['J1', 'P3A'], twoWay: false, tagAt: 0.5, markSide: 'above' },
+  B8: { ends: ['J1', 'P3B'], twoWay: false, tagAt: 0.26, markSide: 'right' },
+  B9: { ends: ['P3B', 'J2'], twoWay: false, tagAt: 0.5, markSide: 'below' },
+  B10: { ends: ['P3A', 'J2'], twoWay: false, tagAt: 0.74, markSide: 'right' },
+  B11: { ends: ['J2', 'P2B'], twoWay: false, tagAt: 0.5, markSide: 'below' },
+  B12: { ends: ['P2B', 'J4'], twoWay: false, tagAt: 0.5, markSide: 'below' },
+  B13: { ends: ['J4', 'P1A'], twoWay: false, tagAt: 0.26, markSide: 'left' },
+  B14: { ends: ['J4', 'P1B'], twoWay: false, tagAt: 0.5, markSide: 'below' },
 };
 
-export interface BoxDrawing {
-  nodeId: string;
-  kind: 'yard' | 'platform';
+export interface Rect {
   x: number;
   y: number;
   width: number;
   height: number;
+}
+
+export interface BoxDrawing extends Rect {
+  nodeId: string;
+  kind: 'yard' | 'platform';
+}
+
+export interface AreaDrawing extends Rect {
+  id: string;
+  kind: 'station' | 'yard';
+  label: string;
 }
 
 export interface JunctionDrawing {
@@ -76,123 +102,169 @@ export interface JunctionDrawing {
   y: number;
 }
 
+export type Direction = 'left' | 'right' | 'both';
+
 export interface BlockDrawing {
   blockId: string;
   from: string;
   to: string;
+  direction: Direction;
+  interlockGroup: number | null;
   x1: number;
   y1: number;
   x2: number;
   y2: number;
+  tag: Rect;
+  arrows: readonly string[];
   labelX: number;
   labelY: number;
-  arrowEnd: string;
-  arrowStart: string | null;
+  markSide: MarkSide;
 }
 
-export interface StationDrawing {
-  id: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
+const round = (value: number): number => Math.round(value * 10) / 10;
 
-export const stations: readonly StationDrawing[] = [
-  { id: 'S3', x: 15, y: 13, width: 224, height: 320 },
-  { id: 'S2', x: 640, y: 13, width: 224, height: 320 },
-  { id: 'S1', x: 1267, y: 13, width: 224, height: 320 },
-];
+export const boxes: readonly BoxDrawing[] = [yardId, ...platformIds].map((nodeId) => ({
+  nodeId,
+  kind: nodeId === yardId ? 'yard' : 'platform',
+  x: boxLefts[nodeId],
+  y: boxRows[nodeId] - boxHeight / 2,
+  width: boxWidth,
+  height: boxHeight,
+}));
 
-export const boxes: readonly BoxDrawing[] = [yardId, ...platformIds].map((nodeId) => {
-  const [left, right] = boxSides[nodeId];
-  return {
-    nodeId,
-    kind: nodeId === yardId ? 'yard' : 'platform',
-    x: left,
-    y: boxCenters[nodeId][1] - boxHeight / 2,
-    width: right - left,
-    height: boxHeight,
-  };
+const area = (id: string, kind: AreaDrawing['kind'], left: number, label: string): AreaDrawing => ({
+  id,
+  kind,
+  label,
+  x: left - areaPadding,
+  y: areaTop,
+  width: boxWidth + 2 * areaPadding,
+  height: mapHeight - 2 * areaTop,
 });
+
+export const areas: readonly AreaDrawing[] = [
+  ...Object.entries(stationLefts).map(([id, left]) => area(id, 'station', left, id)),
+  area(yardId, 'yard', boxLefts[yardId], 'Yard area'),
+];
 
 export const junctions: readonly JunctionDrawing[] = Object.entries(junctionPoints).map(
   ([id, [x, y]]) => ({ id, x, y }),
 );
 
-const pointOf = (id: string): Point => boxCenters[id] ?? junctionPoints[id];
+const centerOf = (nodeId: string): Point =>
+  junctionPoints[nodeId] ?? [boxLefts[nodeId] + boxWidth / 2, boxRows[nodeId]];
 
-function endPoint(from: string, to: string): Point {
-  const [x, y] = pointOf(from);
-  const sides = boxSides[from];
-  if (!sides) {
-    return [x, y];
+function endPoint(nodeId: string, otherId: string): Point {
+  const junction = junctionPoints[nodeId];
+  if (junction) {
+    return junction;
   }
-  const [toX, toY] = pointOf(to);
-  const offset = toY === y ? 0 : toY > y ? sideOffset : -sideOffset;
-  return [toX > x ? sides[1] : sides[0], y + offset];
+  const left = boxLefts[nodeId];
+  return [centerOf(otherId)[0] > centerOf(nodeId)[0] ? left + boxWidth : left, boxRows[nodeId]];
 }
 
-function arrow([fromX, fromY]: Point, [tipX, tipY]: Point): string {
-  const length = Math.hypot(tipX - fromX, tipY - fromY);
-  const [unitX, unitY] = [(tipX - fromX) / length, (tipY - fromY) / length];
-  const [baseX, baseY] = [tipX - unitX * arrowLength, tipY - unitY * arrowLength];
-  const half = arrowLength / 2;
+function arrow(x: number, y: number, side: 'left' | 'right'): string {
+  const tip = side === 'left' ? -arrowSize : arrowSize;
+  const base = -tip * 0.6;
   return [
-    [tipX, tipY],
-    [baseX - unitY * half, baseY + unitX * half],
-    [baseX + unitY * half, baseY - unitX * half],
+    [x + tip, y],
+    [x + base, y - arrowSize],
+    [x + base, y + arrowSize],
   ]
-    .map((point) => point.map((value) => Math.round(value * 10) / 10).join(','))
+    .map((point) => point.map(round).join(','))
     .join(' ');
 }
 
-const isTwoWay = (blockId: string, from: string): boolean =>
-  adjacencyList.some(([start, end]) => start === blockId && end === from);
+const groupOf = (blockId: string): number | null => {
+  const index = interlockGroups.findIndex((group) => group.some((member) => member === blockId));
+  return index < 0 ? null : index;
+};
 
 export const blocks: readonly BlockDrawing[] = blockIds.map((blockId) => {
-  const [from, to] = blockEnds[blockId];
-  const start = endPoint(from, to);
-  const end = endPoint(to, from);
-  const position = labelPositions[blockId] ?? 0.5;
+  const { ends, twoWay, tagAt, markSide } = blockSources[blockId];
+  const [from, to] = ends;
+  const [x1, y1] = endPoint(from, to);
+  const [x2, y2] = endPoint(to, from);
+  const direction: Direction = twoWay ? 'both' : x2 > x1 ? 'right' : 'left';
+  const centerX = round(x1 + (x2 - x1) * tagAt);
+  const centerY = round(y1 + (y2 - y1) * tagAt);
+  const tag = {
+    x: round(centerX - tagWidth / 2),
+    y: round(centerY - tagHeight / 2),
+    width: tagWidth,
+    height: tagHeight,
+  };
+  const arrows = [
+    ...(direction === 'right' ? [] : [arrow(tag.x + arrowInset, centerY, 'left')]),
+    ...(direction === 'left' ? [] : [arrow(tag.x + tagWidth - arrowInset, centerY, 'right')]),
+  ];
+  const shift = { left: arrowSize, right: -arrowSize, both: 0 }[direction];
   return {
     blockId,
     from,
     to,
-    x1: start[0],
-    y1: start[1],
-    x2: end[0],
-    y2: end[1],
-    labelX: start[0] + (end[0] - start[0]) * position,
-    labelY: start[1] + (end[1] - start[1]) * position,
-    arrowEnd: arrow(start, end),
-    arrowStart: isTwoWay(blockId, from) ? arrow(end, start) : null,
+    direction,
+    interlockGroup: groupOf(blockId),
+    x1,
+    y1,
+    x2,
+    y2,
+    tag,
+    arrows,
+    labelX: round(centerX + shift),
+    labelY: round(centerY + 10),
+    markSide,
   };
 });
 
+const blockById = new Map(blocks.map((block) => [block.blockId, block]));
+const boxById = new Map(boxes.map((box) => [box.nodeId, box]));
+
 export function markPoint(nodeId: string, fromNodeId?: string, fraction = 0.5): Point {
-  const block = blocks.find((candidate) => candidate.blockId === nodeId);
+  const block = blockById.get(nodeId);
   if (!block) {
-    return pointOf(nodeId);
+    return centerOf(nodeId);
   }
   const share = fromNodeId === block.to ? 1 - fraction : fraction;
-  return [block.x1 + (block.x2 - block.x1) * share, block.y1 + (block.y2 - block.y1) * share];
+  return [
+    round(block.x1 + (block.x2 - block.x1) * share),
+    round(block.y1 + (block.y2 - block.y1) * share),
+  ];
 }
 
 export const markRowWidth = (count: number): number => count * chipWidth + (count - 1) * chipGap;
 
-export interface MarkLayout {
-  above: boolean;
-  left: number;
-  width: number;
-}
-
-export function markLayout(nodeId: string, x: number, y: number, count: number): MarkLayout {
-  if (nodeId === yardId && count > yardRowMax) {
-    const width = markRowWidth(yardColumns);
-    return { above: false, left: -width / 2, width };
-  }
+export function markRow(nodeId: string, count: number): Rect {
   const width = markRowWidth(count);
-  const left = Math.min(Math.max(-width / 2, mapMargin - x), mapWidth - mapMargin - x - width);
-  return { above: y < mapHeight / 2, left, width };
+  const block = blockById.get(nodeId);
+  if (block) {
+    const { tag } = block;
+    const centerX = tag.x + tag.width / 2;
+    const middleY = tag.y + tag.height / 2 - chipHeight / 2;
+    const place: Record<MarkSide, Point> = {
+      above: [centerX - width / 2, tag.y - markGap - chipHeight],
+      below: [centerX - width / 2, tag.y + tag.height + markGap],
+      left: [tag.x - markGap - width, middleY],
+      right: [tag.x + tag.width + markGap, middleY],
+    };
+    const [x, y] = place[block.markSide];
+    return { x: round(x), y: round(y), width, height: chipHeight };
+  }
+  const box = boxById.get(nodeId) as BoxDrawing;
+  if (box.kind === 'yard') {
+    const rows = Math.ceil(count / 2);
+    return {
+      x: box.x + yardMarkInset,
+      y: box.y + box.height + yardMarkTop,
+      width: yardColumnStep + chipWidth,
+      height: (rows - 1) * yardRowStep + chipHeight,
+    };
+  }
+  const centerX = box.x + box.width / 2;
+  const x = Math.min(Math.max(centerX - width / 2, mapMargin), mapWidth - mapMargin - width);
+  const y =
+    box.y + box.height / 2 < mapHeight / 2
+      ? box.y - markGap - chipHeight
+      : box.y + box.height + markGap;
+  return { x, y, width, height: chipHeight };
 }
