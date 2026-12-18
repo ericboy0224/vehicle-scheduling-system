@@ -1,13 +1,23 @@
 import { signal, type WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ConflictsGateway } from '../../data-access/gateways/conflicts-gateway';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
 import { ServicesGateway } from '../../data-access/gateways/services-gateway';
-import { eight, FakeServicesGateway, services, timed } from './schedule-viewer-fixtures';
+import {
+  eight,
+  FakeConflictsGateway,
+  FakeServicesGateway,
+  lowBattery,
+  occupancy,
+  services,
+  timed,
+} from './schedule-viewer-fixtures';
 import { duration, nowIntervalMs, ScheduleViewerStore } from './schedule-viewer-store';
 
 describe('ScheduleViewerStore', () => {
   let store: ScheduleViewerStore;
   let gateway: FakeServicesGateway;
+  let conflicts: FakeConflictsGateway;
   let version: WritableSignal<string | undefined>;
 
   async function wait(ms = 0) {
@@ -25,11 +35,13 @@ describe('ScheduleViewerStore', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 18, 8, 12, 0));
     gateway = new FakeServicesGateway();
+    conflicts = new FakeConflictsGateway();
     version = signal<string | undefined>(undefined);
     TestBed.configureTestingModule({
       providers: [
         ScheduleViewerStore,
         { provide: ServicesGateway, useValue: gateway },
+        { provide: ConflictsGateway, useValue: conflicts },
         { provide: ScheduleEventsGateway, useValue: { version } },
       ],
     });
@@ -171,6 +183,34 @@ describe('ScheduleViewerStore', () => {
     expect(gateway.reads).toHaveLength(3);
     await answer();
     expect(store.services.error()).toBeUndefined();
+  });
+
+  it('should read the conflicts after each read of the services', async () => {
+    expect(conflicts.reads).toHaveLength(0);
+    await answer();
+    expect(conflicts.reads).toHaveLength(1);
+    conflicts.reads[0].resolve([occupancy, lowBattery]);
+    await wait();
+    expect(store.conflictList()).toEqual([occupancy, lowBattery]);
+    expect([...store.conflictServiceIds()]).toEqual([103, 201]);
+    gateway.version = 'a-1';
+    version.set('a-1');
+    await wait();
+    expect(conflicts.reads).toHaveLength(1);
+    await answer([...services]);
+    expect(conflicts.reads).toHaveLength(2);
+    expect(store.conflictList()).toEqual([occupancy, lowBattery]);
+    conflicts.reads[1].resolve([]);
+    await wait();
+    expect(store.conflictList()).toEqual([]);
+    expect(store.conflictServiceIds().size).toBe(0);
+  });
+
+  it('should not read the conflicts again for an event with the version on the screen', async () => {
+    await answer();
+    version.set('a-0');
+    await wait();
+    expect(conflicts.reads).toHaveLength(1);
   });
 
   it('should write a duration in minutes and seconds', () => {

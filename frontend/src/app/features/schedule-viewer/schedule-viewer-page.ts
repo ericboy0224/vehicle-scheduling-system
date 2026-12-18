@@ -14,6 +14,7 @@ import {
   MatTable,
 } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
+import { conflictTitles } from '../../data-access/gateways/conflicts-gateway';
 import { isBlock } from '../../domain/track-graph';
 import { clock } from '../../shared/clock';
 import { plural } from '../../shared/plural';
@@ -84,6 +85,7 @@ type StationRow = GroupRow | StopRow;
 export class ScheduleViewerPage {
   readonly store = inject(ScheduleViewerStore);
   protected readonly clock = clock;
+  protected readonly conflictTitles = conflictTitles;
   protected readonly duration = duration;
   protected readonly plural = plural;
   protected readonly nodeKind = nodeKind;
@@ -177,6 +179,9 @@ export class ScheduleViewerPage {
 
   protected barLabel(service: Service): string {
     const state = this.store.isOpen(service.service_id) ? 'open' : 'closed';
-    return `Service ${service.service_id} of ${service.vehicle_id}, ${clock(service.start_s)} to ${clock(service.end_s)}, stops ${state}`;
+    const conflict = this.store.conflictServiceIds().has(service.service_id)
+      ? ', has a conflict'
+      : '';
+    return `Service ${service.service_id} of ${service.vehicle_id}, ${clock(service.start_s)} to ${clock(service.end_s)}${conflict}, stops ${state}`;
   }
 }

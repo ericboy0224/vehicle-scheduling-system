@@ -14,6 +14,18 @@
     </div>
   }
 
+  @if (store.conflictList().length > 0) {
+    <div class="conflict-banner" role="alert">
+      <b class="conflict-count"
+        >{{ plural(store.conflictList().length, 'conflict') }} in the schedule</b
+      >
+      @for (conflict of store.conflictList(); track $index) {
+        <span>{{ conflictTitles[conflict.kind] }}: {{ conflict.message }}</span>
+      }
+      <span class="conflict-hint">Fix them in the Schedule Editor.</span>
+    </div>
+  }
+
   @if (loading()) {
     <div class="card gantt placeholder" aria-hidden="true">
       <div class="placeholder-bar" style="width: 35%"></div>
@@ -109,12 +121,16 @@
                   type="button"
                   class="bar"
                   [class.open]="store.isOpen(bar.service.service_id)"
+                  [class.conflict]="store.conflictServiceIds().has(bar.service.service_id)"
                   [style.left.%]="bar.left"
                   [style.width.%]="bar.width"
                   [attr.aria-label]="barLabel(bar.service)"
                   [attr.aria-pressed]="store.isOpen(bar.service.service_id)"
                   (click)="store.toggle(bar.service.service_id)"
                 >
+                  @if (store.conflictServiceIds().has(bar.service.service_id)) {
+                    <span aria-hidden="true">⚠&nbsp;</span>
+                  }
                   <span class="bar-id">#{{ bar.service.service_id }}</span
                   >{{ bar.label }}
                 </button>

@@ -53,6 +53,26 @@ h1 {
   --mat-button-outlined-label-text-color: #93000a;
 }
 
+.conflict-banner {
+  display: flex;
+  flex-direction: column;
+  border-left: 4px solid #b3261e;
+  background: #fdecea;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.conflict-count {
+  color: #b3261e;
+  font-weight: 700;
+}
+
+.conflict-hint {
+  color: #5b6168;
+}
+
 .card {
   background: #fff;
   border: 1px solid #e1e5ec;
@@ -239,6 +259,13 @@ h1 {
   box-shadow:
     0 0 0 2px #7ea9ff,
     0 2px 6px rgba(0, 27, 63, 0.28);
+}
+
+.bar.conflict.mat-mdc-button {
+  background: #fff;
+  color: #b3261e;
+  border: 2px solid #b3261e;
+  font-weight: 600;
 }
 
 .bar:focus-visible {

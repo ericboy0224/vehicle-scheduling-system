@@ -1,4 +1,4 @@
-import { type Service } from './schedule-viewer-store';
+import { type Conflict, type Service } from './schedule-viewer-store';
 
 export const eight = 8 * 3600;
 
@@ -40,5 +40,36 @@ export class FakeServicesGateway {
     return new Promise((resolve, reject) =>
       this.reads.push({ resolve: (services) => resolve({ services, version }), reject }),
     );
+  }
+}
+
+export const occupancy: Conflict = {
+  kind: 'occupancy',
+  message: 'V1 (#103) and V2 (#201) are in B5 at the same time, 08:20:30 – 08:21:00.',
+  service_ids: [103, 201],
+  vehicle_ids: ['V1', 'V2'],
+  node_ids: ['B5'],
+  start_s: eight + 1230,
+  end_s: eight + 1260,
+  block_ids: [],
+};
+
+export const lowBattery: Conflict = {
+  kind: 'low_battery',
+  message: 'V1 (#103) enters B3 with battery level 29 at 08:21:00.',
+  service_ids: [103],
+  vehicle_ids: ['V1'],
+  node_ids: ['B3'],
+  start_s: eight + 1260,
+  end_s: eight + 1260,
+  block_ids: [],
+};
+
+export class FakeConflictsGateway {
+  readonly reads: { resolve: (conflicts: Conflict[]) => void; reject: (error: unknown) => void }[] =
+    [];
+
+  list(): Promise<Conflict[]> {
+    return new Promise((resolve, reject) => this.reads.push({ resolve, reject }));
   }
 }

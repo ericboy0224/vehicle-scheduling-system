@@ -2,9 +2,18 @@ import { signal, type WritableSignal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideRouter } from '@angular/router';
+import { ConflictsGateway } from '../../data-access/gateways/conflicts-gateway';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
 import { ServicesGateway } from '../../data-access/gateways/services-gateway';
-import { eight, FakeServicesGateway, services, timed } from './schedule-viewer-fixtures';
+import {
+  eight,
+  FakeConflictsGateway,
+  FakeServicesGateway,
+  lowBattery,
+  occupancy,
+  services,
+  timed,
+} from './schedule-viewer-fixtures';
 import { ScheduleViewerPage } from './schedule-viewer-page';
 import { nowIntervalMs } from './schedule-viewer-store';
 
@@ -12,6 +21,7 @@ describe('ScheduleViewerPage', () => {
   let fixture: ComponentFixture<ScheduleViewerPage>;
   let element: HTMLElement;
   let gateway: FakeServicesGateway;
+  let conflicts: FakeConflictsGateway;
   let version: WritableSignal<string | undefined>;
 
   async function settle() {
@@ -62,12 +72,14 @@ describe('ScheduleViewerPage', () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval'] });
     vi.setSystemTime(new Date(2026, 11, 18, 8, 12, 0));
     gateway = new FakeServicesGateway();
+    conflicts = new FakeConflictsGateway();
     version = signal<string | undefined>('a-0');
     TestBed.configureTestingModule({
       imports: [ScheduleViewerPage],
       providers: [
         provideRouter([]),
         { provide: ServicesGateway, useValue: gateway },
+        { provide: ConflictsGateway, useValue: conflicts },
         { provide: ScheduleEventsGateway, useValue: { version } },
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       ],
@@ -211,6 +223,51 @@ describe('ScheduleViewerPage', () => {
     const after = [101, 102, 201, 103].map(bar);
     expect(after.every((element, index) => element === before[index])).toBe(true);
     expect(bar(103).style.left).toBe('72%');
+  });
+
+  it('should show no conflict banner and no marks when the schedule has no conflicts', async () => {
+    await answer();
+    conflicts.reads[0].resolve([]);
+    await settle();
+    expect(element.querySelector('.conflict-banner')).toBeNull();
+    expect(element.querySelectorAll('button.bar.conflict')).toHaveLength(0);
+  });
+
+  it('should list each conflict in a red banner and mark the bars of its services', async () => {
+    await answer();
+    conflicts.reads[0].resolve([occupancy, lowBattery]);
+    await settle();
+    const banner = element.querySelector('.conflict-banner');
+    expect(banner?.getAttribute('role')).toBe('alert');
+    expect(Array.from(banner?.children ?? []).map(text)).toEqual([
+      '2 conflicts in the schedule',
+      `Occupancy conflict: ${occupancy.message}`,
+      `Low-battery conflict: ${lowBattery.message}`,
+      'Fix them in the Schedule Editor.',
+    ]);
+    expect(
+      Array.from(element.querySelectorAll('button.bar.conflict')).map((found) => text(found)),
+    ).toEqual(['⚠ #103 Y → P2A', '⚠ #201 Y → P3B']);
+    expect(bar(101).classList).not.toContain('conflict');
+    expect(element.querySelector('button.bar.conflict')?.getAttribute('aria-label')).toBe(
+      'Service 103 of V1, 08:20:00 to 08:23:30, has a conflict, stops closed',
+    );
+  });
+
+  it('should read the conflicts again on a schedule event', async () => {
+    await answer();
+    conflicts.reads[0].resolve([lowBattery]);
+    await settle();
+    expect(text(element.querySelector('.conflict-count'))).toBe('1 conflict in the schedule');
+    gateway.version = 'a-1';
+    version.set('a-1');
+    await settle();
+    await answer([...services]);
+    expect(conflicts.reads).toHaveLength(2);
+    expect(element.querySelector('.conflict-banner')).not.toBeNull();
+    conflicts.reads[1].resolve([]);
+    await settle();
+    expect(element.querySelector('.conflict-banner')).toBeNull();
   });
 
   it('should move the current time line without redrawing the bars', async () => {

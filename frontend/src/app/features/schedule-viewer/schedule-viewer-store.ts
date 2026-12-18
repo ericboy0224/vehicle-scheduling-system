@@ -1,12 +1,14 @@
-import { computed, inject, Injectable, linkedSignal, signal } from '@angular/core';
+import { computed, inject, Injectable, linkedSignal, resource, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map, timer } from 'rxjs';
+import { type Conflict, ConflictsGateway } from '../../data-access/gateways/conflicts-gateway';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
 import { serviceListResource } from '../../data-access/stores/service-list';
 import { type Service, ServicesGateway } from '../../data-access/gateways/services-gateway';
 import { isBlock, isPlatform, isYard, stationIds, stationOf } from '../../domain/track-graph';
 import { clock } from '../../shared/clock';
 
+export type { Conflict } from '../../data-access/gateways/conflicts-gateway';
 export type { Service, TimedPathNode } from '../../data-access/gateways/services-gateway';
 
 export type View = 'vehicle' | 'station';
@@ -104,6 +106,7 @@ function chartRange(services: Service[]): ChartRange | null {
 export class ScheduleViewerStore {
   private readonly gateway = inject(ServicesGateway);
   private readonly events = inject(ScheduleEventsGateway);
+  private readonly conflictsGateway = inject(ConflictsGateway);
 
   readonly services = serviceListResource(this.gateway, this.events);
   readonly shownServices = linkedSignal<Service[] | undefined, Service[] | undefined>({
@@ -111,6 +114,18 @@ export class ScheduleViewerStore {
     computation: (services, previous) => services ?? previous?.value,
   });
   readonly serviceList = computed(() => [...(this.shownServices() ?? [])].sort(byStart));
+
+  readonly conflicts = resource({
+    params: () => this.shownServices(),
+    loader: () => this.conflictsGateway.list(),
+  });
+  readonly conflictList = linkedSignal<Conflict[] | undefined, Conflict[]>({
+    source: () => (this.conflicts.hasValue() ? this.conflicts.value() : undefined),
+    computation: (conflicts, previous) => conflicts ?? previous?.value ?? [],
+  });
+  readonly conflictServiceIds = computed(
+    () => new Set(this.conflictList().flatMap((conflict) => conflict.service_ids)),
+  );
 
   readonly view = signal<View>('vehicle');
   readonly openServiceIds = signal<ReadonlySet<number>>(new Set());

@@ -1,14 +1,7 @@
 import { Component, input } from '@angular/core';
+import { conflictTitles } from '../../data-access/gateways/conflicts-gateway';
 import { type ErrorResponse } from '../../data-access/gateways/error-response';
 import { type Conflict } from './schedule-editor-store';
-
-const conflictTitles: Record<Conflict['kind'], string> = {
-  overlap: 'Overlap conflict',
-  continuity: 'Continuity conflict',
-  occupancy: 'Occupancy conflict',
-  low_battery: 'Low-battery conflict',
-  insufficient_charge: 'Insufficient-charge conflict',
-};
 
 @Component({
   selector: 'app-conflict-list',

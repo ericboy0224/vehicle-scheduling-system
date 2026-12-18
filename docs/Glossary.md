@@ -91,6 +91,7 @@ This file is the single source of names for documents and code. One concept has 
 | Gantt chart | The Schedule Viewer chart with one row for each vehicle and one bar for each service (D-28). | |
 | Current time line | The red vertical line in the Gantt chart at the current time of day (D-28). | `now line` |
 | Yard gap | The time that a vehicle waits in the yard between two of its services. The Gantt chart marks it. | |
+| Conflict banner | The red box above the Gantt chart that lists each conflict of the schedule. It shows only when conflicts exist (D-29). | |
 | Placeholder row | A gray table row that a page shows while its data loads. | `skeleton row` |
 | Path builder | The part of the track map where a user clicks nodes to build a path. | `route builder`, `path picker` |
 | Mark | A label that the track map draws at a node, such as a vehicle in Playback. | |
