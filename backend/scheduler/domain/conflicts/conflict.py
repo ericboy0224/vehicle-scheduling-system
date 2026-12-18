@@ -186,12 +186,14 @@ def _occupancy(
 
 def detect_occupancy_conflicts(timelines: Sequence[VehicleTimeline]) -> list[Conflict]:
     held = _held_places(timelines)
-    return [
-        conflict
-        for index, first in enumerate(held)
-        for second in held[index + 1 :]
-        if (conflict := _occupancy(first, second))
-    ]
+    conflicts: list[Conflict] = []
+    for index, first in enumerate(held):
+        for second in held[index + 1 :]:
+            if second[1].start_s >= first[1].end_s:
+                break
+            if conflict := _occupancy(first, second):
+                conflicts.append(conflict)
+    return conflicts
 
 
 def _battery_conflict(

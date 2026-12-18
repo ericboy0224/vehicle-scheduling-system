@@ -112,6 +112,19 @@ def test_idle_hold_after_the_last_service_lasts_to_the_end_of_the_day() -> None:
     ]
 
 
+def test_long_idle_hold_finds_a_late_vehicle_after_many_other_intervals() -> None:
+    waits = _service(1, 0, "Y", "B1", "P1A")
+    others = [
+        _service(10 + number, 100 + number * 100, *VIA_P1B, vehicle_id=f"V{number + 2}")
+        for number in range(12)
+    ]
+    late = _service(2, 2000, "Y", "B1", ("P1A", 60), "B1", "Y", vehicle_id="V20")
+
+    assert _conflicts(waits, *others, late, kind="occupancy") == [
+        ([1, 2], ["V1", "V20"], ["P1A"], 2030, 2090)
+    ]
+
+
 def test_yard_has_no_limit() -> None:
     first = _service(1, 0, *VIA_P1A)
     second = _service(2, 60, *VIA_P1B, vehicle_id="V2")
