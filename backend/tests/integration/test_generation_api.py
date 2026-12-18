@@ -70,9 +70,24 @@ def test_dry_run_returns_the_preview_and_changes_no_row(client: TestClient, engi
     assert preview["removed_service_count"] == 2
     assert preview["conflicts"] == []
     assert preview["station_waits"] == [
-        {"station_id": "S1", "first_departure_s": 28800, "maximum_wait_s": 300},
-        {"station_id": "S2", "first_departure_s": 28920, "maximum_wait_s": 240},
-        {"station_id": "S3", "first_departure_s": 29040, "maximum_wait_s": 300},
+        {
+            "station_id": "S1",
+            "first_departure_s": 28800,
+            "maximum_wait_s": 300,
+            "within_interval": True,
+        },
+        {
+            "station_id": "S2",
+            "first_departure_s": 28920,
+            "maximum_wait_s": 240,
+            "within_interval": True,
+        },
+        {
+            "station_id": "S3",
+            "first_departure_s": 29040,
+            "maximum_wait_s": 300,
+            "within_interval": True,
+        },
     ]
 
 

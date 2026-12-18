@@ -64,9 +64,9 @@ const preview: GenerationPreview = {
   fleet_size: 1,
   services: generated,
   station_waits: [
-    { station_id: 'S1', first_departure_s: 28800, maximum_wait_s: 300 },
-    { station_id: 'S2', first_departure_s: 28920, maximum_wait_s: 240 },
-    { station_id: 'S3', first_departure_s: 29040, maximum_wait_s: 300 },
+    { station_id: 'S1', first_departure_s: 28800, maximum_wait_s: 300, within_interval: true },
+    { station_id: 'S2', first_departure_s: 28920, maximum_wait_s: 240, within_interval: true },
+    { station_id: 'S3', first_departure_s: 29040, maximum_wait_s: 300, within_interval: true },
   ],
   conflicts: [],
   removed_service_count: 1,
@@ -122,7 +122,7 @@ describe('Generation drawer', () => {
     url: string,
     body: object | null,
     status = 200,
-    scheduleVersion = 'a-0',
+    scheduleVersion: string | null = 'a-0',
   ): Promise<TestRequest> {
     const request = await vi.waitFor(() =>
       httpTesting.expectOne((candidate) => candidate.method === method && candidate.url === url),
@@ -130,7 +130,7 @@ describe('Generation drawer', () => {
     request.flush(body, {
       status,
       statusText: status < 300 ? 'OK' : 'Error',
-      headers: { 'Schedule-Version': scheduleVersion },
+      headers: scheduleVersion === null ? {} : { 'Schedule-Version': scheduleVersion },
     });
     await settle();
     return request;
@@ -237,10 +237,26 @@ describe('Generation drawer', () => {
     }
   });
 
-  it('should name the minimum and disable Preview when the interval is below it', async () => {
+  it('should send an interval below the minimum and show the field error of the backend', async () => {
     await openDrawer();
     await type('interval-minutes', '2');
     await type('interval-seconds', '19');
+
+    expect(text(drawer())).not.toContain('Enter an interval of at least');
+    expect(button('Preview', drawer()).disabled).toBe(false);
+    await click('Preview', drawer());
+    await reply(
+      'POST',
+      dryRunUrl,
+      {
+        code: 'validation_error',
+        message: 'Enter an interval of at least 2 min 20 s.',
+        field_errors: [
+          { field: 'interval_s', message: 'Enter an interval of at least 2 min 20 s.' },
+        ],
+      },
+      422,
+    );
 
     expect(text(drawer())).toContain('Enter an interval of at least 2 min 20 s.');
     expect(drawer().querySelectorAll('.mat-form-field-invalid')).toHaveLength(2);
@@ -250,6 +266,85 @@ describe('Generation drawer', () => {
     await type('interval-seconds', '20');
     expect(text(drawer())).not.toContain('Enter an interval of at least');
     expect(button('Preview', drawer()).disabled).toBe(false);
+  });
+
+  it('should show the verdict of the backend for each station wait', async () => {
+    await openDrawer();
+    await previewWith({
+      ...preview,
+      station_waits: [
+        { station_id: 'S1', first_departure_s: 28800, maximum_wait_s: 120, within_interval: false },
+        { station_id: 'S2', first_departure_s: 28920, maximum_wait_s: 400, within_interval: true },
+        { station_id: 'S3', first_departure_s: 29040, maximum_wait_s: 300, within_interval: true },
+      ],
+    });
+
+    const rows = Array.from(drawer().querySelectorAll('table.waits tbody tr')).map(text);
+    expect(rows[0]).toContain('✕ Above the interval');
+    expect(rows[1]).toContain('✓ At or below the interval');
+  });
+
+  it('should mark each yard gap of a vehicle, also a short one', async () => {
+    await openDrawer();
+    await previewWith({
+      ...preview,
+      services: [
+        ...generated,
+        timed(null, 'V1', 29880, ['Y', 'B1', 'P1A']),
+        timed(null, 'V1', 29910, loop),
+        timed(null, 'V1', 30390, ['P1A', 'B1', 'Y']),
+      ],
+    });
+
+    expect(drawer().querySelectorAll('.yard-gap')).toHaveLength(1);
+  });
+
+  it('should show a field error that has no field in the form as a general error', async () => {
+    await openDrawer();
+    await click('Preview', drawer());
+    await reply(
+      'POST',
+      dryRunUrl,
+      {
+        code: 'validation_error',
+        message: 'The request is not valid.',
+        field_errors: [{ field: 'body', message: 'Send a JSON object.' }],
+      },
+      422,
+    );
+
+    expect(text(drawer())).toContain('The preview failed: The request is not valid.');
+    expect(text(drawer())).toContain('Send a JSON object.');
+    expect(button('Apply', drawer()).disabled).toBe(true);
+  });
+
+  it('should treat a preview without a schedule version as a failed preview', async () => {
+    await openDrawer();
+    await click('Preview', drawer());
+    await reply('POST', dryRunUrl, preview, 200, null);
+
+    expect(text(drawer())).toContain(
+      'The preview failed: The preview came without a schedule version. Preview again.',
+    );
+    expect(drawer().querySelectorAll('.stat')).toHaveLength(0);
+    expect(button('Apply', drawer()).disabled).toBe(true);
+  });
+
+  it('should clear the preview when the schedule version changes', async () => {
+    await openDrawer();
+    version.set('a-0');
+    await settle();
+    await reply('GET', minimumUrl, { minimum_interval_s: 140 });
+    await previewWith(preview);
+    expect(button('Apply', drawer()).disabled).toBe(false);
+
+    version.set('a-1');
+    await settle();
+    await reply('GET', minimumUrl, { minimum_interval_s: 140 }, 200, 'a-1');
+    await reply('GET', servicesUrl, oldServices, 200, 'a-1');
+
+    expect(text(drawer())).toContain('Press Preview to generate a schedule');
+    expect(button('Apply', drawer()).disabled).toBe(true);
   });
 
   it('should show a field error from the backend under its field', async () => {

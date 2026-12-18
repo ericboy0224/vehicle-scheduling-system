@@ -76,6 +76,7 @@ class StationWait(BaseModel):
     station_id: str
     first_departure_s: int | None
     maximum_wait_s: int
+    within_interval: bool
 
 
 class GenerationPreview(BaseModel):
@@ -238,16 +239,18 @@ def _departures(timed: Sequence[TimedService]) -> dict[str, list[int]]:
     return departures
 
 
-def station_waits(timed: Sequence[TimedService], start_s: int, end_s: int) -> list[StationWait]:
+def station_waits(timed: Sequence[TimedService], request: GenerationInput) -> list[StationWait]:
     waits = []
     for station_id, times in _departures(timed).items():
-        inside = sorted(time_s for time_s in times if start_s <= time_s <= end_s)
-        points = [start_s, *inside, end_s]
+        inside = sorted(time_s for time_s in times if request.start_s <= time_s <= request.end_s)
+        points = [request.start_s, *inside, request.end_s]
+        maximum_wait_s = max(b - a for a, b in zip(points, points[1:], strict=False))
         waits.append(
             StationWait(
                 station_id=station_id,
                 first_departure_s=inside[0] if inside else None,
-                maximum_wait_s=max(b - a for a, b in zip(points, points[1:], strict=False)),
+                maximum_wait_s=maximum_wait_s,
+                within_interval=maximum_wait_s <= request.interval_s,
             )
         )
     return waits
@@ -298,7 +301,7 @@ def _attempt(
             spacing_s=spacing_s,
             fleet_size=fleet_size,
             services=timed,
-            station_waits=station_waits(timed, request.start_s, request.end_s),
+            station_waits=station_waits(timed, request),
             conflicts=detect_conflicts(services, traversal_times),
         )
         if not result.conflicts:

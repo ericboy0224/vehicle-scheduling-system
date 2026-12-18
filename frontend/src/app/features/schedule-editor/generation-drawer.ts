@@ -31,7 +31,6 @@ import { GenerationStore } from './generation-store';
 import { ReplaceDialog } from './replace-dialog';
 import { provideClockDateAdapter } from './service-drawer';
 
-const yardGapMinimumS = 20 * 60;
 const tickCount = 5;
 
 interface Bar {
@@ -166,7 +165,9 @@ export class GenerationDrawer {
           .map((service, index) => ({ from: sorted[index], to: service }))
           .filter(
             ({ from, to }) =>
-              from.path.at(-1)?.node_id === 'Y' && to.start_s - from.end_s >= yardGapMinimumS,
+              from.path.at(-1)?.node_id === 'Y' &&
+              to.path[0]?.node_id === 'Y' &&
+              to.start_s > from.end_s,
           )
           .map(({ from, to }) => this.span(from.end_s, to.start_s));
         return {

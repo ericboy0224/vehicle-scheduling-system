@@ -8,15 +8,21 @@ import {
   type ScheduleGeneration,
   type Service,
 } from '../generated';
-import { rejectWithErrorResponse } from './error-response';
+import { type ErrorResponse, rejectWithErrorResponse } from './error-response';
 import { scheduleVersionHeader } from './services-gateway';
 
 export type { GenerationInput, GenerationPreview, StationWait } from '../generated';
 
 export interface VersionedPreview {
   preview: GenerationPreview;
-  version: string | null;
+  version: string;
 }
+
+export const missingVersionError: ErrorResponse = {
+  code: 'missing_version',
+  message: 'The preview came without a schedule version. Preview again.',
+  field_errors: [],
+};
 
 @Injectable({ providedIn: 'root' })
 export class GenerationGateway {
@@ -29,10 +35,13 @@ export class GenerationGateway {
 
   dryRun(input: GenerationInput): Promise<VersionedPreview> {
     return dryRunScheduleGeneration({ body: input, throwOnError: true }).then(
-      ({ data, response }) => ({
-        preview: data,
-        version: response.headers.get(scheduleVersionHeader),
-      }),
+      ({ data, response }) => {
+        const version = response.headers.get(scheduleVersionHeader);
+        if (version === null) {
+          throw missingVersionError;
+        }
+        return { preview: data, version };
+      },
       rejectWithErrorResponse,
     );
   }

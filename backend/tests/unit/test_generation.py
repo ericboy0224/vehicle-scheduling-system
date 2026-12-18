@@ -18,6 +18,7 @@ from scheduler.domain.generation.generation import (
     generate,
     loop_starts,
     minimum_interval,
+    station_waits,
 )
 from scheduler.domain.schedule.service import MAX_START_S, Service, TimedService
 from scheduler.domain.timeline.timeline import compute_timeline
@@ -97,7 +98,21 @@ def test_example_case_keeps_each_station_wait_at_or_below_the_interval() -> None
 
     assert _largest_wait(preview.services, EXAMPLE.start_s, EXAMPLE.end_s) <= EXAMPLE.interval_s
     assert all(wait.maximum_wait_s <= EXAMPLE.interval_s for wait in preview.station_waits)
+    assert all(wait.within_interval for wait in preview.station_waits)
     assert [wait.station_id for wait in preview.station_waits] == ["S1", "S2", "S3"]
+
+
+def test_station_wait_above_the_interval_is_not_within_the_interval() -> None:
+    preview = generate(EXAMPLE, DEFAULT_TIMES)
+    shorter = EXAMPLE.model_copy(update={"interval_s": 240})
+
+    waits = station_waits(preview.services, shorter)
+
+    assert [(wait.station_id, wait.within_interval) for wait in waits] == [
+        ("S1", False),
+        ("S2", True),
+        ("S3", False),
+    ]
 
 
 def test_generator_keeps_a_battery_margin_of_five_units() -> None:

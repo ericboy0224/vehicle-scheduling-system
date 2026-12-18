@@ -212,7 +212,7 @@
           <span class="hidden-label">Result</span>
         </th>
         <td mat-cell *matCellDef="let wait">
-          @if (wait.maximum_wait_s <= preview.interval_s) {
+          @if (wait.within_interval) {
             <span class="ok">✓ <span class="limit">At or below the interval</span></span>
           } @else {
             <span class="above">✕ <span class="limit">Above the interval</span></span>

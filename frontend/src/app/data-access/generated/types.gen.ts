@@ -340,6 +340,10 @@ export type StationWait = {
      * Maximum Wait S
      */
     maximum_wait_s: number;
+    /**
+     * Within Interval
+     */
+    within_interval: boolean;
 };
 
 /**

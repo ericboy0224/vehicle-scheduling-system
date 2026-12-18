@@ -7,7 +7,6 @@ import {
 } from '../../data-access/gateways/generation-gateway';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
 import { maxStartS } from '../../data-access/gateways/services-gateway';
-import { intervalText } from '../../shared/clock';
 import { secondsOfDay, timeOfDay, type WriteState } from './schedule-editor-store';
 
 export const defaultMinutes = 5;
@@ -18,10 +17,15 @@ export const defaultEndS = 18 * 3600;
 export type PreviewState =
   | { state: 'idle' }
   | { state: 'loading' }
-  | { state: 'done'; preview: GenerationPreview; version: string | null }
+  | { state: 'done'; preview: GenerationPreview; version: string }
   | { state: 'failed'; error: ErrorResponse };
 
-type InputField = 'interval_s' | 'start_s' | 'end_s';
+const inputFields = ['interval_s', 'start_s', 'end_s'] as const;
+type InputField = (typeof inputFields)[number];
+
+function isInputField(field: string): field is InputField {
+  return (inputFields as readonly string[]).includes(field);
+}
 
 function isWhole(value: number | null, maximum: number): value is number {
   return value !== null && Number.isInteger(value) && value >= 0 && value <= maximum;
@@ -77,26 +81,30 @@ export class GenerationStore {
       secondsOfDay(this.endTime()) !== defaultEndS,
   );
 
-  readonly previewState = linkedSignal<GenerationInput | null, PreviewState>({
-    source: this.input,
-    computation: () => ({ state: 'idle' }),
+  readonly previewState = linkedSignal<
+    { input: GenerationInput | null; version: string | undefined },
+    PreviewState
+  >({
+    source: () => ({ input: this.input(), version: this.events.version() }),
+    computation: (source, previous) => {
+      const kept = previous?.value;
+      return kept?.state === 'done' &&
+        previous?.source.input === source.input &&
+        kept.version === source.version
+        ? kept
+        : { state: 'idle' };
+    },
   });
   readonly preview = computed(() => {
     const state = this.previewState();
     return state.state === 'done' ? state.preview : null;
   });
 
-  readonly intervalError = computed(() => {
-    const intervalS = this.intervalS();
-    const minimumS = this.minimumS();
-    if (intervalS === null) {
-      return 'Enter whole minutes, and seconds from 0 to 59.';
-    }
-    if (minimumS !== null && intervalS < minimumS) {
-      return `Enter an interval of at least ${intervalText(minimumS)}.`;
-    }
-    return this.fieldError('interval_s');
-  });
+  readonly intervalError = computed(() =>
+    this.intervalS() === null
+      ? 'Enter whole minutes, and seconds from 0 to 59.'
+      : this.fieldError('interval_s'),
+  );
   readonly startError = computed(() =>
     this.startS() === null ? 'Enter a time such as 08:00:00.' : this.fieldError('start_s'),
   );
@@ -105,7 +113,13 @@ export class GenerationStore {
   );
   readonly previewError = computed(() => {
     const state = this.previewState();
-    return state.state === 'failed' && state.error.field_errors.length === 0 ? state.error : null;
+    if (state.state !== 'failed') {
+      return null;
+    }
+    const others = state.error.field_errors.filter((error) => !isInputField(error.field));
+    return others.length > 0 || state.error.field_errors.length === 0
+      ? { ...state.error, field_errors: others }
+      : null;
   });
 
   readonly applyState = signal<WriteState>(null);
@@ -176,7 +190,7 @@ export class GenerationStore {
     }
     this.applyState.set({ state: 'writing' });
     try {
-      await this.gateway.apply({ ...input, schedule_version: state.version ?? '' });
+      await this.gateway.apply({ ...input, schedule_version: state.version });
       this.applyState.set(null);
       this.open.set(false);
       return true;

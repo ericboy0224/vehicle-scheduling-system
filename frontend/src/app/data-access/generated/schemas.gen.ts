@@ -565,13 +565,18 @@ export const StationWaitSchema = {
         maximum_wait_s: {
             type: 'integer',
             title: 'Maximum Wait S'
+        },
+        within_interval: {
+            type: 'boolean',
+            title: 'Within Interval'
         }
     },
     type: 'object',
     required: [
         'station_id',
         'first_departure_s',
-        'maximum_wait_s'
+        'maximum_wait_s',
+        'within_interval'
     ],
     title: 'StationWait'
 } as const;
