@@ -17,6 +17,7 @@ import {
   vehicleIdPattern,
 } from '../../data-access/gateways/services-gateway';
 import * as pathHistory from '../../domain/path-history';
+import { isFilterActive, matchesService, noFilter, type ServiceFilter } from '../../domain/filter';
 import { groupByVehicle, vehicleNumber } from '../../domain/vehicle';
 import { plural } from '../../shared/plural';
 import {
@@ -45,6 +46,10 @@ export interface PathRow extends pathHistory.PathNode {
 export interface VehicleGroup {
   vehicleId: string;
   services: Service[];
+}
+
+export interface FilteredGroup extends VehicleGroup {
+  total: number;
 }
 
 export interface Drawer {
@@ -96,6 +101,30 @@ export class ScheduleEditorStore {
     }));
   });
   readonly vehicleIds = computed(() => this.vehicleGroups().map((group) => group.vehicleId));
+
+  readonly filter = signal<ServiceFilter>(noFilter);
+  readonly filterActive = computed(() => isFilterActive(this.filter()));
+  readonly filteredGroups = computed<FilteredGroup[]>(() =>
+    this.vehicleGroups()
+      .map(({ vehicleId, services }) => ({
+        vehicleId,
+        services: services.filter((service) => matchesService(service, this.filter())),
+        total: services.length,
+      }))
+      .filter((group) => group.services.length > 0),
+  );
+  readonly filteredCount = computed(() =>
+    this.filteredGroups().reduce((count, group) => count + group.services.length, 0),
+  );
+  private readonly savedServiceId = signal<number | null>(null);
+  readonly hiddenSavedServiceId = computed(() => {
+    const savedService = this.serviceList().find(
+      (service) => service.service_id === this.savedServiceId(),
+    );
+    return savedService && !matchesService(savedService, this.filter())
+      ? savedService.service_id
+      : null;
+  });
   readonly nextVehicleNumber = computed(
     () => Math.max(0, ...this.vehicleIds().map(vehicleNumber)) + 1,
   );
@@ -257,6 +286,11 @@ export class ScheduleEditorStore {
     this.services.reload();
   }
 
+  setFilter(filter: ServiceFilter): void {
+    this.filter.set(filter);
+    this.savedServiceId.set(null);
+  }
+
   openNew(): void {
     if (this.saving()) {
       return;
@@ -344,9 +378,10 @@ export class ScheduleEditorStore {
     }
     this.saveState.set({ state: 'writing' });
     try {
-      await (drawer.replaces
+      const saved = await (drawer.replaces
         ? this.gateway.update(drawer.replaces.service_id, service)
         : this.gateway.create(service));
+      this.savedServiceId.set(saved.service_id);
       this.saveState.set(null);
       this.endDrawer();
     } catch (error) {

@@ -1,6 +1,10 @@
-import { Component, computed, inject, Injector } from '@angular/core';
+import { Component, computed, inject, Injector, linkedSignal, type Signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
+import { MatChipListbox, MatChipOption } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
+import { MatFormField, MatLabel, MatPrefix, MatSuffix } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
 import { MatDrawer, MatDrawerContainer, MatDrawerContent } from '@angular/material/sidenav';
 import {
   MatCell,
@@ -14,15 +18,35 @@ import {
   MatRowDef,
   MatTable,
 } from '@angular/material/table';
+import {
+  MatTimepicker,
+  MatTimepickerInput,
+  MatTimepickerToggle,
+} from '@angular/material/timepicker';
+import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import {
+  type FilterQuery,
+  filterFromQuery,
+  filterToQuery,
+  noFilter,
+  type ServiceFilter,
+  searchTokens,
+  unknownTokens,
+} from '../../domain/filter';
 import { isBlock } from '../../domain/track-graph';
 import { clock } from '../../shared/clock';
 import { plural } from '../../shared/plural';
 import { DeleteDialog } from './delete-dialog';
 import { GenerationDrawer } from './generation-drawer';
 import { GenerationStore } from './generation-store';
-import { type Service, ScheduleEditorStore, type VehicleGroup } from './schedule-editor-store';
-import { ServiceDrawer } from './service-drawer';
+import {
+  type Service,
+  ScheduleEditorStore,
+  secondsOfDay,
+  timeOfDay,
+} from './schedule-editor-store';
+import { hourMinuteFormat, provideClockDateAdapter, ServiceDrawer } from './service-drawer';
 
 interface ServiceRow {
   service: Service;
@@ -30,29 +54,62 @@ interface ServiceRow {
   blockCount: number;
 }
 
-type ListRow = VehicleGroup | ServiceRow | number;
+interface GroupRow {
+  vehicleId: string;
+  label: string;
+}
+
+type ListRow = GroupRow | ServiceRow | number;
+
+function minuteOfDay(time: Date | null): number | null {
+  const seconds = secondsOfDay(time);
+  return seconds === null ? null : seconds - (seconds % 60);
+}
+
+function timeField(minute: Signal<number | null>) {
+  return linkedSignal<number | null, Date | null>({
+    source: minute,
+    computation: (fromS, previous) =>
+      previous && minuteOfDay(previous.value) === fromS
+        ? previous.value
+        : fromS === null
+          ? null
+          : timeOfDay(fromS),
+  });
+}
 
 @Component({
   imports: [
+    FormsModule,
     MatButton,
     MatCell,
+    MatChipListbox,
+    MatChipOption,
     MatCellDef,
     MatColumnDef,
     MatDrawer,
     MatDrawerContainer,
     MatDrawerContent,
+    MatFormField,
     GenerationDrawer,
     MatHeaderCell,
     MatHeaderCellDef,
     MatHeaderRow,
     MatHeaderRowDef,
     MatIconButton,
+    MatInput,
+    MatLabel,
+    MatPrefix,
     MatRow,
     MatRowDef,
+    MatSuffix,
     MatTable,
+    MatTimepicker,
+    MatTimepickerInput,
+    MatTimepickerToggle,
     ServiceDrawer,
   ],
-  providers: [ScheduleEditorStore, GenerationStore],
+  providers: [ScheduleEditorStore, GenerationStore, provideClockDateAdapter(hourMinuteFormat)],
   selector: 'app-schedule-editor-page',
   styleUrl: './schedule-editor-page.css',
   templateUrl: './schedule-editor-page.html',
@@ -60,6 +117,8 @@ type ListRow = VehicleGroup | ServiceRow | number;
 export class ScheduleEditorPage {
   private readonly dialog = inject(MatDialog);
   private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   readonly store = inject(ScheduleEditorStore);
   readonly generation = inject(GenerationStore);
   protected readonly clock = clock;
@@ -72,12 +131,26 @@ export class ScheduleEditorPage {
   protected readonly selectedServiceId = computed(
     () => this.store.drawer()?.replaces?.service_id ?? null,
   );
+  protected readonly fromTime = timeField(computed(() => this.store.filter().fromS));
+  protected readonly toTime = timeField(computed(() => this.store.filter().toS));
+  protected readonly vehicleCounts = computed(() =>
+    this.store.vehicleGroups().map((group) => ({
+      vehicleId: group.vehicleId,
+      count: group.services.length,
+    })),
+  );
   protected readonly listRows = computed<ListRow[]>(() => {
     if (this.store.shownServices() === undefined && this.store.services.isLoading()) {
       return [30, 45, 38, 50, 33];
     }
-    return this.store.vehicleGroups().flatMap((group) => [
-      group,
+    const filterActive = this.store.filterActive();
+    return this.store.filteredGroups().flatMap((group) => [
+      {
+        vehicleId: group.vehicleId,
+        label: filterActive
+          ? `${group.vehicleId} · ${group.services.length} of ${plural(group.total, 'service')}`
+          : `${group.vehicleId} · ${plural(group.total, 'service')}`,
+      },
       ...group.services.map((service) => {
         const nodeIds = service.path.map((node) => node.node_id);
         return {
@@ -89,6 +162,57 @@ export class ScheduleEditorPage {
     ]);
   });
   protected readonly isEmpty = computed(() => this.store.shownServices()?.length === 0);
+  protected readonly noMatch = computed(
+    () => this.store.serviceList().length > 0 && this.store.filteredCount() === 0,
+  );
+  protected readonly noMatchReason = computed(() => {
+    const { query, vehicleIds } = this.store.filter();
+    if (searchTokens(query).length === 0) {
+      return vehicleIds.length > 0
+        ? 'No service of the chosen vehicles runs in this time range.'
+        : 'No service runs in this time range.';
+    }
+    const [unknownToken] = unknownTokens(query);
+    const search = `Search “${query.trim()}” finds no service.`;
+    return unknownToken
+      ? `${search} “${unknownToken}” is not a service ID, a vehicle, a node, or a station.`
+      : `${search} A service matches when its ID starts with the number, or its path holds the node or a platform of the station.`;
+  });
+
+  constructor() {
+    const params = this.route.snapshot.queryParamMap;
+    this.store.setFilter(
+      filterFromQuery({
+        q: params.get('q'),
+        vehicle: params.get('vehicle'),
+        from: params.get('from'),
+        to: params.get('to'),
+      }),
+    );
+  }
+
+  protected changeFilter(change: Partial<ServiceFilter>): void {
+    const filter = { ...this.store.filter(), ...change };
+    this.store.setFilter(filter);
+    const queryParams: FilterQuery = filterToQuery(filter);
+    void this.router.navigate([], { relativeTo: this.route, queryParams, replaceUrl: true });
+  }
+
+  protected changeTime(field: 'fromS' | 'toS', time: Date | null): void {
+    (field === 'fromS' ? this.fromTime : this.toTime).set(time);
+    this.changeFilter({ [field]: minuteOfDay(time) });
+  }
+
+  protected clearFilters(): void {
+    this.changeFilter(noFilter);
+  }
+
+  protected clearSearchOnEscape(event: Event): void {
+    if (!this.drawerOpen() && this.store.filter().query !== '') {
+      event.preventDefault();
+      this.changeFilter({ query: '' });
+    }
+  }
 
   protected readonly isPlaceholder = (_index: number, row: ListRow) => typeof row === 'number';
   protected readonly isGroup = (_index: number, row: ListRow) =>

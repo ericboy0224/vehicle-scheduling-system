@@ -79,9 +79,62 @@ h1 {
   border-radius: 12px;
   overflow-x: auto;
   --mat-table-background-color: transparent;
-  --mat-table-header-container-height: 56px;
-  --mat-table-row-item-container-height: 56px;
+  --mat-table-header-container-height: 44px;
+  --mat-table-row-item-container-height: 44px;
   --mat-table-row-item-label-text-size: 15px;
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.search {
+  flex: 1 1 320px;
+  min-width: 240px;
+  max-width: 420px;
+}
+
+.search-icon {
+  color: #44474e;
+}
+
+.time {
+  width: 132px;
+}
+
+.chip-count {
+  color: #44474e;
+  font-size: 12px;
+  margin-left: 4px;
+}
+
+.count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: #44474e;
+}
+
+.count b {
+  color: #1a1c1e;
+}
+
+.notice {
+  background: #d8e2ff;
+  color: #001a41;
+  border-radius: 8px;
+  padding: 6px 8px 6px 18px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .empty {

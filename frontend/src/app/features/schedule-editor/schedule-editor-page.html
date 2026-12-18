@@ -58,7 +58,122 @@
         </div>
       }
 
-      @if (isEmpty()) {
+      @if (store.serviceList().length > 0) {
+        <div class="filter" role="search" aria-label="Service filter">
+          <mat-form-field
+            class="search"
+            appearance="outline"
+            floatLabel="always"
+            subscriptSizing="dynamic"
+          >
+            <mat-label>Search</mat-label>
+            <span matTextPrefix class="search-icon" aria-hidden="true">⌕&nbsp;</span>
+            <input
+              matInput
+              id="filter-search"
+              autocomplete="off"
+              placeholder="Service ID, vehicle, node, or station"
+              [ngModel]="store.filter().query"
+              (ngModelChange)="changeFilter({ query: $event })"
+              (keydown.escape)="clearSearchOnEscape($event)"
+            />
+            @if (store.filter().query !== '') {
+              <button
+                matIconButton
+                matSuffix
+                type="button"
+                aria-label="Clear search"
+                (click)="changeFilter({ query: '' })"
+              >
+                ✕
+              </button>
+            }
+          </mat-form-field>
+
+          <mat-chip-listbox
+            class="chips"
+            aria-label="Vehicles"
+            [multiple]="true"
+            [value]="store.filter().vehicleIds"
+            (change)="changeFilter({ vehicleIds: $event.value })"
+          >
+            @for (vehicle of vehicleCounts(); track vehicle.vehicleId) {
+              <mat-chip-option [value]="vehicle.vehicleId">
+                {{ vehicle.vehicleId }} <span class="chip-count">{{ vehicle.count }}</span>
+              </mat-chip-option>
+            }
+          </mat-chip-listbox>
+
+          <mat-form-field
+            class="time"
+            appearance="outline"
+            floatLabel="always"
+            subscriptSizing="dynamic"
+          >
+            <mat-label>From</mat-label>
+            <input
+              matInput
+              id="filter-from"
+              class="num"
+              placeholder="--:--"
+              [matTimepicker]="fromPicker"
+              [ngModel]="fromTime()"
+              (ngModelChange)="changeTime('fromS', $event)"
+            />
+            <mat-timepicker-toggle matIconSuffix [for]="fromPicker" />
+            <mat-timepicker #fromPicker interval="5m" />
+          </mat-form-field>
+
+          <mat-form-field
+            class="time"
+            appearance="outline"
+            floatLabel="always"
+            subscriptSizing="dynamic"
+          >
+            <mat-label>To</mat-label>
+            <input
+              matInput
+              id="filter-to"
+              class="num"
+              placeholder="--:--"
+              [matTimepicker]="toPicker"
+              [ngModel]="toTime()"
+              (ngModelChange)="changeTime('toS', $event)"
+            />
+            <mat-timepicker-toggle matIconSuffix [for]="toPicker" />
+            <mat-timepicker #toPicker interval="5m" />
+          </mat-form-field>
+
+          <div class="count">
+            <span role="status">
+              Showing <b>{{ store.filteredCount() }}</b> of
+              {{ plural(store.serviceList().length, 'service') }}
+            </span>
+            @if (store.filterActive()) {
+              <button matButton type="button" (click)="clearFilters()">Clear filters</button>
+            }
+          </div>
+        </div>
+      }
+
+      @if (store.hiddenSavedServiceId(); as serviceId) {
+        <div class="notice" role="status">
+          <span>Service {{ serviceId }} saved. The filters hide it.</span>
+          <button matButton type="button" (click)="clearFilters()">Clear filters</button>
+        </div>
+      }
+
+      @if (noMatch()) {
+        <div class="card empty">
+          <p>
+            <b>No service matches these filters.</b><br />
+            {{ noMatchReason() }}
+          </p>
+          <button matButton="filled" type="button" class="new" (click)="clearFilters()">
+            Clear filters
+          </button>
+        </div>
+      } @else if (isEmpty()) {
         <div class="card empty">
           <p>No services yet.<br />A service is one run of one vehicle along one path.</p>
           <button matButton="filled" type="button" class="new" (click)="store.openNew()">
@@ -125,7 +240,7 @@
 
             <ng-container matColumnDef="group">
               <td mat-cell *matCellDef="let group" [attr.colspan]="columns.length">
-                {{ group.vehicleId }} · {{ plural(group.services.length, 'service') }}
+                {{ group.label }}
               </td>
             </ng-container>
 

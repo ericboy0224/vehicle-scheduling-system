@@ -7,6 +7,7 @@ import {
 import { ApplicationInitStatus, signal, type WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { provideRouter, Router } from '@angular/router';
 import { apiBaseUrl } from '../../core/api-base-url';
 import { provideGeneratedClient } from '../../data-access/generated-client';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
@@ -68,6 +69,7 @@ describe('ScheduleEditorPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideGeneratedClient(),
+        provideRouter([]),
         { provide: ScheduleEventsGateway, useValue: { version } },
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       ],
@@ -657,5 +659,194 @@ describe('ScheduleEditorPage', () => {
     await reply('DELETE', `${servicesUrl}/101`, null, 204);
     await reply('GET', servicesUrl, services.slice(0, 2));
     await vi.waitFor(() => expect(element.querySelector('app-service-drawer')).toBeNull());
+  });
+
+  async function typeFilter(id: string, value: string) {
+    const field = element.querySelector(`#${id}`) as HTMLInputElement;
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    await settle();
+  }
+
+  function filterValue(id: string): string {
+    return (element.querySelector(`#${id}`) as HTMLInputElement).value;
+  }
+
+  function chips(): string[] {
+    return Array.from(element.querySelectorAll('mat-chip-option')).map(
+      (chip) =>
+        `${text(chip)}${chip.querySelector('[role="option"]')?.getAttribute('aria-selected') === 'true' ? ' on' : ''}`,
+    );
+  }
+
+  async function toggleChip(vehicleId: string) {
+    const chip = Array.from(element.querySelectorAll('mat-chip-option')).find((candidate) =>
+      text(candidate).startsWith(vehicleId),
+    );
+    (chip?.querySelector('[role="option"]') as HTMLElement).click();
+    fixture.detectChanges();
+    await settle();
+  }
+
+  function count(): string {
+    return text(element.querySelector('.count [role="status"]'));
+  }
+
+  function url(): string {
+    return TestBed.inject(Router).url;
+  }
+
+  it('07 should show the vehicle chips and the count with no filter', async () => {
+    await load();
+    expect(chips()).toEqual(['V1 2', 'V2 1']);
+    expect(count()).toBe('Showing 3 of 3 services');
+    expect(() => button('Clear filters')).toThrow();
+    expect(filterValue('filter-search')).toBe('');
+    expect(element.querySelector<HTMLInputElement>('#filter-search')?.tabIndex).toBe(0);
+  });
+
+  it('07 should filter by a service ID prefix and a node and write the URL', async () => {
+    await load();
+    await typeFilter('filter-search', '10');
+    expect(rows()).toEqual([
+      'V1 · 2 of 2 services',
+      '101 V1 Y → P1A 1 block 08:00:00 08:01:30 ✎ 🗑',
+      '103 V1 Y → P1A → P2A 3 blocks 08:20:00 08:23:30 ✎ 🗑',
+    ]);
+    await typeFilter('filter-search', '#10 p2a');
+    expect(rows()).toEqual([
+      'V1 · 1 of 2 services',
+      '103 V1 Y → P1A → P2A 3 blocks 08:20:00 08:23:30 ✎ 🗑',
+    ]);
+    expect(count()).toBe('Showing 1 of 3 services');
+    expect(url()).toBe('/?q=%2310%20p2a');
+  });
+
+  it('07 should filter by vehicle chips and a time range', async () => {
+    await load();
+    await toggleChip('V1');
+    expect(chips()).toEqual(['V1 2 on', 'V2 1']);
+    await typeFilter('filter-from', '08:10');
+    await typeFilter('filter-to', '08:30');
+    expect(rows()).toEqual([
+      'V1 · 1 of 2 services',
+      '103 V1 Y → P1A → P2A 3 blocks 08:20:00 08:23:30 ✎ 🗑',
+    ]);
+    expect(url()).toBe('/?vehicle=V1&from=08:10&to=08:30');
+    await toggleChip('V2');
+    await typeFilter('filter-from', '08:03');
+    expect(rows()).toEqual([
+      'V1 · 1 of 2 services',
+      '103 V1 Y → P1A → P2A 3 blocks 08:20:00 08:23:30 ✎ 🗑',
+      'V2 · 1 of 1 service',
+      '201 V2 Y → P1B 1 block 08:03:00 08:04:30 ✎ 🗑',
+    ]);
+    await click('Clear filters');
+    expect(rows()).toHaveLength(5);
+    expect(url()).toBe('/');
+    expect([filterValue('filter-from'), filterValue('filter-to')]).toEqual(['', '']);
+  });
+
+  it('07 should read the filter from the URL after a reload', async () => {
+    await load();
+    fixture.destroy();
+    await TestBed.inject(Router).navigateByUrl('/?q=Y&vehicle=V1&from=08:00&to=08:10');
+    fixture = TestBed.createComponent(ScheduleEditorPage);
+    element = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    await load();
+    expect(filterValue('filter-search')).toBe('Y');
+    expect([filterValue('filter-from'), filterValue('filter-to')]).toEqual(['08:00', '08:10']);
+    expect(chips()).toEqual(['V1 2 on', 'V2 1']);
+    expect(rows()).toEqual([
+      'V1 · 1 of 2 services',
+      '101 V1 Y → P1A 1 block 08:00:00 08:01:30 ✎ 🗑',
+    ]);
+    expect(count()).toBe('Showing 1 of 3 services');
+  });
+
+  it('07 should show the empty result and name an unknown word', async () => {
+    await load();
+    await typeFilter('filter-search', 'P3B');
+    expect(element.querySelector('table')).toBeNull();
+    expect(text(element.querySelector('.empty'))).toBe(
+      'No service matches these filters. Search “P3B” finds no service. A service matches when its ID starts with the number, or its path holds the node or a platform of the station. Clear filters',
+    );
+    expect(count()).toBe('Showing 0 of 3 services');
+    await typeFilter('filter-search', 'Y hello');
+    expect(text(element.querySelector('.empty'))).toContain(
+      'Search “Y hello” finds no service. “HELLO” is not a service ID, a vehicle, a node, or a station.',
+    );
+    await click('Clear filters', element.querySelector('.empty') as HTMLElement);
+    expect(rows()).toHaveLength(5);
+  });
+
+  it('07 should keep the filter on a schedule event and count the new list', async () => {
+    await load();
+    await typeFilter('filter-search', '10');
+    version.set('a-1');
+    await settle();
+    await reply('GET', servicesUrl, [
+      services[1],
+      services[2],
+      timed(104, 'V1', 31000, ['P2A', 'B6', 'B7', 'P3A']),
+    ]);
+    expect(filterValue('filter-search')).toBe('10');
+    expect(rows()).toEqual([
+      'V1 · 2 of 2 services',
+      '101 V1 Y → P1A 1 block 08:00:00 08:01:30 ✎ 🗑',
+      '104 V1 P2A → P3A 2 blocks 08:36:40 08:39:40 ✎ 🗑',
+    ]);
+    expect(count()).toBe('Showing 2 of 3 services');
+  });
+
+  it('07 should say when the filters hide a saved service', async () => {
+    await load();
+    await typeFilter('filter-search', 'V2');
+    await click('Edit service 201');
+    await typeVehicle('1');
+    const moved = { ...services[1], vehicle_id: 'V1' };
+    await dryRun({ service: moved, conflicts: [] });
+    await click('Save', drawer());
+    await reply('PUT', `${servicesUrl}/201`, moved);
+    await reply('GET', servicesUrl, [services[0], moved, services[2]]);
+    expect(text(element.querySelector('.notice'))).toBe(
+      'Service 201 saved. The filters hide it.Clear filters',
+    );
+    expect(count()).toBe('Showing 0 of 3 services');
+    await click('Clear filters', element.querySelector('.notice') as HTMLElement);
+    expect(element.querySelector('.notice')).toBeNull();
+    expect(text(element.querySelector('tr.group'))).toBe('V1 · 3 services');
+  });
+
+  it('07 should keep the filter and the scroll position after the drawer closes', async () => {
+    await load();
+    await typeFilter('filter-search', '10');
+    const content = element.querySelector('mat-drawer-content') as HTMLElement;
+    content.scrollTop = 40;
+    element.querySelectorAll<HTMLElement>('tr.service')[0].click();
+    await settle();
+    expect(text(drawer().querySelector('h2'))).toBe('Edit service 101');
+    pressEscape(drawer());
+    await settle();
+    expect(element.querySelector('app-service-drawer')).toBeNull();
+    expect([filterValue('filter-search'), url(), content.scrollTop]).toEqual(['10', '/?q=10', 40]);
+    expect(rows()).toHaveLength(3);
+  });
+
+  it('07 should clear the search on Escape only while no drawer is open', async () => {
+    await load();
+    await typeFilter('filter-search', '10');
+    await click('+ New service');
+    pressEscape(element.querySelector('#filter-search') as HTMLElement);
+    await settle();
+    expect(filterValue('filter-search')).toBe('10');
+    pressEscape(drawer());
+    await settle();
+    pressEscape(element.querySelector('#filter-search') as HTMLElement);
+    await settle();
+    expect([filterValue('filter-search'), url()]).toEqual(['', '/']);
+    expect(rows()).toHaveLength(5);
   });
 });

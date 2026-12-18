@@ -53,13 +53,19 @@ const clockFormat: Intl.DateTimeFormatOptions = {
   hourCycle: 'h23',
 };
 
-export function provideClockDateAdapter() {
+export const hourMinuteFormat: Intl.DateTimeFormatOptions = {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+};
+
+export function provideClockDateAdapter(format = clockFormat) {
   return provideNativeDateAdapter({
     ...MAT_NATIVE_DATE_FORMATS,
     display: {
       ...MAT_NATIVE_DATE_FORMATS.display,
-      timeInput: clockFormat,
-      timeOptionLabel: clockFormat,
+      timeInput: format,
+      timeOptionLabel: format,
     },
   });
 }

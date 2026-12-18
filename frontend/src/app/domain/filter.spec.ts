@@ -8,7 +8,7 @@ import {
   type ServiceFilter,
   searchTokens,
   unknownTokens,
-} from './service-filter';
+} from './filter';
 
 function service(
   serviceId: number,

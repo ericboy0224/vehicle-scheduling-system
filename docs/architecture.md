@@ -145,7 +145,7 @@ frontend/
       track-graph.ts
       path-history.ts
       playback.ts
-      service-filter.ts
+      filter.ts
       time-range.ts
       vehicle.ts
     core/

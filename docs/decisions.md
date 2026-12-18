@@ -486,6 +486,16 @@ The build of the Schedule Viewer made these choices that the mock does not show:
 5. The By vehicle and By station switch stays above the chart (D-28, item 4).
 6. At 400 px the page links scroll inside the toolbar, so no page scrolls sideways.
 
+The build of the Schedule Editor made these choices that the mock does not show:
+
+1. The matcher lives in `frontend/src/app/domain/filter.ts`, so the Schedule Viewer list can use it later. The file name is not service-filter, because that path holds an Avoid phrase of the Glossary.
+2. The page reads the URL query once when it opens. Each change writes the URL with replaceUrl.
+3. The count shows also with no filter, for example "Showing 200 of 200 services".
+4. A service matches the time range when it ends at or after From and starts at or before To.
+5. The empty result names the first search word that is not a service ID, a vehicle, a node, or a station. With no search word, it says that no service runs in the time range.
+6. The filter row shows only when the schedule has services. An empty schedule keeps the empty state of D-27.
+7. Escape in the search field clears it only while no drawer is open.
+
 Trade-off: The Gantt chart never shows the whole day at a readable size, so a user scrolls or uses the overview strip. The new map drawing changes the screenshots of three pages. The service filter adds one row of controls. At 1280 by 800, Block Configuration scrolls 52 px.
 
 ## D-38 Reuse rules and a duplication check

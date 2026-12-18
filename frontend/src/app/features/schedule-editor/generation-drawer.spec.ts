@@ -7,6 +7,7 @@ import {
 import { ApplicationInitStatus, signal, type WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
+import { provideRouter } from '@angular/router';
 import { apiBaseUrl } from '../../core/api-base-url';
 import { provideGeneratedClient } from '../../data-access/generated-client';
 import { type GenerationPreview } from '../../data-access/gateways/generation-gateway';
@@ -96,6 +97,7 @@ describe('Generation drawer', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideGeneratedClient(),
+        provideRouter([]),
         { provide: ScheduleEventsGateway, useValue: { version } },
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       ],
