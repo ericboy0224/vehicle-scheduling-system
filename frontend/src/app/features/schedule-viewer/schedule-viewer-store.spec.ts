@@ -12,7 +12,7 @@ import {
   services,
   timed,
 } from './schedule-viewer-fixtures';
-import { duration, nowIntervalMs, ScheduleViewerStore } from './schedule-viewer-store';
+import { nowIntervalMs, ScheduleViewerStore } from './schedule-viewer-store';
 
 describe('ScheduleViewerStore', () => {
   let store: ScheduleViewerStore;
@@ -236,9 +236,5 @@ describe('ScheduleViewerStore', () => {
     version.set('a-0');
     await wait();
     expect(conflicts.reads).toHaveLength(1);
-  });
-
-  it('should write a duration in minutes and seconds', () => {
-    expect([duration(540), duration(510), duration(5)]).toEqual(['9m', '8m 30s', '0m 05s']);
   });
 });

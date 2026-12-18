@@ -24,7 +24,7 @@ import {
 } from '@angular/material/timepicker';
 import { firstValueFrom } from 'rxjs';
 import { type TimedService } from '../../data-access/gateways/services-gateway';
-import { clock, intervalText } from '../../shared/clock';
+import { clock, hourMinute, intervalText } from '../../shared/clock';
 import { plural } from '../../shared/plural';
 import { ConflictList } from './conflict-list';
 import { GenerationStore } from './generation-store';
@@ -90,6 +90,7 @@ export class GenerationDrawer {
   private readonly injector = inject(Injector);
   protected readonly store = inject(GenerationStore);
   protected readonly clock = clock;
+  protected readonly hourMinute = hourMinute;
   protected readonly intervalText = intervalText;
   protected readonly plural = plural;
   protected readonly waitColumns = ['station', 'first', 'wait', 'interval', 'result'];
@@ -142,7 +143,7 @@ export class GenerationDrawer {
       time <= summary.endS;
       time += stepS
     ) {
-      ticks.push({ label: clock(time).slice(0, 5), left: this.percent(time) });
+      ticks.push({ label: hourMinute(time), left: this.percent(time) });
     }
     return ticks;
   });

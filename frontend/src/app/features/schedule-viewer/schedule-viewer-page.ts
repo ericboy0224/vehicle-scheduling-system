@@ -16,11 +16,10 @@ import {
 import { RouterLink } from '@angular/router';
 import { conflictTitles } from '../../data-access/gateways/conflicts-gateway';
 import { isBlock } from '../../domain/track-graph';
-import { clock } from '../../shared/clock';
+import { clock, duration } from '../../shared/clock';
 import { plural } from '../../shared/plural';
 import { GanttChart } from './gantt-chart';
 import {
-  duration,
   nodeKind,
   type Service,
   ScheduleViewerStore,

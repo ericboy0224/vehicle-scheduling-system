@@ -7,8 +7,6 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { map, timer } from 'rxjs';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
 import { TimelineGateway } from '../../data-access/gateways/timeline-gateway';
 import {
@@ -25,7 +23,7 @@ import {
 } from '../../domain/playback';
 import { isYard } from '../../domain/track-graph';
 import { type Mark } from '../../shared/track-map/track-map';
-import { secondsNow } from '../../shared/clock';
+import { currentTime, secondsNow } from '../../shared/clock';
 
 export const nowIntervalMs = 1000;
 export const maxFrameS = 0.25;
@@ -64,9 +62,7 @@ export class PlaybackStore implements OnDestroy {
     );
   });
 
-  readonly now = toSignal(timer(nowIntervalMs, nowIntervalMs).pipe(map(secondsNow)), {
-    initialValue: secondsNow(),
-  });
+  readonly now = currentTime(nowIntervalMs);
   readonly canJumpToNow = computed(() => {
     const range = this.range();
     return range !== null && isInside(range, this.now());

@@ -1,6 +1,4 @@
 import { computed, inject, Injectable, linkedSignal, resource, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { map, timer } from 'rxjs';
 import {
   ConflictsGateway,
   type VersionedConflicts,
@@ -9,7 +7,7 @@ import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-event
 import { serviceListResource } from '../../data-access/stores/service-list';
 import { type Service, ServicesGateway } from '../../data-access/gateways/services-gateway';
 import { isBlock, isPlatform, isYard, stationIds, stationOf } from '../../domain/track-graph';
-import { clock, secondsNow } from '../../shared/clock';
+import { clock, currentTime, duration, hourMinute } from '../../shared/clock';
 
 export type { Conflict } from '../../data-access/gateways/conflicts-gateway';
 export type { Service, TimedPathNode } from '../../data-access/gateways/services-gateway';
@@ -62,12 +60,6 @@ export interface StationGroup {
   stops: StationStop[];
 }
 
-export function duration(seconds: number): string {
-  const rest = seconds % 60;
-  const minutes = `${Math.floor(seconds / 60)}m`;
-  return rest ? `${minutes} ${String(rest).padStart(2, '0')}s` : minutes;
-}
-
 export function ends(service: Service): string {
   return `${service.path[0].node_id} → ${service.path[service.path.length - 1].node_id}`;
 }
@@ -95,7 +87,7 @@ function chartRange(services: Service[]): ChartRange | null {
   const endS = Math.max(Math.ceil(last / step) * step, startS + step);
   const ticks = [];
   for (let time = startS; time <= endS; time += step) {
-    ticks.push({ label: clock(time).slice(0, 5), left: ((time - startS) * 100) / (endS - startS) });
+    ticks.push({ label: hourMinute(time), left: ((time - startS) * 100) / (endS - startS) });
   }
   return { startS, endS, ticks };
 }
@@ -139,9 +131,7 @@ export class ScheduleViewerStore {
 
   readonly view = signal<View>('vehicle');
   readonly openServiceIds = signal<ReadonlySet<number>>(new Set());
-  readonly now = toSignal(timer(nowIntervalMs, nowIntervalMs).pipe(map(secondsNow)), {
-    initialValue: secondsNow(),
-  });
+  readonly now = currentTime(nowIntervalMs);
 
   readonly range = computed(() => chartRange(this.serviceList()));
   readonly vehicleCount = computed(() => this.lanes().length);
@@ -210,7 +200,7 @@ export class ScheduleViewerStore {
       return null;
     }
     const place = now < range.startS ? 'before the first service' : 'after the last service';
-    return `Now ${clock(now).slice(0, 5)}, ${place}`;
+    return `Now ${hourMinute(now)}, ${place}`;
   });
 
   readonly stationGroups = computed<StationGroup[]>(() => {

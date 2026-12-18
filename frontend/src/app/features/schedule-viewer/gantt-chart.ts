@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { clock } from '../../shared/clock';
+import { clock, hourMinute } from '../../shared/clock';
 import { ScheduleViewerStore, type Service } from './schedule-viewer-store';
 
 @Component({
@@ -14,10 +14,10 @@ export class GanttChart {
 
   protected readonly rangeText = computed(() => {
     const range = this.store.range();
-    return range ? `${clock(range.startS).slice(0, 5)} – ${clock(range.endS).slice(0, 5)}` : '';
+    return range ? `${hourMinute(range.startS)} – ${hourMinute(range.endS)}` : '';
   });
   protected readonly nowTransform = computed(() => `translateX(${this.store.nowOffset()}%)`);
-  protected readonly nowLabel = computed(() => `Now ${clock(this.store.now()).slice(0, 5)}`);
+  protected readonly nowLabel = computed(() => `Now ${hourMinute(this.store.now())}`);
 
   protected barLabel(service: Service): string {
     const state = this.store.isOpen(service.service_id) ? 'open' : 'closed';
