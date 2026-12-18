@@ -69,8 +69,22 @@ def test_continuity_conflict_follows_start_time_order() -> None:
     assert detect_conflicts(services, TRAVERSAL_TIMES) == []
 
 
-def test_first_service_of_a_vehicle_has_no_continuity_conflict() -> None:
-    assert detect_conflicts([_service(1, 0, INBOUND)], TRAVERSAL_TIMES) == []
+def test_first_service_that_starts_in_the_yard_has_no_continuity_conflict() -> None:
+    assert detect_conflicts([_service(1, 0, OUTBOUND)], TRAVERSAL_TIMES) == []
+
+
+def test_first_service_that_starts_outside_the_yard_is_a_continuity_conflict() -> None:
+    services = [_service(1, 0, OUTBOUND), _service(2, 100, INBOUND, vehicle_id="V2")]
+
+    [conflict] = detect_conflicts(services, TRAVERSAL_TIMES)
+
+    assert conflict.kind == "continuity"
+    assert (conflict.service_ids, conflict.vehicle_ids) == ([2], ["V2"])
+    assert (conflict.node_ids, conflict.start_s, conflict.end_s) == (["Y", "P1A"], 100, 100)
+    assert conflict.message == (
+        "Service 2 is the first service of V2, but it starts at P1A at 00:01:40 "
+        "and not in the yard."
+    )
 
 
 def test_longer_traversal_time_causes_overlap() -> None:

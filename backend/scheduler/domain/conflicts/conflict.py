@@ -11,6 +11,7 @@ from scheduler.domain.schedule.service import (
     runs_by_vehicle,
     time_service,
 )
+from scheduler.domain.track.track_map import YARD
 
 ConflictKind = Literal["overlap", "continuity", "occupancy", "low_battery", "insufficient_charge"]
 
@@ -80,6 +81,24 @@ def _continuity(previous: TimedService, following: TimedService) -> Conflict | N
     )
 
 
+def _first_service(first: TimedService) -> Conflict | None:
+    if first.first_node_id == YARD:
+        return None
+    return Conflict(
+        kind="continuity",
+        message=(
+            f"{_name(first).capitalize()} is the first service of {first.vehicle_id}, but it "
+            f"starts at {first.first_node_id} at {clock(first.start_s)} and not in the yard."
+        ),
+        service_ids=[first.service_id],
+        vehicle_ids=[first.vehicle_id],
+        node_ids=[YARD, first.first_node_id],
+        start_s=first.start_s,
+        end_s=first.start_s,
+        block_ids=[],
+    )
+
+
 def detect_overlap_conflicts(services: Sequence[TimedService]) -> list[Conflict]:
     return [
         conflict
@@ -91,9 +110,10 @@ def detect_overlap_conflicts(services: Sequence[TimedService]) -> list[Conflict]
 
 
 def detect_continuity_conflicts(services: Sequence[TimedService]) -> list[Conflict]:
-    return [
+    runs = runs_by_vehicle(services)
+    return [conflict for run in runs if (conflict := _first_service(run[0]))] + [
         conflict
-        for run in runs_by_vehicle(services)
+        for run in runs
         for previous, following in zip(run, run[1:], strict=False)
         if (conflict := _continuity(previous, following))
     ]

@@ -75,12 +75,13 @@ def test_dry_run_of_create_returns_times_and_new_conflicts_and_saves_nothing(
     [first] = _create(client, OUTBOUND)
 
     response = client.post(
-        "/services/dry-run", json={"replaces": None, "service": _service(28850, "P1A", "B3")}
+        "/services/dry-run",
+        json={"replaces": None, "service": _service(28850, "P1A", "B3", "B5", "P2A")},
     )
 
     assert response.status_code == 200
     body = response.json()
-    assert (body["service"]["service_id"], body["service"]["end_s"]) == (None, 28940)
+    assert (body["service"]["service_id"], body["service"]["end_s"]) == (None, 29030)
     assert [(c["kind"], c["service_ids"]) for c in body["conflicts"]] == [
         ("overlap", [first, None])
     ]
@@ -113,7 +114,7 @@ def test_dry_run_of_delete_returns_continuity_conflict(client: TestClient) -> No
 @pytest.mark.parametrize(
     ("method", "make_url", "make_body"),
     [
-        ("post", lambda ids: "/services", lambda ids: _service(28850, "P1A", "B3")),
+        ("post", lambda ids: "/services", lambda ids: _service(28850, "P1A", "B3", "B5", "P2A")),
         ("put", lambda ids: f"/services/{ids[1]}", lambda ids: _service(28800, "P1A", "B1", "Y")),
         ("delete", lambda ids: f"/services/{ids[1]}", lambda ids: None),
     ],
@@ -151,6 +152,8 @@ def test_traversal_time_change_with_new_conflict_returns_409(client: TestClient)
     [
         (_path("Y", "P1A"), "path.1.node_id"),
         (_path("Y", "B1", "P9"), "path.2.node_id"),
+        (_path("Y", "B1"), "path.1.node_id"),
+        (_path("B1", "P1A"), "path.0.node_id"),
     ],
 )
 def test_path_error_returns_422_with_its_field(client: TestClient, path, field: str) -> None:

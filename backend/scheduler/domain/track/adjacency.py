@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 
-from scheduler.domain.track.track_map import LINKS, NODES
+from scheduler.domain.track.track_map import BLOCKS, LINKS, NODES
 
 MIN_PATH_NODES = 2
 
@@ -20,3 +20,10 @@ def check_path(node_ids: Sequence[str]) -> None:
     for position, (start, end) in enumerate(zip(node_ids, node_ids[1:], strict=False), start=1):
         if (start, end) not in LINKS:
             raise PathError(f"The adjacency list does not allow {start} to {end}.", position)
+    for position in (0, len(node_ids) - 1):
+        if node_ids[position] in BLOCKS:
+            raise PathError(
+                f"A path starts and ends at the yard or a platform, and {node_ids[position]} "
+                "is a block.",
+                position,
+            )
