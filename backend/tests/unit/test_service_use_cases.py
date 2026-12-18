@@ -85,7 +85,8 @@ def test_dry_run_of_delete_finds_continuity_conflict(unit_of_work) -> None:
 
     assert service is None
     assert [(c.kind, c.service_ids, c.node_ids) for c in conflicts] == [
-        ("continuity", [first, third], ["P1A", "Y"])
+        ("continuity", [first, third], ["P1A", "Y"]),
+        ("insufficient_charge", [third], ["Y"]),
     ]
 
 
@@ -167,4 +168,17 @@ def test_update_and_delete_reject_unknown_service(unit_of_work) -> None:
         update_service(unit_of_work, 999, _service(0, *OUTBOUND))
     with pytest.raises(UnknownServiceError):
         delete_service(unit_of_work, 999)
+    assert unit_of_work.commits == 0
+
+
+def test_create_rejects_a_new_occupancy_conflict_with_another_vehicle(unit_of_work) -> None:
+    unit_of_work.services.add(_service(28800, "Y", "B1", "P1A"))
+
+    with pytest.raises(NewConflictError) as error:
+        create_service(unit_of_work, _service(30000, "Y", "B1", "P1A", vehicle_id="V2"))
+
+    assert [(c.kind, c.service_ids) for c in error.value.conflicts] == [
+        ("occupancy", [101, None]),
+        ("occupancy", [101, None]),
+    ]
     assert unit_of_work.commits == 0

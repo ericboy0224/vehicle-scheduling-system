@@ -15,7 +15,7 @@ This file shows the status of each ticket. The ticket board holds the goals, the
 | T-2 | Block Configuration | R-7 | Rules, Data model, API, Page | Done | None |
 | T-3 | Schedule Editor | R-1 to R-5 | Rules, Data model, API, Page | Done | None |
 | T-4 | Schedule Viewer | R-6 | API, Page | Done | None |
-| T-5 | Conflict report | B-1.1, B-1.2, B-1.3 | Rules, API, Page | Build | Rules |
+| T-5 | Conflict report | B-1.1, B-1.2, B-1.3 | Rules, API, Page | Build | API |
 | T-6 | Track map and path builder | B-2, B-2.1 | Rules, Page | Done | None |
 | T-7 | Playback | B-2.2 | API, Page | To do | API |
 | T-8 | Schedule generation | B-3 | Rules, API, Page | To do | Rules |

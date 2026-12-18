@@ -15,9 +15,9 @@ from scheduler.domain.track.block import (
 )
 
 
-def _service(start_s: int, *node_ids: str) -> ServiceInput:
+def _service(start_s: int, *node_ids: str, vehicle_id: str = "V1") -> ServiceInput:
     return ServiceInput(
-        vehicle_id="V1",
+        vehicle_id=vehicle_id,
         start_s=start_s,
         path=[
             PathNode(node_id=node_id, stop_time_s=0 if node_id.startswith("P") else None)
@@ -119,3 +119,29 @@ def test_dry_run_lists_each_service_whose_times_change_by_start_time(unit_of_wor
         (before.service_id, before.end_s, after.service_id, after.end_s)
         for before, after in retimed
     ] == [(103, 530, 103, 545), (101, 1030, 101, 1045)]
+
+
+def test_dry_run_and_apply_find_a_new_occupancy_conflict(unit_of_work) -> None:
+    unit_of_work.services.add(_service(0, "Y", "B1", "P1A", "B1", "Y"))
+    unit_of_work.services.add(_service(60, "Y", "B2", "P1B", "B2", "Y", vehicle_id="V2"))
+
+    _, conflicts, _ = dry_run_traversal_times(unit_of_work, _changes(("B1", 31)))
+
+    assert [(c.kind, c.node_ids, c.block_ids) for c in conflicts] == [
+        ("occupancy", ["B1", "B2"], ["B1"])
+    ]
+    with pytest.raises(NewConflictError):
+        change_traversal_times(unit_of_work, _changes(("B1", 31)))
+    assert unit_of_work.commits == 0
+
+
+def test_dry_run_finds_a_new_insufficient_charge_conflict(unit_of_work) -> None:
+    unit_of_work.services.add(_service(0, "Y", "B1", "P1A"))
+    unit_of_work.services.add(_service(40, "P1A", "B1", "Y"))
+    unit_of_work.services.add(_service(94, "Y", "B1", "P1A"))
+
+    _, conflicts, _ = dry_run_traversal_times(unit_of_work, _changes(("B1", 31)))
+
+    assert [(c.kind, c.service_ids, c.block_ids) for c in conflicts] == [
+        ("insufficient_charge", [103], ["B1"])
+    ]

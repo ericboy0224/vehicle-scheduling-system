@@ -95,7 +95,8 @@ def test_dry_run_of_delete_returns_continuity_conflict(client: TestClient) -> No
 
     assert response.status_code == 200
     assert response.json()["service"] is None
-    [conflict] = response.json()["conflicts"]
+    conflict, charge = response.json()["conflicts"]
+    assert (charge["kind"], charge["service_ids"]) == ("insufficient_charge", [third])
     assert conflict == {
         "kind": "continuity",
         "message": (

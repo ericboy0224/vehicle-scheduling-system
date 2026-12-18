@@ -39,7 +39,8 @@ def test_overlap_conflict_uses_half_open_intervals() -> None:
 
 
 def test_overlap_conflict_ignores_other_vehicles() -> None:
-    services = [_service(1, 0, OUTBOUND), _service(2, 0, OUTBOUND, vehicle_id="V2")]
+    other = ["Y", "B2", ("P1B", 60)]
+    services = [_service(1, 0, OUTBOUND), _service(2, 30, other, vehicle_id="V2")]
 
     assert detect_conflicts(services, TRAVERSAL_TIMES) == []
 
@@ -56,7 +57,7 @@ def test_overlap_conflict_marks_unsaved_service_with_null() -> None:
 def test_continuity_conflict_names_both_nodes_and_times() -> None:
     services = [_service(1, 0, OUTBOUND), _service(2, 200, OUTBOUND)]
 
-    [conflict] = detect_conflicts(services, TRAVERSAL_TIMES)
+    [conflict] = [c for c in detect_conflicts(services, TRAVERSAL_TIMES) if c.kind == "continuity"]
 
     assert conflict.kind == "continuity"
     assert (conflict.service_ids, conflict.node_ids) == ([1, 2], ["P1A", "Y"])
@@ -76,9 +77,8 @@ def test_first_service_that_starts_in_the_yard_has_no_continuity_conflict() -> N
 def test_first_service_that_starts_outside_the_yard_is_a_continuity_conflict() -> None:
     services = [_service(1, 0, OUTBOUND), _service(2, 100, INBOUND, vehicle_id="V2")]
 
-    [conflict] = detect_conflicts(services, TRAVERSAL_TIMES)
+    [conflict] = [c for c in detect_conflicts(services, TRAVERSAL_TIMES) if c.kind == "continuity"]
 
-    assert conflict.kind == "continuity"
     assert (conflict.service_ids, conflict.vehicle_ids) == ([2], ["V2"])
     assert (conflict.node_ids, conflict.start_s, conflict.end_s) == (["Y", "P1A"], 100, 100)
     assert conflict.message == (

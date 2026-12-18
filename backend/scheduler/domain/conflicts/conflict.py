@@ -11,7 +11,14 @@ from scheduler.domain.schedule.service import (
     runs_by_vehicle,
     time_service,
 )
-from scheduler.domain.track.track_map import YARD
+from scheduler.domain.timeline.timeline import (
+    DEPARTURE_MINIMUM,
+    LOW_BATTERY_THRESHOLD,
+    OccupancyInterval,
+    VehicleTimeline,
+    compute_timeline,
+)
+from scheduler.domain.track.track_map import BLOCKS, INTERLOCK_GROUPS, YARD
 
 ConflictKind = Literal["overlap", "continuity", "occupancy", "low_battery", "insufficient_charge"]
 
@@ -119,11 +126,153 @@ def detect_continuity_conflicts(services: Sequence[TimedService]) -> list[Confli
     ]
 
 
+def _reference(service_id: int | None) -> str:
+    return "new service" if service_id is None else f"#{service_id}"
+
+
+def _party(vehicle_id: str, interval: OccupancyInterval) -> str:
+    if interval.idle:
+        return f"{vehicle_id} (waits after {_reference(interval.service_id)})"
+    return f"{vehicle_id} ({_reference(interval.service_id)})"
+
+
+def _place(node_id: str) -> str | int:
+    for index, group in enumerate(INTERLOCK_GROUPS):
+        if node_id in group:
+            return index
+    return node_id
+
+
+def _held_places(
+    timelines: Sequence[VehicleTimeline],
+) -> list[tuple[str, OccupancyInterval]]:
+    held = [
+        (timeline.vehicle_id, interval)
+        for timeline in timelines
+        for interval in timeline.occupancy_intervals
+        if interval.node_id != YARD
+    ]
+    return sorted(held, key=lambda item: (item[1].start_s, item[1].end_s, item[0]))
+
+
+def _occupancy(
+    first: tuple[str, OccupancyInterval], second: tuple[str, OccupancyInterval]
+) -> Conflict | None:
+    (first_vehicle, a), (second_vehicle, b) = first, second
+    if first_vehicle == second_vehicle or _place(a.node_id) != _place(b.node_id):
+        return None
+    if not (a.start_s < b.end_s and b.start_s < a.end_s):
+        return None
+    start_s, end_s = max(a.start_s, b.start_s), min(a.end_s, b.end_s)
+    node_ids = sorted({a.node_id, b.node_id}, key=lambda node_id: (len(node_id), node_id))
+    if len(node_ids) == 1:
+        where = f"{'in' if node_ids[0] in BLOCKS else 'at'} {node_ids[0]}"
+    else:
+        where = f"in interlock group {' / '.join(node_ids)}"
+    return Conflict(
+        kind="occupancy",
+        message=(
+            f"{_party(first_vehicle, a)} and {_party(second_vehicle, b)} are {where} "
+            f"at the same time, {clock(start_s)} – {clock(end_s)}."
+        ),
+        service_ids=[a.service_id, b.service_id],
+        vehicle_ids=[first_vehicle, second_vehicle],
+        node_ids=node_ids,
+        start_s=start_s,
+        end_s=end_s,
+        block_ids=[],
+    )
+
+
+def detect_occupancy_conflicts(timelines: Sequence[VehicleTimeline]) -> list[Conflict]:
+    held = _held_places(timelines)
+    return [
+        conflict
+        for index, first in enumerate(held)
+        for second in held[index + 1 :]
+        if (conflict := _occupancy(first, second))
+    ]
+
+
+def _battery_conflict(
+    kind: ConflictKind, message: str, vehicle_id: str, interval: OccupancyInterval
+) -> Conflict:
+    return Conflict(
+        kind=kind,
+        message=message,
+        service_ids=[interval.service_id],
+        vehicle_ids=[vehicle_id],
+        node_ids=[interval.node_id],
+        start_s=interval.start_s,
+        end_s=interval.start_s,
+        block_ids=[],
+    )
+
+
+def detect_low_battery_conflicts(timelines: Sequence[VehicleTimeline]) -> list[Conflict]:
+    conflicts: list[Conflict] = []
+    for timeline in timelines:
+        reported: set[int | None] = set()
+        for interval in timeline.occupancy_intervals:
+            if (
+                interval.node_id in BLOCKS
+                and interval.battery_level < LOW_BATTERY_THRESHOLD
+                and interval.service_id not in reported
+            ):
+                reported.add(interval.service_id)
+                conflicts.append(
+                    _battery_conflict(
+                        "low_battery",
+                        f"{timeline.vehicle_id} ({_reference(interval.service_id)}) enters "
+                        f"{interval.node_id} with battery level {interval.battery_level} "
+                        f"at {clock(interval.start_s)}.",
+                        timeline.vehicle_id,
+                        interval,
+                    )
+                )
+    return conflicts
+
+
+def _service_starts(timeline: VehicleTimeline) -> list[OccupancyInterval]:
+    intervals = timeline.occupancy_intervals
+    return [
+        interval
+        for previous, interval in zip([None, *intervals], intervals, strict=False)
+        if not interval.idle
+        and (previous is None or previous.idle or previous.service_id != interval.service_id)
+    ]
+
+
+def detect_insufficient_charge_conflicts(
+    timelines: Sequence[VehicleTimeline],
+) -> list[Conflict]:
+    return [
+        _battery_conflict(
+            "insufficient_charge",
+            f"{timeline.vehicle_id} ({_reference(start.service_id)}) leaves the yard with "
+            f"battery level {start.battery_level} at {clock(start.end_s)}. "
+            f"It needs {DEPARTURE_MINIMUM}.",
+            timeline.vehicle_id,
+            start.model_copy(update={"start_s": start.end_s}),
+        )
+        for timeline in timelines
+        for start in _service_starts(timeline)
+        if start.node_id == YARD and start.battery_level < DEPARTURE_MINIMUM
+    ]
+
+
 def detect_conflicts(
     services: Sequence[Service], traversal_times: Mapping[str, int]
 ) -> list[Conflict]:
     timed = [time_service(service, traversal_times) for service in services]
-    return detect_overlap_conflicts(timed) + detect_continuity_conflicts(timed)
+    timelines = compute_timeline(timed)
+    return (
+        detect_overlap_conflicts(timed)
+        + detect_continuity_conflicts(timed)
+        + detect_occupancy_conflicts(timelines)
+        + detect_low_battery_conflicts(timelines)
+        + detect_insufficient_charge_conflicts(timelines)
+    )
 
 
 def new_conflicts(before: Sequence[Conflict], after: Sequence[Conflict]) -> list[Conflict]:

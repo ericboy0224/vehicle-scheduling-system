@@ -58,6 +58,7 @@ backend/
       schedule/
         service.py
       timeline/
+        timeline.py
       conflicts/
         conflict.py
       generation/
