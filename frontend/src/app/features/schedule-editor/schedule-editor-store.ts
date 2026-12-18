@@ -105,10 +105,19 @@ export class ScheduleEditorStore {
   readonly vehicleIds = computed(() => this.vehicleGroups().map((group) => group.vehicleId));
 
   private readonly filterSource = signal<Signal<ServiceFilter>>(signal(noFilter));
-  readonly filter = linkedSignal<ServiceFilter, ServiceFilter>({
+  private readonly wantedFilter = linkedSignal<ServiceFilter, ServiceFilter>({
     source: () => this.filterSource()(),
     computation: (next, previous) =>
       previous && isSameFilter(previous.value, next) ? previous.value : next,
+  });
+  readonly filter = computed<ServiceFilter>(() => {
+    const filter = this.wantedFilter();
+    if (this.shownServices() === undefined) {
+      return filter;
+    }
+    const known = new Set(this.vehicleIds());
+    const vehicleIds = filter.vehicleIds.filter((vehicleId) => known.has(vehicleId));
+    return vehicleIds.length === filter.vehicleIds.length ? filter : { ...filter, vehicleIds };
   });
   readonly filterActive = computed(() => isFilterActive(this.filter()));
   readonly filteredGroups = computed<FilteredGroup[]>(() =>
@@ -298,7 +307,7 @@ export class ScheduleEditorStore {
   }
 
   setFilter(filter: ServiceFilter): void {
-    this.filter.set(filter);
+    this.wantedFilter.set(filter);
     this.savedServiceId.set(null);
   }
 

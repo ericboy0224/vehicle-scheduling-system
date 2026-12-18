@@ -1,7 +1,10 @@
 import {
   type FilterableService,
   filterFromQuery,
+  filterQueryOf,
   filterToQuery,
+  maxQueryLength,
+  normalQuery,
   isFilterActive,
   isReversedRange,
   isSameFilter,
@@ -118,5 +121,46 @@ describe('service filter', () => {
     expect(isReversedRange({ ...noFilter, fromS: 36060, toS: 36000 })).toBe(true);
     expect(isReversedRange({ ...noFilter, fromS: 36000, toS: 36000 })).toBe(false);
     expect(isReversedRange({ ...noFilter, fromS: 36060 })).toBe(false);
+  });
+
+  it.each([
+    ['a valid query', { q: 'P1A', vehicle: 'V1,V2', from: '08:00', to: '09:30' }, null],
+    [
+      'a time that is not valid',
+      { q: null, vehicle: null, from: '25:99', to: '09:30' },
+      { q: null, vehicle: null, from: null, to: '09:30' },
+    ],
+    [
+      'a vehicle twice',
+      { q: null, vehicle: 'V1,v1,V2', from: null, to: null },
+      { q: null, vehicle: 'V1,V2', from: null, to: null },
+    ],
+    [
+      'a vehicle that is not valid',
+      { q: null, vehicle: 'X', from: null, to: null },
+      { q: null, vehicle: null, from: null, to: null },
+    ],
+    [
+      'a blank search',
+      { q: '  ', vehicle: null, from: null, to: null },
+      { q: null, vehicle: null, from: null, to: null },
+    ],
+    [
+      'a short time',
+      { q: null, vehicle: null, from: '8:00', to: null },
+      { q: null, vehicle: null, from: '08:00', to: null },
+    ],
+    [
+      'a long search',
+      { q: 'Y'.repeat(150), vehicle: null, from: null, to: null },
+      { q: 'Y'.repeat(maxQueryLength), vehicle: null, from: null, to: null },
+    ],
+  ])('should give the normal URL query for %s', (_name, query, normal) => {
+    expect(normalQuery(query)).toEqual(normal);
+  });
+
+  it('should read the filter keys from URL params', () => {
+    const params = new URLSearchParams('q=Y&vehicle=V1&other=1');
+    expect(filterQueryOf(params)).toEqual({ q: 'Y', vehicle: 'V1', from: null, to: null });
   });
 });

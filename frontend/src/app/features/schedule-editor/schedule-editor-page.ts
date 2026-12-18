@@ -36,8 +36,10 @@ import { firstValueFrom } from 'rxjs';
 import {
   type FilterQuery,
   filterFromQuery,
+  filterQueryOf,
   filterToQuery,
   isReversedRange,
+  maxQueryLength,
   noFilter,
   type ServiceFilter,
   searchTokens,
@@ -124,6 +126,7 @@ export class ScheduleEditorPage {
   readonly generation = inject(GenerationStore);
   protected readonly clock = clock;
   protected readonly plural = plural;
+  protected readonly maxQueryLength = maxQueryLength;
 
   protected readonly drawerOpen = computed(
     () => this.store.drawer() !== null || this.generation.open(),
@@ -191,17 +194,7 @@ export class ScheduleEditorPage {
   private readonly queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
 
   constructor() {
-    this.store.followFilter(
-      computed(() => {
-        const params = this.queryParams();
-        return filterFromQuery({
-          q: params.get('q'),
-          vehicle: params.get('vehicle'),
-          from: params.get('from'),
-          to: params.get('to'),
-        });
-      }),
-    );
+    this.store.followFilter(computed(() => filterFromQuery(filterQueryOf(this.queryParams()))));
   }
 
   protected changeFilter(change: Partial<ServiceFilter>): void {

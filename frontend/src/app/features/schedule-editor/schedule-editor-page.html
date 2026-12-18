@@ -73,6 +73,7 @@
               id="filter-search"
               autocomplete="off"
               placeholder="Service ID, vehicle, node, or station"
+              [maxlength]="maxQueryLength"
               [ngModel]="store.filter().query"
               (ngModelChange)="changeFilter({ query: $event })"
               (keydown.escape)="clearSearchOnEscape($event)"

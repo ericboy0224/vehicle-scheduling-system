@@ -768,6 +768,22 @@ describe('ScheduleEditorPage', () => {
     expect(element.querySelectorAll('mat-error')).toHaveLength(0);
   });
 
+  it('07 should ignore a vehicle in the URL that has no service', async () => {
+    await load();
+    await TestBed.inject(Router).navigateByUrl('/?vehicle=V99');
+    await settle();
+    expect(chips()).toEqual(['V1 2', 'V2 1']);
+    expect(count()).toBe('Showing 3 of 3 services');
+    expect(() => button('Clear filters')).toThrow();
+    await toggleChip('V1');
+    expect(url()).toBe('/?vehicle=V1');
+  });
+
+  it('07 should cap the search text', async () => {
+    await load();
+    expect(element.querySelector('#filter-search')?.getAttribute('maxlength')).toBe('100');
+  });
+
   it('07 should follow a new URL query on the same route', async () => {
     await load();
     await typeFilter('filter-search', '10');

@@ -11,8 +11,10 @@ export const routes: Routes = [
   {
     path: 'schedule-editor',
     title: 'Schedule Editor',
-    loadComponent: () =>
-      import('./features/schedule-editor/schedule-editor-page').then((m) => m.ScheduleEditorPage),
+    loadChildren: () =>
+      import('./features/schedule-editor/schedule-editor.routes').then(
+        (m) => m.scheduleEditorRoutes,
+      ),
   },
   {
     path: 'block-config',

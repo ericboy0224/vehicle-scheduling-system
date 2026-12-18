@@ -16,7 +16,9 @@ export interface ServiceFilter {
   readonly toS: number | null;
 }
 
-export type FilterQuery = Readonly<Record<'q' | 'vehicle' | 'from' | 'to', string | null>>;
+export const filterQueryKeys = ['q', 'vehicle', 'from', 'to'] as const;
+export type FilterQuery = Readonly<Record<(typeof filterQueryKeys)[number], string | null>>;
+export const maxQueryLength = 100;
 
 export const noFilter: ServiceFilter = { query: '', vehicleIds: [], fromS: null, toS: null };
 
@@ -89,7 +91,7 @@ function hourMinuteSeconds(text: string | null): number | null {
 
 export function filterToQuery(filter: ServiceFilter): FilterQuery {
   return {
-    q: filter.query.trim() || null,
+    q: filter.query.trim().slice(0, maxQueryLength) || null,
     vehicle: filter.vehicleIds.length > 0 ? filter.vehicleIds.join(',') : null,
     from: filter.fromS === null ? null : hourMinute(filter.fromS),
     to: filter.toS === null ? null : hourMinute(filter.toS),
@@ -98,11 +100,15 @@ export function filterToQuery(filter: ServiceFilter): FilterQuery {
 
 export function filterFromQuery(query: Partial<FilterQuery>): ServiceFilter {
   return {
-    query: query.q ?? '',
-    vehicleIds: (query.vehicle ?? '')
-      .split(',')
-      .map((vehicleId) => vehicleId.trim().toUpperCase())
-      .filter((vehicleId) => vehiclePattern.test(vehicleId)),
+    query: (query.q ?? '').slice(0, maxQueryLength),
+    vehicleIds: [
+      ...new Set(
+        (query.vehicle ?? '')
+          .split(',')
+          .map((vehicleId) => vehicleId.trim().toUpperCase())
+          .filter((vehicleId) => vehiclePattern.test(vehicleId)),
+      ),
+    ],
     fromS: hourMinuteSeconds(query.from ?? null),
     toS: hourMinuteSeconds(query.to ?? null),
   };
@@ -111,4 +117,18 @@ export function filterFromQuery(query: Partial<FilterQuery>): ServiceFilter {
 export function isSameFilter(first: ServiceFilter, second: ServiceFilter): boolean {
   const [a, b] = [filterToQuery(first), filterToQuery(second)];
   return a.q === b.q && a.vehicle === b.vehicle && a.from === b.from && a.to === b.to;
+}
+
+export function filterQueryOf(params: { get(key: string): string | null }): FilterQuery {
+  return {
+    q: params.get('q'),
+    vehicle: params.get('vehicle'),
+    from: params.get('from'),
+    to: params.get('to'),
+  };
+}
+
+export function normalQuery(query: FilterQuery): FilterQuery | null {
+  const normal = filterToQuery(filterFromQuery(query));
+  return filterQueryKeys.every((key) => normal[key] === query[key]) ? null : normal;
 }

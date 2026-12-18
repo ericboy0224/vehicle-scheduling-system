@@ -166,6 +166,8 @@ frontend/
         track-map-drawing.ts
     features/
       schedule-editor/
+        schedule-editor.routes.ts
+        filter-query-guard.ts
         schedule-editor-page.ts
         schedule-editor-store.ts
         service-drawer.ts

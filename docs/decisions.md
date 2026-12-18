@@ -500,6 +500,7 @@ The build of the Schedule Editor made these choices that the mock does not show:
 6. The filter row shows only when the schedule has services. An empty schedule keeps the empty state of D-27.
 7. Escape in the search field clears it only while no drawer is open.
 8. If From is after To, both time fields show the error "From must not be after To.", and the empty result says so.
+9. A route guard replaces a URL query with bad values by its normal form. It drops a time that is not valid, a vehicle ID that is not valid, and a second copy of a vehicle. The search text has at most 100 characters. A vehicle with no service in the loaded list does not filter the list.
 
 The build of Block Configuration made these choices that the mock does not show:
 
