@@ -100,7 +100,22 @@ def test_new_conflicts_keep_only_conflicts_without_an_equal_one_before() -> None
     moved = detect_conflicts([_service(1, 0, OUTBOUND), _service(2, 88, INBOUND)], TRAVERSAL_TIMES)
 
     assert new_conflicts(before, before) == []
-    assert new_conflicts(before, moved) == moved
+    assert [c.kind for c in new_conflicts(before, moved)] == ["overlap"]
+
+
+def test_new_conflict_with_moved_times_says_that_it_existed_before() -> None:
+    before = detect_conflicts([_service(1, 0, OUTBOUND), _service(2, 89, INBOUND)], TRAVERSAL_TIMES)
+    moved = detect_conflicts([_service(1, 0, OUTBOUND), _service(2, 88, INBOUND)], TRAVERSAL_TIMES)
+    other = detect_conflicts([_service(1, 0, OUTBOUND), _service(3, 88, INBOUND)], TRAVERSAL_TIMES)
+
+    [conflict] = new_conflicts(before, moved)
+    [unrelated] = new_conflicts(before, other)
+
+    assert conflict.message == (
+        f"{moved[0].message} This conflict existed before the change, "
+        "from 00:01:29 to 00:01:30. Its times moved."
+    )
+    assert unrelated.message == other[0].message
 
 
 def test_continuity_conflict_puts_the_earlier_time_in_start_s() -> None:

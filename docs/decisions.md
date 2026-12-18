@@ -345,7 +345,7 @@ The user accepted the design of T-5 (Conflict report).
 2. Each vehicle starts the day at battery level 80. A vehicle loses one unit when it enters a block. The yard and the platforms cost nothing.
 3. A vehicle charges only while it waits in the yard between two services. It gains one unit for each full 12 seconds, to a maximum of 100.
 4. The system checks the low-battery threshold each time a vehicle enters a block. It checks the departure minimum each time a service starts in the yard.
-5. A conflict is new if the conflicts before the change do not hold an equal conflict, with the same kind, services, place, and times.
+5. A conflict is new if the conflicts before the change do not hold an equal conflict, with the same kind, services, place, and times. A conflict whose times moved is new, so it blocks the save. Its message says that the conflict existed before the change and that its times moved.
 6. Each write takes a PostgreSQL advisory lock, checks for new conflicts again in the same transaction, and then commits. T-3 adds the lock, and the traversal time change of T-2 gets it too.
 7. `GET /conflicts` returns the conflicts of the current schedule. `GET /timeline` waits for Playback (T-7).
 8. The Schedule Viewer shows a red banner only when the schedule has conflicts. The banner lists each conflict, and the chart marks each bar of a service with a conflict. The Schedule Editor shows the new conflicts of a dry run (D-27).

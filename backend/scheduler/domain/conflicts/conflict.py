@@ -277,5 +277,23 @@ def detect_conflicts(
     )
 
 
+def _moved(conflict: Conflict, before: Sequence[Conflict]) -> Conflict:
+    for earlier in before:
+        if (earlier.kind, earlier.service_ids, earlier.node_ids) == (
+            conflict.kind,
+            conflict.service_ids,
+            conflict.node_ids,
+        ) and (earlier.start_s, earlier.end_s) != (conflict.start_s, conflict.end_s):
+            return conflict.model_copy(
+                update={
+                    "message": (
+                        f"{conflict.message} This conflict existed before the change, from "
+                        f"{clock(earlier.start_s)} to {clock(earlier.end_s)}. Its times moved."
+                    )
+                }
+            )
+    return conflict
+
+
 def new_conflicts(before: Sequence[Conflict], after: Sequence[Conflict]) -> list[Conflict]:
-    return [conflict for conflict in after if conflict not in before]
+    return [_moved(conflict, before) for conflict in after if conflict not in before]
