@@ -123,7 +123,7 @@ The import direction goes down the table. A layer can import only from the layer
 | Shared | src/app/shared | Presentational components, such as the track map. | Domain |
 | Data-access | src/app/data-access | Generated client, gateways, and shared stores. | Core, domain |
 | Core | src/app/core | Configuration, error handling, interceptors. | Domain |
-| Domain | src/app/domain | Pure TypeScript: track graph, path history, playback engine. | Nothing |
+| Domain | src/app/domain | Pure TypeScript: track graph, path history, playback engine, service filter. | Nothing |
 
 One feature never imports another feature. State that two features use moves to `data-access/stores`.
 
@@ -145,6 +145,7 @@ frontend/
       track-graph.ts
       path-history.ts
       playback.ts
+      service-filter.ts
       time-range.ts
       vehicle.ts
     core/
@@ -270,4 +271,4 @@ This is the flow for a new service.
 1. Domain tests run without a database. Each rule has a unit test.
 2. Use case tests use fake adapters for the ports. Domain and use case tests live in `tests/unit`.
 3. Integration tests call the API against a PostgreSQL container. Repository and migration tests use the same container. They live in `tests/integration`.
-4. Frontend domain tests cover the track graph and the playback engine.
+4. Frontend domain tests cover the track graph, the playback engine, and the service filter.
