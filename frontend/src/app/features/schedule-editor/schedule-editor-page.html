@@ -43,19 +43,17 @@
       </div>
 
       @if (store.services.error()) {
-        <div class="load-failure" role="alert">
-          <span>The backend does not answer. The services cannot load.</span>
-          <button matButton="outlined" type="button" (click)="store.reload()">Try again</button>
-        </div>
+        <app-load-failure
+          message="The backend does not answer. The services cannot load."
+          (retry)="store.reload()"
+        />
       }
 
       @if (store.blocks.error()) {
-        <div class="load-failure" role="alert">
-          <span>The traversal times cannot load. The path shows no traversal times.</span>
-          <button matButton="outlined" type="button" (click)="store.blocks.reload()">
-            Try again
-          </button>
-        </div>
+        <app-load-failure
+          message="The traversal times cannot load. The path shows no traversal times."
+          (retry)="store.blocks.reload()"
+        />
       }
 
       @if (store.serviceList().length > 0) {

@@ -8,19 +8,17 @@
   </div>
 
   @if (store.services.error()) {
-    <div class="load-failure" role="alert">
-      <span>The backend does not answer. The schedule cannot load.</span>
-      <button matButton="outlined" type="button" (click)="store.reload()">Try again</button>
-    </div>
+    <app-load-failure
+      message="The backend does not answer. The schedule cannot load."
+      (retry)="store.reload()"
+    />
   }
 
   @if (store.conflicts.error()) {
-    <div class="load-failure" role="alert">
-      <span>The backend does not answer. The conflicts cannot load.</span>
-      <button matButton="outlined" type="button" (click)="store.reloadConflicts()">
-        Try again
-      </button>
-    </div>
+    <app-load-failure
+      message="The backend does not answer. The conflicts cannot load."
+      (retry)="store.reloadConflicts()"
+    />
   }
 
   @if (store.conflictList().length > 0) {

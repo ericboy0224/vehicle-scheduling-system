@@ -54,6 +54,7 @@ import { GenerationDrawer } from './generation-drawer';
 import { GenerationStore } from './generation-store';
 import { type Service, ScheduleEditorStore } from './schedule-editor-store';
 import { hourMinuteFormat, provideClockDateAdapter, ServiceDrawer } from './service-drawer';
+import { LoadFailure } from '../../shared/load-failure/load-failure';
 
 interface ServiceRow {
   service: Service;
@@ -82,6 +83,7 @@ function timeField(minute: Signal<number | null>) {
 
 @Component({
   imports: [
+    LoadFailure,
     FormsModule,
     MatButton,
     MatCell,

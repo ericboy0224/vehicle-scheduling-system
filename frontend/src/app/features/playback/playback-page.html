@@ -1,9 +1,9 @@
 <div class="page">
   @if (store.timeline.error()) {
-    <div class="load-failure" role="alert">
-      <span>The backend does not answer. The timeline cannot load.</span>
-      <button matButton="outlined" type="button" (click)="store.reload()">Try again</button>
-    </div>
+    <app-load-failure
+      message="The backend does not answer. The timeline cannot load."
+      (retry)="store.reload()"
+    />
   }
 
   @if (store.conflicts().length > 0) {

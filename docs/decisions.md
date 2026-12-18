@@ -523,8 +523,11 @@ On 2026-12-19 the user asked for stronger checks for reuse and decoupling, and d
 4. A new import-linter contract rejects an import from one router into another.
 5. Each light review checks reuse and coupling.
 6. A copy whose look differs from page to page stays until a mock decides one look, because a merge changes what the user sees.
+7. Every page shows the load failure box through the shared component `LoadFailure`. The box has the look of mock D of Block Configuration (frame 02): a padding of 14 px 18 px, and a white Try again button with a red outline. The page sets the space around the box.
 
 Reason: The review found the same helpers copied in three or four features, and T-12 adds more pages that use them. A copy of 50 tokens adds about 0.1% of lines, so the threshold fails on one new copy. jscpd reads TypeScript, HTML, CSS, and Python with one configuration.
 
-Trade-off: The threshold is a total, so a removed copy gives room for a new one until the threshold goes down. CSS and template copies of the load failure box and the placeholder rows stay, because their spacing differs between pages.
+Trade-off: The threshold is a total, so a removed copy gives room for a new one until the threshold goes down. CSS and template copies of the placeholder rows stay, because their spacing differs between pages.
+
+The basis of item 7: the four pages split two and two. Block Configuration follows mock D, and the Schedule Editor copied it. The Schedule Viewer follows mock T-4, and Playback copied it. Mock T-4 says that its box is the same as the box of Block Configuration, so all four pages point to mock D. The Schedule Viewer and Playback get 2 px more padding on each side.
 

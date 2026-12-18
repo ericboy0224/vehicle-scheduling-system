@@ -22,6 +22,7 @@ import { clock } from '../../shared/clock';
 import { plural } from '../../shared/plural';
 import { type LegendItem, TrackMap } from '../../shared/track-map/track-map';
 import { PlaybackStore } from './playback-store';
+import { LoadFailure } from '../../shared/load-failure/load-failure';
 
 const openOverlay = '.cdk-overlay-pane:not(:empty), dialog[open], [aria-modal="true"]';
 const keyControl = [
@@ -56,6 +57,7 @@ export function activityText(vehicle: VehicleState): string {
 @Component({
   host: { '(document:keydown)': 'onKeydown($event)' },
   imports: [
+    LoadFailure,
     MatButton,
     MatButtonToggle,
     MatButtonToggleGroup,

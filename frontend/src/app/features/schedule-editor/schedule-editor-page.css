@@ -52,25 +52,8 @@ h1 {
   --mat-button-filled-container-shape: 999px;
 }
 
-.load-failure {
-  background: #ffdad6;
-  color: #410002;
-  border-radius: 8px;
-  padding: 14px 18px;
+app-load-failure {
   margin-bottom: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  align-items: center;
-}
-
-.load-failure span {
-  font-weight: 500;
-}
-
-.load-failure button {
-  margin-left: auto;
-  background: #fff;
 }
 
 .card {

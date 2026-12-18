@@ -171,7 +171,7 @@ describe('BlockConfigPage', () => {
 
   it('02 should show the load error and load again on Try again', async () => {
     await reply('GET', null, 500);
-    expect(text(element.querySelector('[role="alert"]'))).toContain(
+    expect(text(element.querySelector('app-load-failure [role="alert"]'))).toContain(
       'The backend does not answer. The blocks cannot load.',
     );
     expect(element.querySelectorAll('tbody tr')).toHaveLength(0);

@@ -26,6 +26,7 @@ import {
   type TimedPathNode,
   type View,
 } from './schedule-viewer-store';
+import { LoadFailure } from '../../shared/load-failure/load-failure';
 
 interface GroupRow {
   kind: 'group';
@@ -60,6 +61,7 @@ type StationRow = GroupRow | StopRow;
 
 @Component({
   imports: [
+    LoadFailure,
     GanttChart,
     MatButton,
     MatButtonToggle,

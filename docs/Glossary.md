@@ -115,6 +115,7 @@ This file is the single source of names for documents and code. One concept has 
 | Follow-now | The Gantt chart mode that keeps the current time line at one place and scrolls the chart as time moves. | `auto scroll`, `live mode` |
 | Overview strip | The thin bar above the Gantt chart that shows the whole range, the visible window, and conflict marks, with no labels. | `minimap` |
 | Conflict banner | The red box above the Gantt chart that lists each conflict of the schedule. It shows only when conflicts exist (D-29). | |
+| Load failure box | The red box that says that a page cannot load its data. It has a Try again button (D-38). | `error banner` |
 | Placeholder row | A gray table row that a page shows while its data loads. | `skeleton row` |
 | Path builder | The part of the track map where a user clicks nodes to build a path. | `route builder`, `path picker` |
 | Mark | A label that the track map draws at a node, such as a vehicle in Playback. | |

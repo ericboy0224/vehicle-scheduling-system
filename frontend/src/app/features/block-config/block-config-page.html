@@ -18,10 +18,10 @@
   </div>
 
   @if (store.blocks.error()) {
-    <div class="load-failure" role="alert">
-      <span>The backend does not answer. The blocks cannot load.</span>
-      <button matButton="outlined" type="button" (click)="store.reload()">Try again</button>
-    </div>
+    <app-load-failure
+      message="The backend does not answer. The blocks cannot load."
+      (retry)="store.reload()"
+    />
   }
 
   @if (store.savedBlockIds().length > 0) {

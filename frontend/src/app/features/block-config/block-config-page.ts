@@ -32,6 +32,7 @@ import {
   minTraversalTimeS,
 } from './block-config-store';
 import { ImpactDialog } from './impact-dialog';
+import { LoadFailure } from '../../shared/load-failure/load-failure';
 
 type TableRow =
   | (BlockRow & { errorStateMatcher: ErrorStateMatcher; links: string; group: number | null })
@@ -42,6 +43,7 @@ const wideQuery = '(min-width: 1100px)';
 @Component({
   host: { '(window:beforeunload)': 'warnBeforeUnload($event)' },
   imports: [
+    LoadFailure,
     FormsModule,
     MatButton,
     MatCell,

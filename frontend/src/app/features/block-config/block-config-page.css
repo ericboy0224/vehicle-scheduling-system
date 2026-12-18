@@ -52,27 +52,8 @@ h1 {
   grid-template-columns: 1fr 1fr;
 }
 
-.load-failure {
-  background: #ffdad6;
-  color: #410002;
-  border-radius: 8px;
-  padding: 14px 18px;
+app-load-failure {
   margin-bottom: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  align-items: center;
-}
-
-.load-failure span {
-  font-weight: 500;
-}
-
-.load-failure button {
-  margin-left: auto;
-  background: #fff;
-  --mat-button-outlined-outline-color: #93000a;
-  --mat-button-outlined-label-text-color: #93000a;
 }
 
 .saved-message {
