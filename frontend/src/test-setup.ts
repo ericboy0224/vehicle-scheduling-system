@@ -8,6 +8,7 @@ const measuringContext = {
   },
 };
 
-HTMLCanvasElement.prototype.getContext = function getContext() {
-  return measuringContext;
-} as unknown as HTMLCanvasElement['getContext'];
+const canvas = HTMLCanvasElement.prototype as unknown as { getContext: { measuring?: boolean } };
+if (!canvas.getContext.measuring) {
+  canvas.getContext = Object.assign(() => measuringContext, { measuring: true });
+}
