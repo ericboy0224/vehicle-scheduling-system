@@ -1,6 +1,6 @@
 import { linkedSignal, resource, signal } from '@angular/core';
 import { type ScheduleEventsGateway } from '../gateways/schedule-events-gateway';
-import { type ServicesGateway } from '../gateways/services-gateway';
+import { type Service, type ServicesGateway } from '../gateways/services-gateway';
 
 interface ReadState {
   event: string | undefined;
@@ -33,5 +33,12 @@ export function serviceListResource(gateway: ServicesGateway, events: ScheduleEv
       }
     },
   });
-  return Object.assign(services, { version: shownVersion.asReadonly() });
+  const shown = linkedSignal<Service[] | undefined, Service[] | undefined>({
+    source: () => (services.hasValue() ? services.value() : undefined),
+    computation: (list, previous) => list ?? previous?.value,
+  });
+  return Object.assign(services, {
+    version: shownVersion.asReadonly(),
+    shown: shown.asReadonly(),
+  });
 }

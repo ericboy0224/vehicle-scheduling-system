@@ -87,10 +87,7 @@ export class ScheduleEditorStore {
   readonly services = serviceListResource(this.gateway, this.events);
   readonly blocks = resource({ loader: () => this.blocksGateway.list() });
 
-  readonly shownServices = linkedSignal<Service[] | undefined, Service[] | undefined>({
-    source: () => (this.services.hasValue() ? this.services.value() : undefined),
-    computation: (services, previous) => services ?? previous?.value,
-  });
+  readonly shownServices = this.services.shown;
   readonly serviceList = computed(() => this.shownServices() ?? []);
   readonly vehicleGroups = computed<VehicleGroup[]>(() => {
     return groupByVehicle(this.serviceList()).map(([vehicleId, services]) => ({

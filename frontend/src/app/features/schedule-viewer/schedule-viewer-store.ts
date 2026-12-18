@@ -96,10 +96,7 @@ export class ScheduleViewerStore {
   private readonly conflictsGateway = inject(ConflictsGateway);
 
   readonly services = serviceListResource(this.gateway, this.events);
-  readonly shownServices = linkedSignal<Service[] | undefined, Service[] | undefined>({
-    source: () => (this.services.hasValue() ? this.services.value() : undefined),
-    computation: (services, previous) => services ?? previous?.value,
-  });
+  readonly shownServices = this.services.shown;
   readonly serviceList = computed(() => [...(this.shownServices() ?? [])].sort(byStart));
 
   readonly conflicts = resource({
