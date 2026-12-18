@@ -55,7 +55,7 @@ describe('ScheduleViewerPage', () => {
 
   function bar(serviceId: number): HTMLButtonElement {
     const found = Array.from(element.querySelectorAll<HTMLButtonElement>('button.bar')).find(
-      (candidate) => candidate.getAttribute('aria-label')?.startsWith(`Service ${serviceId} `),
+      (candidate) => candidate.getAttribute('aria-label')?.startsWith(`#${serviceId} `),
     );
     if (!found) {
       throw new Error(`No bar for service ${serviceId}`);
@@ -313,7 +313,7 @@ describe('ScheduleViewerPage', () => {
     expect(element.querySelectorAll('app-overview-strip .conflict-mark')).toHaveLength(2);
     expect(bar(101).classList).not.toContain('conflict');
     expect(element.querySelector('button.bar.conflict')?.getAttribute('aria-label')).toBe(
-      'Service 103 of V1, 08:20:00 to 08:23:30, has a conflict, stops closed',
+      '#103 Y → P2A, V1, 08:20:00 to 08:23:30, has a conflict',
     );
   });
 
@@ -417,7 +417,7 @@ describe('ScheduleViewerPage', () => {
     expect(scroller().scrollLeft).toBe(335);
     expect(button('Following now').getAttribute('aria-pressed')).toBe('true');
     await scrollTo(335);
-    expect(element.querySelector('.status')).toBeNull();
+    expect(text(element.querySelector('.status'))).toBe('');
     await scrollTo(600);
     expect(text(element.querySelector('.status'))).toBe(
       'Follow-now is off. Select Now to go back.',
@@ -427,7 +427,7 @@ describe('ScheduleViewerPage', () => {
     expect(scroller().scrollLeft).toBe(600);
     await click(button('◀ Now 08:12'));
     expect(scroller().scrollLeft).toBe(350);
-    expect(element.querySelector('.status')).toBeNull();
+    expect(text(element.querySelector('.status'))).toBe('');
     await scrollTo(0);
     expect(button('Now 08:12 ▶').getAttribute('aria-pressed')).toBe('false');
   });
@@ -470,6 +470,45 @@ describe('ScheduleViewerPage', () => {
     expect(scroller().scrollLeft).toBe(425);
     await pointer('pointerdown', strip, 100);
     expect(scroller().scrollLeft).toBe(40);
+  });
+
+  it('should start the name of each bar with its visible text', async () => {
+    await answer();
+    for (const zoom of ['30 min', '15 min', '5 min']) {
+      await click(button(zoom));
+      for (const serviceId of [101, 102, 201, 103]) {
+        const name = bar(serviceId).getAttribute('aria-label') ?? '';
+        expect(name.startsWith(text(bar(serviceId)))).toBe(true);
+        expect(name).not.toContain('stops');
+      }
+    }
+  });
+
+  it('should give the Now button a fixed name and announce the follow-now state', async () => {
+    await answer();
+    await click(button('5 min'));
+    await showWidth(100);
+    const now = element.querySelector<HTMLButtonElement>('button.now-button');
+    const status = element.querySelector('.status');
+    expect([now?.getAttribute('aria-label'), now?.getAttribute('aria-pressed')]).toEqual([
+      'Follow now',
+      'true',
+    ]);
+    expect(status?.getAttribute('role')).toBe('status');
+    await scrollTo(600);
+    expect([now?.getAttribute('aria-label'), now?.getAttribute('aria-pressed')]).toEqual([
+      'Follow now',
+      'false',
+    ]);
+    expect(element.querySelector('.status')).toBe(status);
+    expect(text(status)).toBe('Follow-now is off. Select Now to go back.');
+  });
+
+  it('should keep a focused bar clear of the sticky vehicle column and time axis', async () => {
+    await answer();
+    const style = getComputedStyle(scroller());
+    expect(style.getPropertyValue('scroll-padding-left')).toBe('76px');
+    expect(style.getPropertyValue('scroll-padding-top')).toBe('21px');
   });
 
   it('should end a drag of the overview strip on a cancel or a lost pointer capture', async () => {

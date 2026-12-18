@@ -487,6 +487,8 @@ The build of the Schedule Viewer made these choices that the mock does not show:
 6. At 400 px the page links scroll inside the toolbar, so no page scrolls sideways.
 7. The page measures each label with the canvas `measureText` in the font of the label, and keeps each width. The store holds the fonts, the paddings, and the borders, and the chart reads them. Each bar has a title with its service ID.
 8. The current time line lies under the bars and the yard gaps, so it never cuts a label. Only the Now tag lies over the bars and the time axis. A tick label that the Now tag would cover does not show.
+9. The scroll region keeps a focused bar clear of the sticky vehicle column and the time axis. A focus that scrolls the chart turns off follow-now, like any other scroll.
+10. The name of a bar starts with its full label, for example "#12 S1 → S3, V1, 08:00:00 to 08:07:58". The Now button has the fixed name "Follow now" and tells its state with aria-pressed. Each of its visible texts holds the word Now. A status region announces when follow-now is off.
 
 The build of the Schedule Editor made these choices that the mock does not show:
 

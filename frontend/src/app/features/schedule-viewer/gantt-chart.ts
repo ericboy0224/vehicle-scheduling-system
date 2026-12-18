@@ -15,6 +15,7 @@ import {
   barFont,
   barLabel,
   barPaddingPx,
+  ends,
   conflictBorderPx,
   gapBorderPx,
   gapFont,
@@ -134,10 +135,9 @@ export class GanttChart {
   }
 
   protected barAriaLabel(service: Service): string {
-    const state = this.store.isOpen(service.service_id) ? 'open' : 'closed';
     const conflict = this.store.conflictServiceIds().has(service.service_id)
       ? ', has a conflict'
       : '';
-    return `Service ${service.service_id} of ${service.vehicle_id}, ${clock(service.start_s)} to ${clock(service.end_s)}${conflict}, stops ${state}`;
+    return `#${service.service_id} ${ends(service)}, ${service.vehicle_id}, ${clock(service.start_s)} to ${clock(service.end_s)}${conflict}`;
   }
 }

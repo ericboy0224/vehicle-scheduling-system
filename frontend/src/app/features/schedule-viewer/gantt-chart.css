@@ -2,6 +2,7 @@
   display: block;
   min-width: 0;
   --label-width: 76px;
+  --axis-height: 21px;
 }
 
 .toolbar {
@@ -54,6 +55,8 @@ mat-button-toggle-group {
 .scroller {
   position: relative;
   overflow: auto;
+  scroll-padding-left: var(--label-width);
+  scroll-padding-top: var(--axis-height);
   max-height: 60vh;
   overscroll-behavior-x: contain;
 }
@@ -91,7 +94,8 @@ mat-button-toggle-group {
 
 .ticks {
   position: relative;
-  height: 20px;
+  box-sizing: border-box;
+  height: var(--axis-height);
   border-bottom: 1px solid #e1e5ec;
 }
 

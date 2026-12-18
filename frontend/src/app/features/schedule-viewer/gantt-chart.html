@@ -17,6 +17,7 @@
     class="now-button"
     [class.following]="store.isFollowing()"
     [disabled]="store.nowLeft() === null"
+    aria-label="Follow now"
     [attr.aria-pressed]="store.isFollowing()"
     (click)="store.followNow()"
   >
@@ -25,9 +26,7 @@
     }
     {{ nowButton() }}
   </button>
-  @if (status(); as text) {
-    <span class="status">{{ text }}</span>
-  }
+  <span class="status" role="status">{{ status() }}</span>
 </div>
 <app-overview-strip
   [bars]="store.overviewBars()"
