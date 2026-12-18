@@ -1,6 +1,7 @@
 import {
   adjacencyList,
   blockIds,
+  interlockGroups,
   type NodeId,
   nodeIds,
   platformIds,
@@ -34,4 +35,25 @@ export function nextNodeIds(path: readonly string[]): readonly NodeId[] {
     return nodeIds;
   }
   return adjacencyList.filter(([start]) => start === lastNodeId).map(([, end]) => end);
+}
+
+const inNodeOrder = (ids: readonly string[]): string[] =>
+  nodeIds.filter((nodeId) => ids.includes(nodeId));
+
+export function blockLinks(blockId: string): string {
+  const starts = inNodeOrder(
+    adjacencyList.filter(([, end]) => end === blockId).map(([start]) => start),
+  );
+  const ends = inNodeOrder(
+    adjacencyList.filter(([start]) => start === blockId).map(([, end]) => end),
+  );
+  if (starts.join() === ends.join()) {
+    return starts.join(' ↔ ');
+  }
+  return `${starts.join(', ')} → ${ends.join(', ')}`;
+}
+
+export function interlockGroupOf(blockId: string): number | null {
+  const index = interlockGroups.findIndex((group) => group.some((member) => member === blockId));
+  return index < 0 ? null : index;
 }

@@ -1,4 +1,5 @@
-import { blockIds, interlockGroups, platformIds, yardId } from '../../domain/generated/track-map';
+import { blockIds, platformIds, yardId } from '../../domain/generated/track-map';
+import { interlockGroupOf } from '../../domain/track-graph';
 
 export type Point = readonly [number, number];
 
@@ -175,11 +176,6 @@ function arrow(x: number, y: number, side: 'left' | 'right'): string {
     .join(' ');
 }
 
-const groupOf = (blockId: string): number | null => {
-  const index = interlockGroups.findIndex((group) => group.some((member) => member === blockId));
-  return index < 0 ? null : index;
-};
-
 export const blocks: readonly BlockDrawing[] = blockIds.map((blockId) => {
   const { ends, twoWay, tagAt, markSide } = blockSources[blockId];
   const [from, to] = ends;
@@ -204,7 +200,7 @@ export const blocks: readonly BlockDrawing[] = blockIds.map((blockId) => {
     from,
     to,
     direction,
-    interlockGroup: groupOf(blockId),
+    interlockGroup: interlockGroupOf(blockId),
     x1,
     y1,
     x2,

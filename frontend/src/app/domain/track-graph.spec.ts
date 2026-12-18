@@ -1,4 +1,7 @@
+import { blockIds } from './generated/track-map';
 import {
+  blockLinks,
+  interlockGroupOf,
   isBlock,
   isPlatform,
   isYard,
@@ -46,5 +49,33 @@ describe('track graph', () => {
   it('should give each platform its station', () => {
     expect(stationIds).toEqual(['S1', 'S2', 'S3']);
     expect(['P1A', 'P1B', 'P2B', 'P3A'].map(stationOf)).toEqual(['S1', 'S1', 'S2', 'S3']);
+  });
+
+  it('should write the links of each block from the adjacency list', () => {
+    expect(blockLinks('B1')).toBe('Y ↔ P1A');
+    expect(blockLinks('B2')).toBe('Y ↔ P1B');
+    expect(blockLinks('B3')).toBe('P1A → B5');
+    expect(blockLinks('B5')).toBe('B3, B4 → P2A');
+    expect(blockLinks('B6')).toBe('P2A → B7, B8');
+    expect(blockLinks('B12')).toBe('P2B → B13, B14');
+  });
+
+  it('should give each block its interlock group or none', () => {
+    expect(blockIds.map(interlockGroupOf)).toEqual([
+      0,
+      0,
+      1,
+      1,
+      null,
+      null,
+      2,
+      2,
+      2,
+      2,
+      null,
+      null,
+      1,
+      1,
+    ]);
   });
 });
