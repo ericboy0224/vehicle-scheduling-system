@@ -1,4 +1,4 @@
-from scheduler.app.ports import ScheduleEvents, UnitOfWork
+from scheduler.app.ports import UnitOfWork
 from scheduler.app.use_cases.services import list_services
 from scheduler.domain.conflicts.conflict import NewConflictError, detect_conflicts
 from scheduler.domain.generation.generation import (
@@ -33,9 +33,11 @@ def dry_run_generation(
 
 
 def apply_generation(
-    unit_of_work: UnitOfWork, events: ScheduleEvents, request: GenerationInput, version: str
+    unit_of_work: UnitOfWork, request: GenerationInput, version: str
 ) -> list[TimedService]:
     unit_of_work.lock_schedule()
+    if unit_of_work.schedule_version() != version:
+        raise ScheduleChangedError
     traversal_times = _traversal_times(unit_of_work)
     preview = generate(request, traversal_times)
     if preview.conflicts:
@@ -46,8 +48,6 @@ def apply_generation(
     conflicts = detect_conflicts(unit_of_work.services.list_all(), traversal_times)
     if conflicts:
         raise NewConflictError(conflicts)
-    if events.version() != version:
-        raise ScheduleChangedError
     saved = list_services(unit_of_work)
     unit_of_work.commit()
     return saved

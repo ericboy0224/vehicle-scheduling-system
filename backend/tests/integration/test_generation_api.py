@@ -5,12 +5,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import sessionmaker
 
+from scheduler.api import deps
 from scheduler.app.use_cases import generation
 from scheduler.app.use_cases.generation import apply_generation
-from scheduler.domain.conflicts.conflict import Conflict
 from scheduler.domain.generation.generation import GenerationInput
+from scheduler.domain.schedule.service import ServiceInput
+from scheduler.infra.repos.services import SqlServiceRepo
 from scheduler.infra.schedule_events import InProcessScheduleEvents
-from scheduler.infra.unit_of_work import SqlUnitOfWork
+from scheduler.infra.unit_of_work import SqlUnitOfWork, read_schedule_version
+from scheduler.main import create_app
 
 EXAMPLE = {"interval_s": 300, "start_s": 28800, "end_s": 64800}
 OUTBOUND = {
@@ -96,10 +99,11 @@ def test_minimum_interval_works_and_one_second_less_names_the_minimum(
     [(64800, 28800, "end_s"), (28800, 28800 + 299, "end_s"), (28800, 86400, "end_s")],
 )
 def test_bad_window_gives_422(client: TestClient, start_s: int, end_s: int, field: str) -> None:
-    body = {**EXAMPLE, "start_s": start_s, "end_s": end_s}
+    version = client.get("/services").headers["Schedule-Version"]
+    body = {**EXAMPLE, "start_s": start_s, "end_s": end_s, "schedule_version": version}
 
     for path in ("/schedule-generations/dry-run", "/schedule-generations"):
-        response = client.post(path, json={**body, "schedule_version": "any"})
+        response = client.post(path, json=body)
         assert response.status_code == 422
         assert [error["field"] for error in response.json()["field_errors"]] == [field]
 
@@ -117,8 +121,7 @@ def test_apply_replaces_the_schedule_and_sends_one_event(client: TestClient) -> 
     assert [(s["vehicle_id"], s["start_s"], s["end_s"]) for s in saved] == [
         (s["vehicle_id"], s["start_s"], s["end_s"]) for s in preview["services"]
     ]
-    process, count = version.rsplit("-", 1)
-    assert listed.headers["Schedule-Version"] == f"{process}-{int(count) + 1}"
+    assert listed.headers["Schedule-Version"] == str(int(version) + 1)
     assert client.get("/conflicts").json() == []
 
 
@@ -135,44 +138,52 @@ def test_apply_after_another_write_gives_409_and_keeps_the_schedule(client: Test
     assert client.get("/services").json() == old
 
 
-def test_apply_with_a_conflict_in_the_check_again_keeps_the_schedule(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
+def test_apply_with_a_real_overlap_in_the_check_again_keeps_the_schedule(
+    client: TestClient, make_session: sessionmaker, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     old = _old_schedule(client)
-    _, version = _preview(client)
-    conflict = Conflict(
-        kind="occupancy",
-        message="V1 and V2 are in B1 at the same time.",
-        service_ids=[None, None],
-        vehicle_ids=["V1", "V2"],
-        node_ids=["B1"],
-        start_s=0,
-        end_s=1,
-        block_ids=[],
-    )
-    monkeypatch.setattr(generation, "detect_conflicts", lambda services, times: [conflict])
+    preview, version = _preview(client)
+    overlapping = ServiceInput.model_validate(preview["services"][0])
+    add = SqlServiceRepo.add
+    outside: list[int] = []
+
+    def add_after_a_write_outside_the_api(repo: SqlServiceRepo, service: ServiceInput) -> int:
+        if not outside:
+            with make_session() as session:
+                outside.append(add(SqlServiceRepo(session), overlapping))
+                session.commit()
+        return add(repo, service)
+
+    monkeypatch.setattr(SqlServiceRepo, "add", add_after_a_write_outside_the_api)
 
     response = client.post("/schedule-generations", json={**EXAMPLE, "schedule_version": version})
 
     assert response.status_code == 409
     assert response.json()["code"] == "new_conflict"
-    assert client.get("/services").json() == old
+    assert "overlap" in response.json()["message"].lower()
+    listed = client.get("/services").json()
+    assert [service["service_id"] for service in listed] == [
+        *(service["service_id"] for service in old),
+        *outside,
+    ]
 
 
 def test_apply_waits_for_the_schedule_lock_and_sees_the_other_write(
     make_session: sessionmaker, engine: Engine
 ) -> None:
-    events = InProcessScheduleEvents()
-    version = events.version()
+    events = InProcessScheduleEvents(lambda: "0")
     request = GenerationInput.model_validate(EXAMPLE)
+    with make_session() as session:
+        version = read_schedule_version(session)
 
     def apply() -> None:
         with make_session() as session:
-            apply_generation(SqlUnitOfWork(session, events), events, request, version)
+            apply_generation(SqlUnitOfWork(session, events), request, version)
 
     with ThreadPoolExecutor(max_workers=1) as pool, make_session() as session:
         first = SqlUnitOfWork(session, events)
         first.lock_schedule()
+        first.services.add(ServiceInput.model_validate(OUTBOUND))
         second = pool.submit(apply)
         with engine.connect() as connection:
             waiting = "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted"
@@ -186,4 +197,44 @@ def test_apply_waits_for_the_schedule_lock_and_sees_the_other_write(
         with pytest.raises(generation.ScheduleChangedError):
             second.result(timeout=30)
 
-    assert _rows(engine)[0] == 0
+    assert _rows(engine)[:2] == (1, 3)
+
+
+def test_apply_after_a_write_that_did_not_publish_yet_gives_409(
+    make_session: sessionmaker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = create_app(make_session)
+    client = TestClient(app)
+    _old_schedule(client)
+    _, version = _preview(client)
+    monkeypatch.setattr(app.dependency_overrides[deps.schedule_events](), "publish", _no_publish)
+    assert client.post("/services", json={**OUTBOUND, "start_s": 10800}).status_code == 201
+    old = client.get("/services").json()
+
+    response = client.post("/schedule-generations", json={**EXAMPLE, "schedule_version": version})
+
+    assert response.status_code == 409
+    assert response.json()["code"] == "schedule_changed"
+    assert client.get("/services").json() == old
+
+
+def _no_publish(*_: object) -> None:
+    return None
+
+
+def test_two_app_instances_see_one_schedule_version(make_session: sessionmaker) -> None:
+    first = TestClient(create_app(make_session))
+    second = TestClient(create_app(make_session))
+    _old_schedule(first)
+    reads = ("/services", "/conflicts", "/timeline", "/schedule-generations/minimum-interval")
+
+    versions = {
+        client.get(path).headers["Schedule-Version"] for client in (first, second) for path in reads
+    }
+    _, version = _preview(first)
+    assert second.post("/services", json={**OUTBOUND, "start_s": 10800}).status_code == 201
+    response = first.post("/schedule-generations", json={**EXAMPLE, "schedule_version": version})
+
+    assert len(versions) == 1
+    assert response.status_code == 409
+    assert response.json()["code"] == "schedule_changed"

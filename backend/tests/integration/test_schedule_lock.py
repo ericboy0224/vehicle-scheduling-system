@@ -69,7 +69,7 @@ def _wait_for_lock_waiter(engine: Engine) -> None:
 
 def _run(make_session: sessionmaker, write: Write, service_ids: list[int]) -> None:
     with make_session() as session:
-        write(SqlUnitOfWork(session, InProcessScheduleEvents()), service_ids)
+        write(SqlUnitOfWork(session, InProcessScheduleEvents(lambda: "0")), service_ids)
 
 
 @pytest.mark.parametrize("case", CASES)
@@ -78,12 +78,12 @@ def test_second_write_waits_for_first_write_and_sees_its_result(
 ) -> None:
     existing, first_service, second_write, kind = CASES[case]
     with make_session() as session:
-        setup = SqlUnitOfWork(session, InProcessScheduleEvents())
+        setup = SqlUnitOfWork(session, InProcessScheduleEvents(lambda: "0"))
         service_ids = [setup.services.add(service) for service in existing]
         setup.commit()
 
     with ThreadPoolExecutor(max_workers=1) as pool, make_session() as session:
-        first = SqlUnitOfWork(session, InProcessScheduleEvents())
+        first = SqlUnitOfWork(session, InProcessScheduleEvents(lambda: "0"))
         first.lock_schedule()
         second = pool.submit(_run, make_session, second_write, service_ids)
         _wait_for_lock_waiter(engine)

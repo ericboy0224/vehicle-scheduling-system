@@ -63,6 +63,10 @@ class FakeUnitOfWork:
     def lock_schedule(self) -> None:
         self.events.append("lock")
 
+    def schedule_version(self) -> str:
+        self.events.append("read version")
+        return str(self.commits)
+
     def commit(self) -> None:
         self.events.append("commit")
 

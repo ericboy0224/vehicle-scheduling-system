@@ -4,7 +4,7 @@ This file holds the accepted data model. The ticket board holds the draft and th
 
 ## Accepted rules
 
-1. The database stores only what a user enters: traversal times, services, paths, start times, and stop times (D-26).
+1. The database stores only what a user enters: traversal times, services, paths, start times, and stop times (D-26). It also stores the schedule version (Q-31).
 2. The backend does not store the timeline, battery levels, or conflicts. It computes them on each request (Q-5).
 3. Each time is whole seconds from 00:00 of the day (Q-6).
 4. The track map is constants in the domain layer (Q-14).
@@ -52,3 +52,12 @@ The table has two checks, `ck_path_nodes_stop_time_s_at_platform` and `ck_path_n
 CHECK ((node_id LIKE 'P%') = (stop_time_s IS NOT NULL)),
 CHECK (stop_time_s BETWEEN 0 AND 3600)
 ```
+
+### schedule_versions
+
+T-8 builds this table. Migration 0007 creates it with one row and the version 0. Each write transaction adds one to the version under the schedule lock, before it commits (Q-31).
+
+| Column | Type | Rule |
+|---|---|---|
+| row_id | integer, primary key | Always 1. The CHECK is `ck_schedule_versions_row_id_single`. |
+| version | bigint | 0 or more. The CHECK is `ck_schedule_versions_version_range`. |

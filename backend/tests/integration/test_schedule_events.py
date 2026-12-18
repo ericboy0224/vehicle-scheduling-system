@@ -22,7 +22,7 @@ from scheduler.domain.conflicts.conflict import Conflict
 from scheduler.domain.schedule.service import TimedService
 from scheduler.domain.track.block import Block
 from scheduler.infra.schedule_events import InProcessScheduleEvents
-from scheduler.infra.unit_of_work import SqlUnitOfWork
+from scheduler.infra.unit_of_work import SqlUnitOfWork, read_schedule_version
 from scheduler.main import create_app
 
 OUTBOUND = {
@@ -63,6 +63,7 @@ def base_url(app: FastAPI) -> Iterator[str]:
 
 class EventReader:
     def __init__(self, base_url: str) -> None:
+        self.base_url = base_url
         self.messages: queue.Queue[list[str]] = queue.Queue()
         self._client = httpx.Client(base_url=base_url, timeout=None)
         self._response = self._client.send(
@@ -147,8 +148,22 @@ def test_each_commit_sends_one_event_and_rejected_write_sends_none(
     with pytest.raises(queue.Empty):
         reader.next_version(timeout_s=0.5)
 
-    counts = [int(version.split("-")[1]) for version in versions]
+    counts = [int(version) for version in versions]
     assert counts == list(range(counts[0], counts[0] + 4))
+
+
+def test_new_connection_gets_the_stored_version_of_a_write_in_another_process(
+    make_session: sessionmaker, reader: EventReader
+) -> None:
+    reader.next_version()
+    _commit_a_traversal_time(make_session)
+
+    second = EventReader(reader.base_url)
+    try:
+        with make_session() as session:
+            assert second.next_version() == read_schedule_version(session)
+    finally:
+        second.close()
 
 
 def test_dry_run_and_read_send_no_event(base_url: str, reader: EventReader) -> None:
@@ -202,34 +217,40 @@ def _fail() -> None:
 def test_failed_commit_publishes_nothing(
     monkeypatch: pytest.MonkeyPatch, make_session: sessionmaker
 ) -> None:
-    events = InProcessScheduleEvents()
-    before = events.version()
+    published: list[str] = []
+    events = InProcessScheduleEvents(lambda: "0")
+    monkeypatch.setattr(events, "publish", published.append)
     with make_session() as session:
+        before = read_schedule_version(session)
         unit_of_work = SqlUnitOfWork(session, events)
         monkeypatch.setattr(session, "commit", _fail)
         with pytest.raises(RuntimeError):
             unit_of_work.commit()
 
-    assert events.version() == before
+    with make_session() as session:
+        assert read_schedule_version(session) == before
+    assert published == []
 
 
 def test_commit_publishes_after_data_is_visible(make_session: sessionmaker) -> None:
-    events = InProcessScheduleEvents()
-    seen: list[int] = []
+    events = InProcessScheduleEvents(lambda: "0")
+    seen: list[tuple[int, str, str]] = []
 
-    def publish() -> None:
+    def publish(version: str) -> None:
         with make_session() as reader:
-            seen.append(
-                reader.scalar(text("SELECT traversal_time_s FROM blocks WHERE block_id = 'B1'"))
+            traversal_time_s = reader.scalar(
+                text("SELECT traversal_time_s FROM blocks WHERE block_id = 'B1'")
             )
+            seen.append((traversal_time_s, version, read_schedule_version(reader)))
 
     events.publish = publish
     with make_session() as session:
         unit_of_work = SqlUnitOfWork(session, events)
         unit_of_work.blocks.save_all([Block(block_id="B1", traversal_time_s=45)])
+        before = unit_of_work.schedule_version()
         unit_of_work.commit()
 
-    assert seen == [45]
+    assert seen == [(45, str(int(before) + 1), str(int(before) + 1))]
 
 
 def test_stream_ends_when_app_shuts_down(app: FastAPI) -> None:
@@ -260,15 +281,22 @@ def test_service_list_names_its_schedule_version(app: FastAPI) -> None:
     assert before != after == _schedule_events(app).version()
 
 
+def _commit_a_traversal_time(make_session: sessionmaker) -> None:
+    with make_session() as session:
+        unit_of_work = SqlUnitOfWork(session, InProcessScheduleEvents(lambda: "0"))
+        unit_of_work.blocks.save_all([Block(block_id="B14", traversal_time_s=31)])
+        unit_of_work.commit()
+
+
 def test_service_list_reads_the_version_before_the_services(
-    monkeypatch: pytest.MonkeyPatch, app: FastAPI
+    monkeypatch: pytest.MonkeyPatch, app: FastAPI, make_session: sessionmaker
 ) -> None:
     events = _schedule_events(app)
     before = events.version()
     list_services = services.list_services
 
     def commit_during_read(unit_of_work: UnitOfWork) -> list[TimedService]:
-        events.publish()
+        _commit_a_traversal_time(make_session)
         return list_services(unit_of_work)
 
     monkeypatch.setattr(services, "list_services", commit_during_read)
@@ -279,7 +307,7 @@ def test_service_list_reads_the_version_before_the_services(
 
 
 def test_conflict_list_names_the_version_that_it_read_before_the_conflicts(
-    monkeypatch: pytest.MonkeyPatch, app: FastAPI
+    monkeypatch: pytest.MonkeyPatch, app: FastAPI, make_session: sessionmaker
 ) -> None:
     events = _schedule_events(app)
     client = TestClient(app)
@@ -288,7 +316,7 @@ def test_conflict_list_names_the_version_that_it_read_before_the_conflicts(
     list_conflicts = conflicts.list_conflicts
 
     def commit_during_read(unit_of_work: UnitOfWork) -> list[Conflict]:
-        events.publish()
+        _commit_a_traversal_time(make_session)
         return list_conflicts(unit_of_work)
 
     monkeypatch.setattr(conflicts, "list_conflicts", commit_during_read)

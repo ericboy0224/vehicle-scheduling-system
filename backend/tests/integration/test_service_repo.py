@@ -21,12 +21,12 @@ INBOUND = ServiceInput(
 
 def _services(make_session: sessionmaker) -> list[Service]:
     with make_session() as session:
-        return SqlUnitOfWork(session, InProcessScheduleEvents()).services.list_all()
+        return SqlUnitOfWork(session, InProcessScheduleEvents(lambda: "0")).services.list_all()
 
 
 def _add(make_session: sessionmaker, *services: ServiceInput) -> list[int]:
     with make_session() as session:
-        unit_of_work = SqlUnitOfWork(session, InProcessScheduleEvents())
+        unit_of_work = SqlUnitOfWork(session, InProcessScheduleEvents(lambda: "0"))
         service_ids = [unit_of_work.services.add(service) for service in services]
         unit_of_work.commit()
     return service_ids
@@ -48,7 +48,7 @@ def test_repo_gets_one_service_or_none(make_session: sessionmaker) -> None:
     [service_id] = _add(make_session, OUTBOUND)
 
     with make_session() as session:
-        services = SqlUnitOfWork(session, InProcessScheduleEvents()).services
+        services = SqlUnitOfWork(session, InProcessScheduleEvents(lambda: "0")).services
         assert services.get(service_id) == Service(**OUTBOUND.model_dump(), service_id=service_id)
         assert services.get(service_id + 1000) is None
 
@@ -57,7 +57,7 @@ def test_repo_replaces_service_and_its_whole_path(make_session: sessionmaker) ->
     [service_id] = _add(make_session, OUTBOUND)
 
     with make_session() as session:
-        unit_of_work = SqlUnitOfWork(session, InProcessScheduleEvents())
+        unit_of_work = SqlUnitOfWork(session, InProcessScheduleEvents(lambda: "0"))
         unit_of_work.services.replace(service_id, INBOUND)
         unit_of_work.commit()
 
@@ -68,7 +68,7 @@ def test_repo_deletes_service_and_its_path_nodes(make_session: sessionmaker) -> 
     first, second = _add(make_session, OUTBOUND, INBOUND)
 
     with make_session() as session:
-        unit_of_work = SqlUnitOfWork(session, InProcessScheduleEvents())
+        unit_of_work = SqlUnitOfWork(session, InProcessScheduleEvents(lambda: "0"))
         unit_of_work.services.delete(first)
         unit_of_work.commit()
         path_nodes = session.execute(text("SELECT DISTINCT service_id FROM path_nodes")).all()
@@ -79,7 +79,7 @@ def test_repo_deletes_service_and_its_path_nodes(make_session: sessionmaker) -> 
 
 def test_repo_saves_nothing_without_commit(make_session: sessionmaker) -> None:
     with make_session() as session:
-        SqlUnitOfWork(session, InProcessScheduleEvents()).services.add(OUTBOUND)
+        SqlUnitOfWork(session, InProcessScheduleEvents(lambda: "0")).services.add(OUTBOUND)
 
     assert _services(make_session) == []
 

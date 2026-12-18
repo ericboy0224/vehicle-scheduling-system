@@ -1,14 +1,14 @@
 import asyncio
 import contextlib
 import threading
-from uuid import uuid4
+from collections.abc import Callable
 
 
 class InProcessScheduleEvents:
-    def __init__(self) -> None:
+    def __init__(self, read_version: Callable[[], str]) -> None:
+        self._read_version = read_version
         self._lock = threading.Lock()
-        self._process_id = uuid4().hex[:8]
-        self._count = 0
+        self._latest = 0
         self._closed = False
         self._listeners: set[tuple[asyncio.AbstractEventLoop, asyncio.Event]] = set()
 
@@ -17,11 +17,15 @@ class InProcessScheduleEvents:
         return len(self._listeners)
 
     def version(self) -> str:
-        return f"{self._process_id}-{self._count}"
-
-    def publish(self) -> None:
+        stored = int(self._read_version())
         with self._lock:
-            self._count += 1
+            return str(max(stored, self._latest))
+
+    def publish(self, version: str) -> None:
+        with self._lock:
+            if int(version) <= self._latest:
+                return
+            self._latest = int(version)
             listeners = list(self._listeners)
         self._wake(listeners)
 
@@ -32,20 +36,19 @@ class InProcessScheduleEvents:
         self._wake(listeners)
 
     async def wait_for_change(self, version: str) -> str | None:
-        listener = (asyncio.get_running_loop(), asyncio.Event())
-        with self._lock:
-            if self._closed or self.version() != version:
-                return self._current()
-            self._listeners.add(listener)
-        try:
-            await listener[1].wait()
-        finally:
+        while True:
+            listener = (asyncio.get_running_loop(), asyncio.Event())
             with self._lock:
-                self._listeners.discard(listener)
-        return self._current()
-
-    def _current(self) -> str | None:
-        return None if self._closed else self.version()
+                if self._closed:
+                    return None
+                if self._latest > int(version):
+                    return str(self._latest)
+                self._listeners.add(listener)
+            try:
+                await listener[1].wait()
+            finally:
+                with self._lock:
+                    self._listeners.discard(listener)
 
     @staticmethod
     def _wake(listeners: list[tuple[asyncio.AbstractEventLoop, asyncio.Event]]) -> None:

@@ -70,7 +70,7 @@ def test_read_timeline_returns_the_conflicts_of_the_schedule(
     client: TestClient, make_session: sessionmaker
 ) -> None:
     with make_session() as session:
-        unit_of_work = SqlUnitOfWork(session, InProcessScheduleEvents())
+        unit_of_work = SqlUnitOfWork(session, InProcessScheduleEvents(lambda: "0"))
         for vehicle_id, start_s, block_id, platform_id in (
             ("V1", 28800, "B1", "P1A"),
             ("V2", 28810, "B2", "P1B"),

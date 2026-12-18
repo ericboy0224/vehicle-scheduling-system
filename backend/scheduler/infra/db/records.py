@@ -1,4 +1,4 @@
-from sqlalchemy import CheckConstraint, ForeignKey, Identity, Text
+from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Identity, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from scheduler.domain.track.track_map import BLOCKS
@@ -45,3 +45,14 @@ class PathNodeRecord(RecordBase):
     seq: Mapped[int] = mapped_column(primary_key=True)
     node_id: Mapped[str] = mapped_column(Text)
     stop_time_s: Mapped[int | None]
+
+
+class ScheduleVersionRecord(RecordBase):
+    __tablename__ = "schedule_versions"
+    __table_args__ = (
+        CheckConstraint("row_id = 1", name="row_id_single"),
+        CheckConstraint("version >= 0", name="version_range"),
+    )
+
+    row_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    version: Mapped[int] = mapped_column(BigInteger)

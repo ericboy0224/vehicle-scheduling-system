@@ -17,11 +17,15 @@ from scheduler.api.routers import (
 )
 from scheduler.infra.db.session import session_factory
 from scheduler.infra.schedule_events import InProcessScheduleEvents
-from scheduler.infra.unit_of_work import SqlUnitOfWork
+from scheduler.infra.unit_of_work import SqlUnitOfWork, read_schedule_version
 
 
 def create_app(make_session: Callable[[], Session] = session_factory) -> FastAPI:
-    schedule_events = InProcessScheduleEvents()
+    def stored_schedule_version() -> str:
+        with make_session() as session:
+            return read_schedule_version(session)
+
+    schedule_events = InProcessScheduleEvents(stored_schedule_version)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:

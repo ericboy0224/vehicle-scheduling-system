@@ -27,7 +27,7 @@ def test_list_conflicts_reports_conflicts_that_bypass_the_api(
     client: TestClient, make_session: sessionmaker
 ) -> None:
     with make_session() as session:
-        unit_of_work = SqlUnitOfWork(session, InProcessScheduleEvents())
+        unit_of_work = SqlUnitOfWork(session, InProcessScheduleEvents(lambda: "0"))
         first = unit_of_work.services.add(_service(28800, "Y", "B1", "P1A", vehicle_id="V1"))
         second = unit_of_work.services.add(_service(28810, "Y", "B2", "P1B", vehicle_id="V2"))
         session.commit()

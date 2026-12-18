@@ -6,7 +6,7 @@ from scheduler.api import deps
 from scheduler.api.errors import service_fields
 from scheduler.api.schemas.errors import SERVER_ERROR_RESPONSES, error_responses
 from scheduler.api.schemas.services import Service, ServiceChange, ServiceImpact
-from scheduler.app.ports import ScheduleEvents, UnitOfWork
+from scheduler.app.ports import UnitOfWork
 from scheduler.app.use_cases import services
 from scheduler.domain.schedule.service import ServiceInput
 
@@ -29,10 +29,9 @@ SCHEDULE_VERSION_RESPONSES: dict[int | str, dict[str, Any]] = {
 @router.get("", responses=SCHEDULE_VERSION_RESPONSES)
 def list_services(
     unit_of_work: CurrentUnitOfWork,
-    events: Annotated[ScheduleEvents, Depends(deps.schedule_events)],
     response: Response,
 ) -> list[Service]:
-    response.headers[SCHEDULE_VERSION_HEADER] = events.version()
+    response.headers[SCHEDULE_VERSION_HEADER] = unit_of_work.schedule_version()
     return [
         Service.model_validate(service.model_dump())
         for service in services.list_services(unit_of_work)
