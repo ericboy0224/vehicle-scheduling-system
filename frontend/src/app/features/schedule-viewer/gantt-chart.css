@@ -65,6 +65,7 @@ mat-button-toggle-group {
 
 .content {
   position: relative;
+  isolation: isolate;
   width: calc(var(--label-width) + var(--track-width));
 }
 
@@ -98,14 +99,13 @@ mat-button-toggle-group {
   position: absolute;
   top: 2px;
   transform: translateX(-50%);
-  font:
-    11px 'Roboto Mono',
-    monospace;
+  font: var(--tick-font);
   color: #5b6168;
   white-space: nowrap;
 }
 
-.tick.edge {
+.tick.edge,
+.tick.covered {
   visibility: hidden;
 }
 
@@ -161,6 +161,7 @@ mat-button-toggle-group {
   white-space: nowrap;
   overflow: hidden;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  z-index: 2;
   --mat-button-text-label-text-color: #fff;
 }
 
@@ -201,7 +202,7 @@ mat-button-toggle-group {
     700 9px/12px Roboto,
     sans-serif;
   text-align: center;
-  z-index: 1;
+  z-index: 2;
 }
 
 .yard-gap {
@@ -218,6 +219,7 @@ mat-button-toggle-group {
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
+  z-index: 2;
 }
 
 .now-layer {
@@ -226,8 +228,15 @@ mat-button-toggle-group {
   bottom: 0;
   left: var(--label-width);
   width: var(--track-width);
-  z-index: 4;
   pointer-events: none;
+}
+
+.now-line-layer {
+  z-index: 1;
+}
+
+.now-tag-layer {
+  z-index: 4;
 }
 
 .now {
@@ -239,7 +248,7 @@ mat-button-toggle-group {
   will-change: transform;
 }
 
-.now::before {
+.now-line::before {
   content: '';
   position: absolute;
   top: 0;
@@ -256,9 +265,9 @@ mat-button-toggle-group {
   transform: translateX(-50%);
   background: #ba1a1a;
   color: #fff;
-  font-size: 11px;
+  font: var(--now-tag-font);
   line-height: 16px;
-  padding: 1px 7px;
+  padding: 1px var(--now-tag-padding);
   border-radius: 9px;
   white-space: nowrap;
 }

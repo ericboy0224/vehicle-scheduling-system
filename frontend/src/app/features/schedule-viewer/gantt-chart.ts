@@ -9,6 +9,7 @@ import {
 import { MatButton } from '@angular/material/button';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
 import { clock, hourMinute } from '../../shared/clock';
+import { textWidth } from '../../shared/text-width';
 import { OverviewStrip } from './overview-strip';
 import {
   barFont,
@@ -25,6 +26,10 @@ import {
 } from './schedule-viewer-store';
 
 const tickEdgePx = 20;
+const tickFont = "11px 'Roboto Mono', monospace";
+const nowTagFont = '11px Roboto, sans-serif';
+const nowTagPaddingPx = 7;
+const nowTagGapPx = 4;
 
 export interface Cut {
   before: number;
@@ -39,6 +44,9 @@ export interface Cut {
     '[style.--conflict-border.px]': 'conflictBorderPx',
     '[style.--gap-font]': 'gapFont',
     '[style.--gap-border.px]': 'gapBorderPx',
+    '[style.--tick-font]': 'tickFont',
+    '[style.--now-tag-font]': 'nowTagFont',
+    '[style.--now-tag-padding.px]': 'nowTagPaddingPx',
   },
   imports: [MatButton, MatButtonToggle, MatButtonToggleGroup, OverviewStrip],
   selector: 'app-gantt-chart',
@@ -56,6 +64,9 @@ export class GanttChart {
   protected readonly conflictBorderPx = conflictBorderPx;
   protected readonly gapPaddingPx = gapPaddingPx;
   protected readonly gapBorderPx = gapBorderPx;
+  protected readonly tickFont = tickFont;
+  protected readonly nowTagFont = nowTagFont;
+  protected readonly nowTagPaddingPx = nowTagPaddingPx;
   private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
   private readonly corner = viewChild.required<ElementRef<HTMLElement>>('corner');
 
@@ -106,6 +117,16 @@ export class GanttChart {
   protected atEdge(left: number): boolean {
     const shown = left - this.store.scrollLeft();
     return shown < tickEdgePx || shown > this.store.viewWidth() - tickEdgePx;
+  }
+
+  protected underNowTag(tick: { label: string; left: number }): boolean {
+    const nowLeft = this.store.nowLeft();
+    if (nowLeft === null) {
+      return false;
+    }
+    const tagHalf = textWidth(this.nowLabel(), nowTagFont) / 2 + nowTagPaddingPx;
+    const tickHalf = textWidth(tick.label, tickFont) / 2;
+    return Math.abs(tick.left - nowLeft) < tagHalf + tickHalf + nowTagGapPx;
   }
 
   protected scrolled(): void {

@@ -233,6 +233,21 @@ describe('ScheduleViewerPage', () => {
     expect(text(element.querySelector('.now-tag'))).toBe('Now 08:12');
   });
 
+  it('should draw the current time line under the bars and keep the Now tag over the ticks', async () => {
+    await answer();
+    const zIndex = (selector: string) =>
+      Number(getComputedStyle(element.querySelector(selector) as HTMLElement).zIndex);
+    expect(text(element.querySelector('.now-line-layer'))).toBe('');
+    expect(zIndex('.now-line-layer')).toBeLessThan(zIndex('button.bar'));
+    expect(zIndex('.now-line-layer')).toBeLessThan(zIndex('.yard-gap'));
+    expect(zIndex('.now-tag-layer')).toBeGreaterThan(zIndex('.axis'));
+    await click(button('15 min'));
+    const covered = Array.from(element.querySelectorAll('.tick'))
+      .filter((tick) => tick.classList.contains('covered'))
+      .map(text);
+    expect(covered).toEqual(['08:15']);
+  });
+
   it('should show no line and a note when the current time is outside the chart', async () => {
     vi.setSystemTime(new Date(2026, 11, 18, 7, 12, 0));
     fixture = TestBed.createComponent(ScheduleViewerPage);

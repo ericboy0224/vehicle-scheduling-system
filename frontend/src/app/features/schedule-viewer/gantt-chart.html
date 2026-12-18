@@ -50,6 +50,16 @@
   (scroll)="scrolled()"
 >
   <div class="content">
+    @if (store.nowLeft() !== null) {
+      <div class="now-layer now-line-layer" aria-hidden="true">
+        <div class="now now-line" [style.transform]="nowTransform()"></div>
+      </div>
+      <div class="now-layer now-tag-layer" aria-hidden="true">
+        <div class="now" [style.transform]="nowTransform()">
+          <span class="now-tag">{{ nowLabel() }}</span>
+        </div>
+      </div>
+    }
     <div class="axis">
       <span #corner class="corner"></span>
       <div class="ticks">
@@ -58,6 +68,7 @@
             class="tick"
             [class.hour]="tick.hour"
             [class.edge]="atEdge(tick.left)"
+            [class.covered]="underNowTag(tick)"
             [style.left.px]="tick.left"
             >{{ tick.label }}</span
           >
@@ -116,13 +127,6 @@
               >
             }
           }
-        </div>
-      </div>
-    }
-    @if (store.nowLeft() !== null) {
-      <div class="now-layer" aria-hidden="true">
-        <div class="now" [style.transform]="nowTransform()">
-          <span class="now-tag">{{ nowLabel() }}</span>
         </div>
       </div>
     }
