@@ -3,6 +3,12 @@ import sys
 from collections.abc import Iterable
 from pathlib import Path
 
+from scheduler.domain.timeline.timeline import (
+    DEPARTURE_MINIMUM,
+    LOW_BATTERY_THRESHOLD,
+    MAX_BATTERY_LEVEL,
+    START_BATTERY_LEVEL,
+)
 from scheduler.domain.track.track_map import (
     BLOCKS,
     INTERLOCK_GROUPS,
@@ -36,6 +42,10 @@ def track_map_source() -> str:
         "export const interlockGroups: readonly (readonly NodeId[])[] = [",
         *(f"  {_list(group)}," for group in groups),
         "];",
+        f"export const startBatteryLevel = {START_BATTERY_LEVEL};",
+        f"export const maxBatteryLevel = {MAX_BATTERY_LEVEL};",
+        f"export const lowBatteryThreshold = {LOW_BATTERY_THRESHOLD};",
+        f"export const departureMinimum = {DEPARTURE_MINIMUM};",
     ]
     return "\n".join(lines) + "\n"
 

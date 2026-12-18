@@ -363,7 +363,7 @@ The coordinator answered the open questions of the T-3 backend worker, and the u
 5. A path has two nodes or more. A shorter path gives 422.
 6. A stop time is from 0 to 3600 seconds, the same upper limit as a traversal time (Q-20). A value outside the range gives 422. The API, the domain, and a database CHECK hold the range.
 7. A service ID above the 32-bit integer range gives 404 on `GET`, `PUT`, and `DELETE`, the same as any unknown service.
-8. `make codegen` writes the nodes, the adjacency list, and the interlock groups from the backend domain constants into a TypeScript file in the frontend domain layer. The frontend never copies them by hand. The node coordinates of the track map drawing stay a frontend constant.
+8. `make codegen` writes the nodes, the adjacency list, and the interlock groups from the backend domain constants into a TypeScript file in the frontend domain layer. It also writes the battery constants: the starting battery level, the maximum battery level, the low-battery threshold, and the departure minimum. The frontend never copies them by hand. The node coordinates of the track map drawing stay a frontend constant.
 
 Trade-off: Codegen adds one more generated file, but the frontend and the backend cannot disagree about which path is valid.
 

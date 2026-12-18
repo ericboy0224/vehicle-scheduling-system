@@ -114,7 +114,7 @@ The simple-english linter marks the word harness as a slop word. In this project
 |---|---|
 | make contract | Writes contracts/openapi.json from the backend application. |
 | make client | Writes frontend/src/app/data-access/generated from the contract. |
-| make track-map | Writes the track map file frontend/src/app/domain/generated/track-map.ts from backend/scheduler/domain/track. |
+| make track-map | Writes the track map file frontend/src/app/domain/generated/track-map.ts from backend/scheduler/domain/track and the battery constants of backend/scheduler/domain/timeline. |
 | make codegen | Runs the three commands in order. |
 | make arch | Runs the backend layer check and the frontend layer check. |
 

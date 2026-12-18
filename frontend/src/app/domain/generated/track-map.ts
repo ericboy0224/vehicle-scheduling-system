@@ -38,3 +38,7 @@ export const interlockGroups: readonly (readonly NodeId[])[] = [
   ['B3', 'B4', 'B13', 'B14'],
   ['B7', 'B8', 'B9', 'B10'],
 ];
+export const startBatteryLevel = 80;
+export const maxBatteryLevel = 100;
+export const lowBatteryThreshold = 30;
+export const departureMinimum = 80;

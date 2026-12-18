@@ -188,7 +188,7 @@ frontend/
 3. Run `make client`. The command writes `frontend/src/app/data-access/generated`.
 4. Commit the contract and the generated client with the backend change.
 
-The command `make track-map` writes `frontend/src/app/domain/generated/track-map.ts` from `backend/scheduler/domain/track`. The command `make codegen` runs all three steps. A backend unit test fails if the track map file is stale.
+The command `make track-map` writes `frontend/src/app/domain/generated/track-map.ts` from `backend/scheduler/domain/track` and the battery constants of `backend/scheduler/domain/timeline`. The command `make codegen` runs all three steps. A backend unit test fails if the track map file is stale.
 
 If the contract and the generated client differ in a pull request, the change is not complete.
 

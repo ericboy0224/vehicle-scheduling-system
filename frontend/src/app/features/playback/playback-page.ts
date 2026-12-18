@@ -15,14 +15,13 @@ import {
   MatTable,
 } from '@angular/material/table';
 import { conflictTitles } from '../../data-access/gateways/conflicts-gateway';
+import { lowBatteryThreshold } from '../../domain/generated/track-map';
 import { playbackSpeeds, type PlaybackSpeed, type VehicleState } from '../../domain/playback';
 import { isBlock, isYard } from '../../domain/track-graph';
 import { clock } from '../../shared/clock';
 import { plural } from '../../shared/plural';
 import { TrackMap } from '../../shared/track-map/track-map';
 import { PlaybackStore } from './playback-store';
-
-export const lowBatteryThreshold = 30;
 
 export function activityText(vehicle: VehicleState): string {
   switch (vehicle.activity) {
