@@ -124,6 +124,20 @@ h1 {
   color: #1a1c1e;
 }
 
+@media (max-width: 599px) {
+  .search,
+  .chips,
+  .count {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  .time {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
 .notice {
   background: #d8e2ff;
   color: #001a41;
@@ -154,7 +168,7 @@ table {
 th,
 td {
   border-bottom: 1px solid #e1e5ec;
-  padding: 6px 16px;
+  padding: 2px 16px;
   text-align: left;
 }
 
@@ -204,6 +218,11 @@ tr.selected:hover td {
 .actions {
   white-space: nowrap;
   text-align: right;
+  --mat-icon-button-state-layer-size: 36px;
+}
+
+.actions button {
+  padding: 6px;
 }
 
 .hidden-label {
