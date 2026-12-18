@@ -220,6 +220,16 @@ Two or more features use each piece in this table. Look here before you write a 
 | docker-compose.yml | Starts the db, backend, and frontend containers. The backend waits for the db health check. The backend container runs `alembic upgrade head` before it starts uvicorn. |
 | .github/workflows/ci.yml | The CI workflow. docs/harness.md describes its jobs. |
 
+## Walk-through
+
+The folder `tools/walk-through` holds the walk-through (D-39). It is outside every layer. No backend or frontend file imports it. It reaches the app only through HTTP and Docker Compose, as a user does.
+
+| File | Job |
+|---|---|
+| `tools/walk-through/walk_through.py` | Starts and stops the app, waits for the health check, and opens the browser. |
+
+The skill `.claude/skills/walk-through/SKILL.md` tells the agent how to run the script.
+
 ## API contract and codegen
 
 1. Change a router or a schema in `backend/scheduler/api`.

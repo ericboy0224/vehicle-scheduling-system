@@ -16,6 +16,7 @@ jobs:
           python-version: "3.13"
       - run: make hygiene
       - run: make hygiene-test
+      - run: python3 -m unittest discover -s tools/walk-through
       - name: Commit check on a pull request
         if: github.event_name == 'pull_request'
         env:
@@ -55,6 +56,8 @@ jobs:
       - run: poetry install
       - run: poetry run ruff check .
       - run: poetry run ruff format --check .
+      - run: poetry run ruff check --config ruff.toml ../tools/walk-through
+      - run: poetry run ruff format --check --config ruff.toml ../tools/walk-through
       - run: poetry run pytest
       - run: poetry run lint-imports
       - run: poetry run alembic upgrade head --sql

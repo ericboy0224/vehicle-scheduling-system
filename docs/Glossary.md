@@ -179,6 +179,7 @@ This file is the single source of names for documents and code. One concept has 
 | CI workflow | The GitHub Actions file .github/workflows/ci.yml. It runs every check of the harness on each push and pull request. | |
 | Kept comment | A comment that starts with `keep:`. Only a human notice can ask for it. | |
 | Human notice | A direct written request from a human, in the chat or in an issue. | |
+| Walk-through | The project skill /walk-through. It starts the app with Docker Compose and opens the pages (D-39). | `walkthrough`, `onboarding` |
 
 ## Process terms
 

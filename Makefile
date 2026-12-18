@@ -1,4 +1,4 @@
-.PHONY: hooks hygiene hygiene-test dup contract client track-map codegen arch check check-fast check-backend check-backend-fast check-frontend check-frontend-fast
+.PHONY: hooks hygiene hygiene-test dup check-walk-through contract client track-map codegen arch check check-fast check-backend check-backend-fast check-frontend check-frontend-fast
 
 hooks:
 	git config core.hooksPath .githooks
@@ -27,9 +27,14 @@ arch:
 	cd backend && poetry run lint-imports
 	cd frontend && pnpm exec depcruise src --config .dependency-cruiser.cjs
 
-check: hygiene hygiene-test dup check-backend check-frontend
+check: hygiene hygiene-test dup check-walk-through check-backend check-frontend
 
 check-fast: check-backend-fast check-frontend-fast
+
+check-walk-through:
+	python3 -m unittest discover -s tools/walk-through
+	cd backend && poetry run ruff check --config ruff.toml ../tools/walk-through
+	cd backend && poetry run ruff format --check --config ruff.toml ../tools/walk-through
 
 check-backend: check-backend-fast
 	cd backend && poetry run pytest
