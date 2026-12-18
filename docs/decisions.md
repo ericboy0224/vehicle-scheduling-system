@@ -321,6 +321,8 @@ Trade-off: The page has two views of the same data, so it needs more tests. The 
 
 After each successful commit, the backend sends a small event on `GET /events`: the schedule changed, with a new version. The Schedule Viewer and the service list of the Schedule Editor read `GET /services` again when the version differs. The drawer keeps the values that the user is editing. A new connection first gets the current version, so a client misses no change after a reconnect.
 
+`GET /services` also returns the schedule version in the `Schedule-Version` response header. The router reads the version before it reads the services, so the version is never newer than the data. A store keeps this version with the data on the screen. A schedule event with the same version causes no read. During a read, the store waits for the result before it compares the versions. The page load and the event of an own write then cause one read each, and a write that commits during a read causes one more read.
+
 The application layer owns a `ScheduleEvents` port. The unit of work calls it after a commit. The first adapter broadcasts inside one backend process. A later adapter can use PostgreSQL `LISTEN` and `NOTIFY` for several processes, with no change to the API.
 
 Trade-off: The events route is the only async route, and nginx needs no buffering on it. The API contract cannot describe the stream, so the frontend gateway for it is written by hand. Safety does not depend on the events: each write still checks for new conflicts (D-26).

@@ -25,7 +25,7 @@ describe('ScheduleViewerStore', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 11, 18, 8, 12, 0));
     gateway = new FakeServicesGateway();
-    version = signal<string | undefined>('a-0');
+    version = signal<string | undefined>(undefined);
     TestBed.configureTestingModule({
       providers: [
         ScheduleViewerStore,
@@ -130,6 +130,7 @@ describe('ScheduleViewerStore', () => {
   it('should read again on a new version and keep the old data during the read', async () => {
     await answer();
     expect([gateway.reads.length, store.serviceList().length]).toEqual([1, 4]);
+    gateway.version = 'a-1';
     version.set('a-1');
     await wait();
     expect(gateway.reads).toHaveLength(2);
@@ -138,16 +139,27 @@ describe('ScheduleViewerStore', () => {
     expect(store.serviceList().map((service) => service.service_id)).toEqual([301]);
   });
 
-  it('should not read for the version on the screen', async () => {
+  it('should not read for the first event when it has the version on the screen', async () => {
     await answer();
     version.set('a-0');
     await wait();
+    expect(gateway.reads).toHaveLength(1);
+    version.set('a-1');
+    await wait();
+    expect(gateway.reads).toHaveLength(2);
+  });
+
+  it('should wait for a read before it compares a new version', async () => {
+    version.set('a-0');
+    await wait();
+    await answer();
     expect(gateway.reads).toHaveLength(1);
   });
 
   it('should keep the old data when a read fails', async () => {
     await answer();
     expect(store.serviceList()).toHaveLength(4);
+    gateway.version = 'a-1';
     version.set('a-1');
     await wait();
     gateway.reads[1].reject(new Error('down'));

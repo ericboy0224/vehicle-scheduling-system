@@ -31,6 +31,7 @@ export const minStopTimeS = stopTimeRange.minimum;
 export const maxStopTimeS = stopTimeRange.maximum;
 export const maxStartS = ServiceInputSchema.properties.start_s.maximum;
 export const vehicleIdPattern = new RegExp(ServiceInputSchema.properties.vehicle_id.pattern);
+export const scheduleVersionHeader = 'Schedule-Version';
 
 function isResponse<T>(event: HttpEvent<T>): event is HttpResponse<T> {
   return event.type === HttpEventType.Response;
@@ -40,8 +41,14 @@ function isResponse<T>(event: HttpEvent<T>): event is HttpResponse<T> {
 export class ServicesGateway {
   private readonly http = inject(HttpClient);
 
-  list(): Promise<Service[]> {
-    return listServices({ throwOnError: true }).then(({ data }) => data, rejectWithErrorResponse);
+  list(): Promise<{ services: Service[]; version: string | null }> {
+    return listServices({ throwOnError: true }).then(
+      ({ data, response }) => ({
+        services: data,
+        version: response.headers.get(scheduleVersionHeader),
+      }),
+      rejectWithErrorResponse,
+    );
   }
 
   create(service: ServiceInput): Promise<Service> {

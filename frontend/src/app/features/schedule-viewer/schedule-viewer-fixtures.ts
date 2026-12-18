@@ -31,10 +31,14 @@ export const services = [
 ];
 
 export class FakeServicesGateway {
+  version = 'a-0';
   readonly reads: { resolve: (services: Service[]) => void; reject: (error: unknown) => void }[] =
     [];
 
-  list(): Promise<Service[]> {
-    return new Promise((resolve, reject) => this.reads.push({ resolve, reject }));
+  list(): Promise<{ services: Service[]; version: string }> {
+    const version = this.version;
+    return new Promise((resolve, reject) =>
+      this.reads.push({ resolve: (services) => resolve({ services, version }), reject }),
+    );
   }
 }

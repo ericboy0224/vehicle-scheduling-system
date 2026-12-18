@@ -1,7 +1,8 @@
-import { computed, inject, Injectable, linkedSignal, resource, signal } from '@angular/core';
+import { computed, inject, Injectable, linkedSignal, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map, timer } from 'rxjs';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
+import { serviceListResource } from '../../data-access/stores/service-list';
 import { type Service, ServicesGateway } from '../../data-access/gateways/services-gateway';
 import { isBlock, isPlatform, isYard, stationIds, stationOf } from '../../domain/track-graph';
 import { clock } from '../../shared/clock';
@@ -104,10 +105,7 @@ export class ScheduleViewerStore {
   private readonly gateway = inject(ServicesGateway);
   private readonly events = inject(ScheduleEventsGateway);
 
-  readonly services = resource({
-    params: () => ({ version: this.events.version() }),
-    loader: () => this.gateway.list(),
-  });
+  readonly services = serviceListResource(this.gateway, this.events);
   readonly shownServices = linkedSignal<Service[] | undefined, Service[] | undefined>({
     source: () => (this.services.hasValue() ? this.services.value() : undefined),
     computation: (services, previous) => services ?? previous?.value,

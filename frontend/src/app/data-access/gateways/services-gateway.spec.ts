@@ -54,8 +54,8 @@ describe('ServicesGateway', () => {
     const services = gateway.list();
     const request = await vi.waitFor(() => httpTesting.expectOne(servicesUrl));
     expect(request.request.method).toBe('GET');
-    request.flush([service]);
-    expect(await services).toEqual([service]);
+    request.flush([service], { headers: { 'Schedule-Version': 'a-3' } });
+    expect(await services).toEqual({ services: [service], version: 'a-3' });
   });
 
   it('should create a service', async () => {

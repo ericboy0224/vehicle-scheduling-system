@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { signal, type WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Observable, type Subscriber } from 'rxjs';
 import { type Block, BlocksGateway } from '../../data-access/gateways/blocks-gateway';
@@ -69,13 +69,23 @@ class FakeServicesGateway {
   readonly createCalls: ServiceInput[] = [];
   readonly updateCalls: [number, ServiceInput][] = [];
   readonly deleteCalls: number[] = [];
+  version = 'a-0';
   listCount = 0;
   holdWrites = false;
   release: (() => void) | null = null;
 
-  list(): Promise<Service[]> {
+  holdReads = false;
+  releaseRead: (() => void) | null = null;
+
+  list(): Promise<{ services: Service[]; version: string }> {
     this.listCount += 1;
-    return Promise.resolve(this.services);
+    const version = this.version;
+    if (!this.holdReads) {
+      return Promise.resolve({ services: this.services, version });
+    }
+    return new Promise((resolve) => {
+      this.releaseRead = () => resolve({ services: this.services, version });
+    });
   }
 
   dryRun(change: ServiceChange): Observable<ServiceImpact> {
@@ -114,7 +124,14 @@ class FakeServicesGateway {
 
   private write<T>(result: T): Promise<T> {
     return new Promise((resolve, reject) => {
-      const settle = () => (this.failure === null ? resolve(result) : reject(this.failure));
+      const settle = () => {
+        if (this.failure !== null) {
+          reject(this.failure);
+          return;
+        }
+        this.version = `a-${Number(this.version.slice(2)) + 1}`;
+        resolve(result);
+      };
       if (this.holdWrites) {
         this.release = settle;
       } else {
@@ -136,6 +153,7 @@ class FakeBlocksGateway {
 describe('ScheduleEditorStore', () => {
   let gateway: FakeServicesGateway;
   let store: ScheduleEditorStore;
+  let version: WritableSignal<string | undefined>;
 
   async function wait(ms = 0): Promise<void> {
     TestBed.tick();
@@ -155,12 +173,13 @@ describe('ScheduleEditorStore', () => {
   beforeEach(async () => {
     vi.useFakeTimers();
     gateway = new FakeServicesGateway();
+    version = signal<string | undefined>(undefined);
     TestBed.configureTestingModule({
       providers: [
         ScheduleEditorStore,
         { provide: ServicesGateway, useValue: gateway },
         { provide: BlocksGateway, useValue: new FakeBlocksGateway() },
-        { provide: ScheduleEventsGateway, useValue: { version: signal('a-0') } },
+        { provide: ScheduleEventsGateway, useValue: { version } },
       ],
     });
     store = TestBed.inject(ScheduleEditorStore);
@@ -297,6 +316,51 @@ describe('ScheduleEditorStore', () => {
     expect(gateway.createCalls).toHaveLength(1);
     expect(store.drawer()).toBeNull();
     expect(gateway.listCount).toBe(listCount + 1);
+  });
+
+  it('should read the list once on page load and once for the event of its version', async () => {
+    expect(gateway.listCount).toBe(1);
+    version.set('a-0');
+    await wait();
+    expect(gateway.listCount).toBe(1);
+    version.set('a-1');
+    await wait();
+    expect(gateway.listCount).toBe(2);
+  });
+
+  it('should not read again for the event of its own write', async () => {
+    version.set('a-0');
+    fillNewService();
+    await wait(dryRunDelayMs);
+    gateway.answer([]);
+    await wait();
+    gateway.holdWrites = true;
+    const saved = store.save();
+    await wait();
+    gateway.release?.();
+    version.set('a-1');
+    await saved;
+    await wait();
+    expect(gateway.listCount).toBe(2);
+    expect(store.serviceList().map((service) => service.service_id)).toContain(201);
+  });
+
+  it('should read again when a write commits between the version and the services', async () => {
+    version.set('a-0');
+    await wait();
+    gateway.holdReads = true;
+    store.reload();
+    await wait();
+    gateway.version = 'a-1';
+    version.set('a-1');
+    await wait();
+    expect(gateway.listCount).toBe(2);
+    gateway.holdReads = false;
+    gateway.releaseRead?.();
+    await wait();
+    expect(gateway.listCount).toBe(3);
+    await wait();
+    expect(gateway.listCount).toBe(3);
   });
 
   it('should block Save after an edit until the new dry run answers', async () => {

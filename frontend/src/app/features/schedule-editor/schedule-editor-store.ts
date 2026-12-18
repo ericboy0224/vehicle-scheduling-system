@@ -3,6 +3,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { switchMap, timer } from 'rxjs';
 import { BlocksGateway } from '../../data-access/gateways/blocks-gateway';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
+import { serviceListResource } from '../../data-access/stores/service-list';
 import { type ErrorResponse, toErrorResponse } from '../../data-access/gateways/error-response';
 import {
   maxStartS,
@@ -87,10 +88,7 @@ export class ScheduleEditorStore {
   private readonly blocksGateway = inject(BlocksGateway);
   private readonly events = inject(ScheduleEventsGateway);
 
-  readonly services = resource({
-    params: () => ({ version: this.events.version() }),
-    loader: () => this.gateway.list(),
-  });
+  readonly services = serviceListResource(this.gateway, this.events);
   readonly blocks = resource({ loader: () => this.blocksGateway.list() });
 
   readonly shownServices = linkedSignal<Service[] | undefined, Service[] | undefined>({

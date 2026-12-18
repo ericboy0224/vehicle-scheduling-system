@@ -139,6 +139,7 @@ frontend/
       generated-client.ts
       gateways/
       stores/
+        service-list.ts
     shared/
     features/
       schedule-editor/

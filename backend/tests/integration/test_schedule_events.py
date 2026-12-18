@@ -10,11 +10,15 @@ import httpx
 import pytest
 import uvicorn
 from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 
 from scheduler.api import deps
 from scheduler.api.routers.events import stream_schedule_events
+from scheduler.app.ports import UnitOfWork
+from scheduler.app.use_cases import services
+from scheduler.domain.schedule.service import TimedService
 from scheduler.domain.track.block import Block
 from scheduler.infra.schedule_events import InProcessScheduleEvents
 from scheduler.infra.unit_of_work import SqlUnitOfWork
@@ -243,3 +247,31 @@ def test_stream_ends_when_app_shuts_down(app: FastAPI) -> None:
         return [first.raw_data, late]
 
     assert asyncio.run(stream_until_shutdown()) == [events.version(), None]
+
+
+def test_service_list_names_its_schedule_version(app: FastAPI) -> None:
+    client = TestClient(app)
+    before = client.get("/services").headers["schedule-version"]
+    client.post("/services", json=OUTBOUND).raise_for_status()
+
+    after = client.get("/services").headers["schedule-version"]
+
+    assert before != after == _schedule_events(app).version()
+
+
+def test_service_list_reads_the_version_before_the_services(
+    monkeypatch: pytest.MonkeyPatch, app: FastAPI
+) -> None:
+    events = _schedule_events(app)
+    before = events.version()
+    list_services = services.list_services
+
+    def commit_during_read(unit_of_work: UnitOfWork) -> list[TimedService]:
+        events.publish()
+        return list_services(unit_of_work)
+
+    monkeypatch.setattr(services, "list_services", commit_during_read)
+
+    response = TestClient(app).get("/services")
+
+    assert response.headers["schedule-version"] == before != events.version()
