@@ -16,6 +16,10 @@ class Block(BaseModel):
     traversal_time_s: TraversalTime
 
 
+def traversal_times_by_block(blocks: Sequence[Block]) -> dict[str, int]:
+    return {block.block_id: block.traversal_time_s for block in blocks}
+
+
 class UnknownBlockError(Exception):
     def __init__(self, block_id: str, position: int) -> None:
         super().__init__(f"Block {block_id} does not exist.")

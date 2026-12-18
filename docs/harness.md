@@ -13,7 +13,7 @@ The harness is the set of files that keep agents and humans on the same rules. I
 | Fast check | tools/hygiene/fast_check.py | Runs `make check-fast` for the backend or the frontend when a file in it changed. |
 | Guard | tools/hygiene/guard.py | Runs before a tool call. Blocks an edit of a generated file and a dev or build command. |
 | Hygiene check | tools/hygiene/check.py | Rejects non-English text, comments, avoided words, full names in paths, banned calls, native controls, missing paths in docs, decision IDs without a heading, and wrong ticket rows. |
-| Layer check, backend | backend/.importlinter | Rejects imports that break a backend layer. |
+| Layer check, backend | backend/.importlinter | Rejects imports that break a backend layer, and an import from one router into another. |
 | Layer check, frontend | frontend/.dependency-cruiser.cjs | Rejects imports that break a frontend layer. |
 | Commit check | tools/hygiene/commit_msg.py, .githooks/commit-msg | Rejects a commit message that breaks the format below. |
 | Codegen | Makefile, frontend/openapi-ts.config.ts, backend/scheduler/track_codegen.py | Makes the API contract, the generated client, and the track map file. |

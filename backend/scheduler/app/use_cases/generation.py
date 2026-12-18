@@ -8,6 +8,7 @@ from scheduler.domain.generation.generation import (
     minimum_interval,
 )
 from scheduler.domain.schedule.service import ServiceInput, TimedService
+from scheduler.domain.track.block import traversal_times_by_block
 
 
 class ScheduleChangedError(Exception):
@@ -17,18 +18,14 @@ class ScheduleChangedError(Exception):
         )
 
 
-def _traversal_times(unit_of_work: UnitOfWork) -> dict[str, int]:
-    return {block.block_id: block.traversal_time_s for block in unit_of_work.blocks.list_all()}
-
-
 def read_minimum_interval(unit_of_work: UnitOfWork) -> int:
-    return minimum_interval(_traversal_times(unit_of_work))
+    return minimum_interval(traversal_times_by_block(unit_of_work.blocks.list_all()))
 
 
 def dry_run_generation(
     unit_of_work: UnitOfWork, request: GenerationInput
 ) -> tuple[GenerationPreview, int]:
-    preview = generate(request, _traversal_times(unit_of_work))
+    preview = generate(request, traversal_times_by_block(unit_of_work.blocks.list_all()))
     return preview, len(unit_of_work.services.list_all())
 
 
@@ -38,7 +35,7 @@ def apply_generation(
     unit_of_work.lock_schedule()
     if unit_of_work.schedule_version() != version:
         raise ScheduleChangedError
-    traversal_times = _traversal_times(unit_of_work)
+    traversal_times = traversal_times_by_block(unit_of_work.blocks.list_all())
     preview = generate(request, traversal_times)
     if preview.conflicts:
         raise NewConflictError(preview.conflicts)

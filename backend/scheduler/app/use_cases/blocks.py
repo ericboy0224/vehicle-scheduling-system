@@ -6,7 +6,11 @@ from scheduler.domain.conflicts.conflict import (
     new_conflicts,
 )
 from scheduler.domain.schedule.service import TimedService, time_service
-from scheduler.domain.track.block import Block, check_traversal_time_changes
+from scheduler.domain.track.block import (
+    Block,
+    check_traversal_time_changes,
+    traversal_times_by_block,
+)
 from scheduler.domain.track.track_map import BLOCKS
 
 
@@ -21,11 +25,11 @@ def dry_run_traversal_times(
     unit_of_work: UnitOfWork, changes: list[Block]
 ) -> tuple[list[Block], list[Conflict], list[ServiceTimeChange]]:
     check_traversal_time_changes(changes)
-    current = {block.block_id: block.traversal_time_s for block in unit_of_work.blocks.list_all()}
+    current = traversal_times_by_block(unit_of_work.blocks.list_all())
     changes = [
         change for change in changes if current.get(change.block_id) != change.traversal_time_s
     ]
-    changed = {change.block_id: change.traversal_time_s for change in changes}
+    changed = traversal_times_by_block(changes)
     proposed = {**current, **changed}
     services = unit_of_work.services.list_all()
     paths = {service.service_id: {node.node_id for node in service.path} for service in services}

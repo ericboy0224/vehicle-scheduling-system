@@ -89,6 +89,7 @@ backend/
         timeline.py
       deps.py
       errors.py
+      schedule_version.py
     infra/
       db/
         base.py

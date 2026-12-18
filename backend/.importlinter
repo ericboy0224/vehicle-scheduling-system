@@ -46,3 +46,9 @@ forbidden_modules =
     alembic
     psycopg
     scheduler.config
+
+[importlinter:contract:routers-are-independent]
+name = Routers do not import each other
+type = independence
+modules =
+    scheduler.api.routers.*

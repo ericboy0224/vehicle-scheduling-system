@@ -13,14 +13,11 @@ from scheduler.domain.schedule.service import (
     time_service,
 )
 from scheduler.domain.track.adjacency import check_path
-
-
-def _traversal_times(unit_of_work: UnitOfWork) -> dict[str, int]:
-    return {block.block_id: block.traversal_time_s for block in unit_of_work.blocks.list_all()}
+from scheduler.domain.track.block import traversal_times_by_block
 
 
 def list_services(unit_of_work: UnitOfWork) -> list[TimedService]:
-    traversal_times = _traversal_times(unit_of_work)
+    traversal_times = traversal_times_by_block(unit_of_work.blocks.list_all())
     timed = [time_service(service, traversal_times) for service in unit_of_work.services.list_all()]
     return sorted(timed, key=lambda service: (service.start_s, service.service_id or 0))
 
@@ -29,7 +26,7 @@ def get_service(unit_of_work: UnitOfWork, service_id: int) -> TimedService:
     service = unit_of_work.services.get(service_id)
     if service is None:
         raise UnknownServiceError(service_id)
-    return time_service(service, _traversal_times(unit_of_work))
+    return time_service(service, traversal_times_by_block(unit_of_work.blocks.list_all()))
 
 
 def dry_run_service_change(
@@ -44,7 +41,7 @@ def dry_run_service_change(
     after = [existing for existing in current if existing.service_id != replaces]
     if changed is not None:
         after.append(changed)
-    traversal_times = _traversal_times(unit_of_work)
+    traversal_times = traversal_times_by_block(unit_of_work.blocks.list_all())
     conflicts = new_conflicts(
         detect_conflicts(current, traversal_times), detect_conflicts(after, traversal_times)
     )

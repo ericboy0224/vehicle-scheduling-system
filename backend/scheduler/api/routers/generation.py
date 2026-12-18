@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Response, status
 
 from scheduler.api import deps
-from scheduler.api.routers.services import SCHEDULE_VERSION_HEADER, SCHEDULE_VERSION_RESPONSES
+from scheduler.api.schedule_version import SCHEDULE_VERSION_RESPONSES, send_schedule_version
 from scheduler.api.schemas.errors import SERVER_ERROR_RESPONSES, error_responses
 from scheduler.api.schemas.generation import GenerationPreview, MinimumInterval, ScheduleGeneration
 from scheduler.api.schemas.services import Service
@@ -20,7 +20,7 @@ CurrentUnitOfWork = Annotated[UnitOfWork, Depends(deps.unit_of_work)]
 
 @router.get("/minimum-interval", responses=SCHEDULE_VERSION_RESPONSES)
 def read_minimum_interval(unit_of_work: CurrentUnitOfWork, response: Response) -> MinimumInterval:
-    response.headers[SCHEDULE_VERSION_HEADER] = unit_of_work.schedule_version()
+    send_schedule_version(response, unit_of_work)
     return MinimumInterval(minimum_interval_s=generation.read_minimum_interval(unit_of_work))
 
 
@@ -30,7 +30,7 @@ def dry_run_schedule_generation(
     unit_of_work: CurrentUnitOfWork,
     response: Response,
 ) -> GenerationPreview:
-    response.headers[SCHEDULE_VERSION_HEADER] = unit_of_work.schedule_version()
+    send_schedule_version(response, unit_of_work)
     preview, removed = generation.dry_run_generation(unit_of_work, body)
     return GenerationPreview(**preview.model_dump(), removed_service_count=removed)
 

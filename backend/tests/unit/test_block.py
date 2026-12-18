@@ -7,6 +7,7 @@ from scheduler.domain.track.block import (
     EmptyChangesError,
     UnknownBlockError,
     check_traversal_time_changes,
+    traversal_times_by_block,
 )
 
 
@@ -47,3 +48,8 @@ def test_check_rejects_unknown_block_with_its_position(block_id: str) -> None:
         check_traversal_time_changes(_changes("B1", block_id))
 
     assert (error.value.block_id, error.value.position) == (block_id, 1)
+
+
+def test_traversal_times_by_block_maps_each_block_to_its_traversal_time() -> None:
+    blocks = [Block(block_id="B1", traversal_time_s=30), Block(block_id="B2", traversal_time_s=45)]
+    assert traversal_times_by_block(blocks) == {"B1": 30, "B2": 45}

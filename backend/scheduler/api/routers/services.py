@@ -1,9 +1,10 @@
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response, status
 
 from scheduler.api import deps
 from scheduler.api.errors import service_fields
+from scheduler.api.schedule_version import SCHEDULE_VERSION_RESPONSES, send_schedule_version
 from scheduler.api.schemas.errors import SERVER_ERROR_RESPONSES, error_responses
 from scheduler.api.schemas.services import Service, ServiceChange, ServiceImpact
 from scheduler.app.ports import UnitOfWork
@@ -13,17 +14,6 @@ from scheduler.domain.schedule.service import ServiceInput
 router = APIRouter(prefix="/services", tags=["services"], responses=SERVER_ERROR_RESPONSES)
 
 CurrentUnitOfWork = Annotated[UnitOfWork, Depends(deps.unit_of_work)]
-SCHEDULE_VERSION_HEADER = "Schedule-Version"
-SCHEDULE_VERSION_RESPONSES: dict[int | str, dict[str, Any]] = {
-    200: {
-        "headers": {
-            SCHEDULE_VERSION_HEADER: {
-                "description": "The schedule version before the read.",
-                "schema": {"type": "string"},
-            }
-        }
-    }
-}
 
 
 @router.get("", responses=SCHEDULE_VERSION_RESPONSES)
@@ -31,7 +21,7 @@ def list_services(
     unit_of_work: CurrentUnitOfWork,
     response: Response,
 ) -> list[Service]:
-    response.headers[SCHEDULE_VERSION_HEADER] = unit_of_work.schedule_version()
+    send_schedule_version(response, unit_of_work)
     return [
         Service.model_validate(service.model_dump())
         for service in services.list_services(unit_of_work)
