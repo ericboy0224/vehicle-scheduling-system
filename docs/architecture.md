@@ -68,6 +68,7 @@ backend/
         blocks.py
         conflicts.py
         services.py
+        timeline.py
     api/
       routers/
         blocks.py
@@ -75,11 +76,13 @@ backend/
         events.py
         health.py
         services.py
+        timeline.py
       schemas/
         blocks.py
         errors.py
         health.py
         services.py
+        timeline.py
       deps.py
       errors.py
     infra/

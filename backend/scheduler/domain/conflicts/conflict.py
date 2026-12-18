@@ -267,7 +267,12 @@ def detect_conflicts(
     services: Sequence[Service], traversal_times: Mapping[str, int]
 ) -> list[Conflict]:
     timed = [time_service(service, traversal_times) for service in services]
-    timelines = compute_timeline(timed)
+    return detect_timed_conflicts(timed, compute_timeline(timed))
+
+
+def detect_timed_conflicts(
+    timed: Sequence[TimedService], timelines: Sequence[VehicleTimeline]
+) -> list[Conflict]:
     return (
         detect_overlap_conflicts(timed)
         + detect_continuity_conflicts(timed)

@@ -612,10 +612,67 @@
           }
         }
       }
+    },
+    "/timeline": {
+      "get": {
+        "tags": [
+          "timeline"
+        ],
+        "summary": "Read Timeline",
+        "operationId": "read_timeline",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "headers": {
+              "Schedule-Version": {
+                "description": "The schedule version before the read.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Timeline"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "BatteryLevel": {
+        "properties": {
+          "time_s": {
+            "type": "integer",
+            "title": "Time S"
+          },
+          "level": {
+            "type": "integer",
+            "title": "Level"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time_s",
+          "level"
+        ],
+        "title": "BatteryLevel"
+      },
       "Block": {
         "properties": {
           "block_id": {
@@ -799,6 +856,41 @@
           "services"
         ],
         "title": "Impact"
+      },
+      "OccupancyInterval": {
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "title": "Node Id"
+          },
+          "start_s": {
+            "type": "integer",
+            "title": "Start S"
+          },
+          "end_s": {
+            "type": "integer",
+            "title": "End S"
+          },
+          "service_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "node_id",
+          "start_s",
+          "end_s",
+          "service_id"
+        ],
+        "title": "OccupancyInterval"
       },
       "PathNode": {
         "properties": {
@@ -1042,6 +1134,30 @@
         ],
         "title": "TimedService"
       },
+      "Timeline": {
+        "properties": {
+          "vehicles": {
+            "items": {
+              "$ref": "#/components/schemas/VehicleTimeline"
+            },
+            "type": "array",
+            "title": "Vehicles"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/Conflict"
+            },
+            "type": "array",
+            "title": "Conflicts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicles",
+          "conflicts"
+        ],
+        "title": "Timeline"
+      },
       "TraversalTimeChange": {
         "properties": {
           "block_id": {
@@ -1077,6 +1193,35 @@
           "changes"
         ],
         "title": "TraversalTimeChanges"
+      },
+      "VehicleTimeline": {
+        "properties": {
+          "vehicle_id": {
+            "type": "string",
+            "title": "Vehicle Id"
+          },
+          "occupancy_intervals": {
+            "items": {
+              "$ref": "#/components/schemas/OccupancyInterval"
+            },
+            "type": "array",
+            "title": "Occupancy Intervals"
+          },
+          "battery_levels": {
+            "items": {
+              "$ref": "#/components/schemas/BatteryLevel"
+            },
+            "type": "array",
+            "title": "Battery Levels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_id",
+          "occupancy_intervals",
+          "battery_levels"
+        ],
+        "title": "VehicleTimeline"
       }
     }
   }

@@ -5,6 +5,20 @@ export type ClientOptions = {
 };
 
 /**
+ * BatteryLevel
+ */
+export type BatteryLevel = {
+    /**
+     * Time S
+     */
+    time_s: number;
+    /**
+     * Level
+     */
+    level: number;
+};
+
+/**
  * Block
  */
 export type Block = {
@@ -114,6 +128,28 @@ export type Impact = {
      * Services
      */
     services: Array<ServiceTimeChange>;
+};
+
+/**
+ * OccupancyInterval
+ */
+export type OccupancyInterval = {
+    /**
+     * Node Id
+     */
+    node_id: string;
+    /**
+     * Start S
+     */
+    start_s: number;
+    /**
+     * End S
+     */
+    end_s: number;
+    /**
+     * Service Id
+     */
+    service_id: number | null;
 };
 
 /**
@@ -253,6 +289,20 @@ export type TimedService = {
 };
 
 /**
+ * Timeline
+ */
+export type Timeline = {
+    /**
+     * Vehicles
+     */
+    vehicles: Array<VehicleTimeline>;
+    /**
+     * Conflicts
+     */
+    conflicts: Array<Conflict>;
+};
+
+/**
  * TraversalTimeChange
  */
 export type TraversalTimeChange = {
@@ -274,6 +324,24 @@ export type TraversalTimeChanges = {
      * Changes
      */
     changes: Array<TraversalTimeChange>;
+};
+
+/**
+ * VehicleTimeline
+ */
+export type VehicleTimeline = {
+    /**
+     * Vehicle Id
+     */
+    vehicle_id: string;
+    /**
+     * Occupancy Intervals
+     */
+    occupancy_intervals: Array<OccupancyInterval>;
+    /**
+     * Battery Levels
+     */
+    battery_levels: Array<BatteryLevel>;
 };
 
 export type ReadHealthData = {
@@ -641,3 +709,28 @@ export type ListConflictsResponses = {
 };
 
 export type ListConflictsResponse = ListConflictsResponses[keyof ListConflictsResponses];
+
+export type ReadTimelineData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/timeline';
+};
+
+export type ReadTimelineErrors = {
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type ReadTimelineError = ReadTimelineErrors[keyof ReadTimelineErrors];
+
+export type ReadTimelineResponses = {
+    /**
+     * Successful Response
+     */
+    200: Timeline;
+};
+
+export type ReadTimelineResponse = ReadTimelineResponses[keyof ReadTimelineResponses];
