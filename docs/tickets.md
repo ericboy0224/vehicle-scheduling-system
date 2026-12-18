@@ -22,4 +22,4 @@ This file shows the status of each ticket. The ticket board holds the goals, the
 | T-9 | Submission | Submission | README, Clean run, Demo video | Done | None |
 | T-10 | Vehicle types | None | None | Future | None |
 | T-11 | Service number | None | None | Future | None |
-| T-12 | Page improvements | B-2, R-6, R-5, R-7 | Track map drawing, Viewer, Editor filter, Block map | Build | Editor filter |
+| T-12 | Page improvements | B-2, R-6, R-5, R-7 | Track map drawing, Viewer, Editor filter, Block map | Build | Block map |
