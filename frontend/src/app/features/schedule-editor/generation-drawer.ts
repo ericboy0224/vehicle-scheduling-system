@@ -24,6 +24,8 @@ import {
 } from '@angular/material/timepicker';
 import { firstValueFrom } from 'rxjs';
 import { type TimedService } from '../../data-access/gateways/services-gateway';
+import { isYard } from '../../domain/track-graph';
+import { groupByVehicle } from '../../domain/vehicle';
 import { clock, hourMinute, intervalText } from '../../shared/clock';
 import { plural } from '../../shared/plural';
 import { ConflictList } from './conflict-list';
@@ -46,12 +48,16 @@ interface Lane {
   yardGaps: { left: number; width: number }[];
 }
 
-function isYardService(service: TimedService): boolean {
-  return service.path[0]?.node_id === 'Y' || service.path.at(-1)?.node_id === 'Y';
+function startsInYard(service: TimedService): boolean {
+  return isYard(service.path[0]?.node_id ?? '');
 }
 
-function vehicleNumber(vehicleId: string): number {
-  return Number(vehicleId.slice(1));
+function endsInYard(service: TimedService): boolean {
+  return isYard(service.path.at(-1)?.node_id ?? '');
+}
+
+function isYardService(service: TimedService): boolean {
+  return startsInYard(service) || endsInYard(service);
 }
 
 @Component({
@@ -153,39 +159,28 @@ export class GenerationDrawer {
     if (preview === null) {
       return [];
     }
-    const byVehicle = new Map<string, TimedService[]>();
-    for (const service of preview.services) {
-      byVehicle.set(service.vehicle_id, [...(byVehicle.get(service.vehicle_id) ?? []), service]);
-    }
-    return [...byVehicle]
-      .sort(([a], [b]) => vehicleNumber(a) - vehicleNumber(b))
-      .map(([vehicleId, services]) => {
-        const sorted = [...services].sort((a, b) => a.start_s - b.start_s);
-        const yardGaps = sorted
-          .slice(1)
-          .map((service, index) => ({ from: sorted[index], to: service }))
-          .filter(
-            ({ from, to }) =>
-              from.path.at(-1)?.node_id === 'Y' &&
-              to.path[0]?.node_id === 'Y' &&
-              to.start_s > from.end_s,
-          )
-          .map(({ from, to }) => this.span(from.end_s, to.start_s));
-        return {
-          vehicleId,
-          count: sorted.length,
-          yardGaps,
-          bars: sorted.map((service) => ({
-            ...this.span(service.start_s, service.end_s),
-            conflict: preview.conflicts.some(
-              (conflict) =>
-                conflict.vehicle_ids.includes(vehicleId) &&
-                service.start_s <= conflict.end_s &&
-                conflict.start_s <= service.end_s,
-            ),
-          })),
-        };
-      });
+    return groupByVehicle(preview.services).map(([vehicleId, services]) => {
+      const sorted = [...services].sort((a, b) => a.start_s - b.start_s);
+      const yardGaps = sorted
+        .slice(1)
+        .map((service, index) => ({ from: sorted[index], to: service }))
+        .filter(({ from, to }) => endsInYard(from) && startsInYard(to) && to.start_s > from.end_s)
+        .map(({ from, to }) => this.span(from.end_s, to.start_s));
+      return {
+        vehicleId,
+        count: sorted.length,
+        yardGaps,
+        bars: sorted.map((service) => ({
+          ...this.span(service.start_s, service.end_s),
+          conflict: preview.conflicts.some(
+            (conflict) =>
+              conflict.vehicle_ids.includes(vehicleId) &&
+              service.start_s <= conflict.end_s &&
+              conflict.start_s <= service.end_s,
+          ),
+        })),
+      };
+    });
   });
 
   private percent(timeS: number): number {

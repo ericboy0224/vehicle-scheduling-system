@@ -17,6 +17,7 @@ import {
   vehicleIdPattern,
 } from '../../data-access/gateways/services-gateway';
 import * as pathHistory from '../../domain/path-history';
+import { groupByVehicle, vehicleNumber } from '../../domain/vehicle';
 import { plural } from '../../shared/plural';
 import { isBlock, isPlatform, isYard, type NodeId, nextNodeIds } from '../../domain/track-graph';
 
@@ -46,10 +47,6 @@ export interface Drawer {
 }
 
 export type WriteState = { state: 'writing' } | { state: 'failed'; error: ErrorResponse } | null;
-
-function vehicleNumber(vehicleId: string): number {
-  return Number(vehicleId.slice(1));
-}
 
 function isStopTime(value: number | null): value is number {
   return (
@@ -96,16 +93,10 @@ export class ScheduleEditorStore {
   });
   readonly serviceList = computed(() => this.shownServices() ?? []);
   readonly vehicleGroups = computed<VehicleGroup[]>(() => {
-    const groups = new Map<string, Service[]>();
-    for (const service of this.serviceList()) {
-      groups.set(service.vehicle_id, [...(groups.get(service.vehicle_id) ?? []), service]);
-    }
-    return [...groups]
-      .map(([vehicleId, services]) => ({
-        vehicleId,
-        services: services.sort((a, b) => a.start_s - b.start_s || a.service_id - b.service_id),
-      }))
-      .sort((a, b) => vehicleNumber(a.vehicleId) - vehicleNumber(b.vehicleId));
+    return groupByVehicle(this.serviceList()).map(([vehicleId, services]) => ({
+      vehicleId,
+      services: services.sort((a, b) => a.start_s - b.start_s || a.service_id - b.service_id),
+    }));
   });
   readonly vehicleIds = computed(() => this.vehicleGroups().map((group) => group.vehicleId));
   readonly nextVehicleNumber = computed(

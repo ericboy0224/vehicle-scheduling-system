@@ -22,15 +22,12 @@ import {
   vehicleStateAt,
 } from '../../domain/playback';
 import { isYard } from '../../domain/track-graph';
+import { byVehicleNumber } from '../../domain/vehicle';
 import { type Mark } from '../../shared/track-map/track-map';
 import { currentTime, secondsNow } from '../../shared/clock';
 
 export const nowIntervalMs = 1000;
 export const maxFrameS = 0.25;
-
-function vehicleNumber(vehicleId: string): number {
-  return Number(vehicleId.slice(1));
-}
 
 @Injectable()
 export class PlaybackStore implements OnDestroy {
@@ -44,8 +41,8 @@ export class PlaybackStore implements OnDestroy {
     this.timeline.hasValue() ? this.timeline.value() : undefined,
   );
   readonly vehicleTimelines = computed(() =>
-    [...(this.shown()?.timeline.vehicles ?? [])].sort(
-      (a, b) => vehicleNumber(a.vehicle_id) - vehicleNumber(b.vehicle_id),
+    [...(this.shown()?.timeline.vehicles ?? [])].sort((a, b) =>
+      byVehicleNumber(a.vehicle_id, b.vehicle_id),
     ),
   );
   readonly conflicts = computed(() => this.shown()?.timeline.conflicts ?? []);

@@ -7,6 +7,7 @@ import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-event
 import { serviceListResource } from '../../data-access/stores/service-list';
 import { type Service, ServicesGateway } from '../../data-access/gateways/services-gateway';
 import { isBlock, isPlatform, isYard, stationIds, stationOf } from '../../domain/track-graph';
+import { groupByVehicle } from '../../domain/vehicle';
 import { clock, currentTime, duration, hourMinute } from '../../shared/clock';
 
 export type { Conflict } from '../../data-access/gateways/conflicts-gateway';
@@ -62,10 +63,6 @@ export interface StationGroup {
 
 export function ends(service: Service): string {
   return `${service.path[0].node_id} → ${service.path[service.path.length - 1].node_id}`;
-}
-
-function vehicleNumber(vehicleId: string): number {
-  return Number(vehicleId.slice(1));
 }
 
 function byStart(a: Service, b: Service): number {
@@ -154,35 +151,29 @@ export class ScheduleViewerStore {
       left: ((fromS - range.startS) * 100) / span,
       width: ((toS - fromS) * 100) / span,
     });
-    const groups = new Map<string, Service[]>();
-    for (const service of this.serviceList()) {
-      groups.set(service.vehicle_id, [...(groups.get(service.vehicle_id) ?? []), service]);
-    }
-    return [...groups]
-      .sort(([a], [b]) => vehicleNumber(a) - vehicleNumber(b))
-      .map(([vehicleId, services]) => ({
-        vehicleId,
-        services,
-        bars: services.map((service) => ({
-          service,
-          label: ends(service),
-          ...position(service.start_s, service.end_s),
-        })),
-        gaps: services.slice(1).flatMap((next, index) => {
-          const previous = services[index];
-          const waitS = next.start_s - previous.end_s;
-          const inYard = isYard(previous.path[previous.path.length - 1].node_id);
-          return inYard && isYard(next.path[0].node_id) && waitS > 0
-            ? [
-                {
-                  key: `${previous.service_id}-${next.service_id}`,
-                  label: `Yard ${duration(waitS)}`,
-                  ...position(previous.end_s, next.start_s),
-                },
-              ]
-            : [];
-        }),
-      }));
+    return groupByVehicle(this.serviceList()).map(([vehicleId, services]) => ({
+      vehicleId,
+      services,
+      bars: services.map((service) => ({
+        service,
+        label: ends(service),
+        ...position(service.start_s, service.end_s),
+      })),
+      gaps: services.slice(1).flatMap((next, index) => {
+        const previous = services[index];
+        const waitS = next.start_s - previous.end_s;
+        const inYard = isYard(previous.path[previous.path.length - 1].node_id);
+        return inYard && isYard(next.path[0].node_id) && waitS > 0
+          ? [
+              {
+                key: `${previous.service_id}-${next.service_id}`,
+                label: `Yard ${duration(waitS)}`,
+                ...position(previous.end_s, next.start_s),
+              },
+            ]
+          : [];
+      }),
+    }));
   });
 
   readonly nowOffset = computed(() => {
