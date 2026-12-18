@@ -184,7 +184,11 @@ def build_services(
 def _probe_passes(spacing_s: int, traversal_times: TraversalTimes) -> bool:
     lanes = _lane_count(spacing_s, traversal_times)
     first_s = traversal_times[YARD_BLOCK]
-    loop_starts = [first_s + index * spacing_s for index in range(lanes * PROBE_LOOPS_PER_LANE)]
+    last_s = min(
+        first_s + (lanes * PROBE_LOOPS_PER_LANE - 1) * spacing_s,
+        MAX_START_S - _loop_s(traversal_times),
+    )
+    loop_starts = list(range(first_s, last_s + 1, spacing_s))
     for fleet_size in range(lanes, 4 * lanes + 3):
         services = build_services(loop_starts, fleet_size, traversal_times)
         if services is not None:
@@ -265,9 +269,12 @@ def loop_starts(
     return list(range(first_s, request.end_s, spacing_s))
 
 
+EARLY_START_REASON = "The first yard service would start before 00:00:00. Start the window later."
+
+
 def _fits_the_day(starts: Sequence[int], traversal_times: TraversalTimes) -> str | None:
     if starts[0] - traversal_times[YARD_BLOCK] < 0:
-        return "The first yard service would start before 00:00:00. Start the window later."
+        return EARLY_START_REASON
     if starts[-1] + _loop_s(traversal_times) > MAX_START_S:
         return "The last yard service would start after 23:59:59. End the window earlier."
     return None
@@ -315,6 +322,8 @@ def generate(request: GenerationInput, traversal_times: TraversalTimes) -> Gener
             return attempt
         if first is None or (isinstance(first, str) and isinstance(attempt, GenerationPreview)):
             first = attempt
+        if attempt == EARLY_START_REASON:
+            break
     if isinstance(first, GenerationPreview):
         return first
     raise GenerationError(first or "No spacing at or below the departure interval works.")

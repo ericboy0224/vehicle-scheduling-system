@@ -6,6 +6,9 @@ import pytest
 from scheduler.domain.conflicts.conflict import detect_conflicts
 from scheduler.domain.generation import generation
 from scheduler.domain.generation.generation import (
+    LOOP_PATH,
+    YARD_IN_PATH,
+    YARD_OUT_PATH,
     GenerationError,
     GenerationFieldError,
     GenerationInput,
@@ -16,7 +19,7 @@ from scheduler.domain.generation.generation import (
     loop_starts,
     minimum_interval,
 )
-from scheduler.domain.schedule.service import Service, TimedService
+from scheduler.domain.schedule.service import MAX_START_S, Service, TimedService
 from scheduler.domain.timeline.timeline import compute_timeline
 from scheduler.domain.track.track_map import BLOCKS, YARD
 
@@ -105,10 +108,18 @@ def test_generator_keeps_a_battery_margin_of_five_units() -> None:
         assert min(interval.battery_level for interval in entered) >= 35
 
 
+def _sweep_expects_a_preview(
+    traversal_times: dict[str, int], window_name: str, interval_s: int
+) -> bool:
+    start_s, end_s = WINDOWS[window_name]
+    window_is_valid = end_s > start_s and end_s - start_s >= interval_s
+    return interval_s >= minimum_interval(traversal_times) and window_is_valid
+
+
 @pytest.mark.parametrize("times_name", TIMES)
 @pytest.mark.parametrize("window_name", WINDOWS)
 @pytest.mark.parametrize("interval_s", INTERVALS)
-def test_parameter_sweep_gives_a_result_without_conflict_or_an_error_with_a_reason(
+def test_parameter_sweep_gives_a_preview_without_conflict_unless_the_input_is_invalid(
     times_name: str, window_name: str, interval_s: int | None
 ) -> None:
     traversal_times = TIMES[times_name]
@@ -117,15 +128,61 @@ def test_parameter_sweep_gives_a_result_without_conflict_or_an_error_with_a_reas
         interval_s=interval_s or minimum_interval(traversal_times), start_s=start_s, end_s=end_s
     )
 
-    try:
-        preview = generate(request, traversal_times)
-    except (GenerationFieldError, GenerationError) as error:
-        assert str(error)
+    if not _sweep_expects_a_preview(traversal_times, window_name, request.interval_s):
+        with pytest.raises(GenerationFieldError) as error:
+            generate(request, traversal_times)
+        assert str(error.value)
         return
 
+    preview = generate(request, traversal_times)
+
+    assert preview.conflicts == []
     assert _all_conflicts(preview, traversal_times) == []
     assert _largest_wait(preview.services, start_s, end_s) <= request.interval_s
     assert preview.spacing_s <= request.interval_s
+
+
+def test_parameter_sweep_expects_a_preview_in_at_least_sixty_cells() -> None:
+    previews = sum(
+        _sweep_expects_a_preview(times, window_name, interval_s or minimum_interval(times))
+        for times in TIMES.values()
+        for window_name in WINDOWS
+        for interval_s in INTERVALS
+    )
+
+    assert previews >= 60
+
+
+def test_any_input_that_the_schema_accepts_gives_a_preview_or_a_named_error() -> None:
+    rng = random.Random(31)
+    times_sets = [*TIMES.values(), {block_id: rng.randint(1, 3600) for block_id in BLOCKS}]
+    previews = 0
+    for _ in range(150):
+        request = GenerationInput(
+            interval_s=rng.randint(1, MAX_START_S),
+            start_s=rng.randint(0, MAX_START_S),
+            end_s=rng.randint(0, MAX_START_S),
+        )
+        traversal_times = rng.choice(times_sets)
+        try:
+            preview = generate(request, traversal_times)
+        except (GenerationError, GenerationFieldError) as error:
+            assert str(error)
+            continue
+        assert preview.spacing_s <= request.interval_s
+        previews += 1
+
+    assert previews > 0
+
+
+@pytest.mark.parametrize(("interval_s", "start_s"), [(20000, 0), (20000, 3600), (MAX_START_S, 0)])
+def test_a_large_interval_gives_a_preview_or_a_named_error(interval_s: int, start_s: int) -> None:
+    request = GenerationInput(interval_s=interval_s, start_s=start_s, end_s=MAX_START_S)
+
+    try:
+        generate(request, DEFAULT_TIMES)
+    except (GenerationError, GenerationFieldError) as error:
+        assert str(error)
 
 
 def test_minimum_interval_works_and_one_second_less_names_the_minimum() -> None:
@@ -162,6 +219,41 @@ def test_example_case_uses_the_smallest_fleet() -> None:
     smaller = build_services(starts, preview.fleet_size - 1, DEFAULT_TIMES)
 
     assert smaller is None or detect_conflicts(smaller, DEFAULT_TIMES) != []
+
+
+def _hand_built_shifts(starts: list[int], lane_count: int, shift_loops: int) -> list[list[int]]:
+    lanes = [starts[index::lane_count] for index in range(lane_count)]
+    shifts = [
+        lane[index : index + shift_loops]
+        for lane in lanes
+        for index in range(0, len(lane), shift_loops)
+    ]
+    return sorted(shifts, key=lambda shift: shift[0])
+
+
+def test_example_case_with_one_vehicle_less_by_hand_has_a_conflict() -> None:
+    preview = generate(EXAMPLE, DEFAULT_TIMES)
+    starts = loop_starts(preview.spacing_s, EXAMPLE, DEFAULT_TIMES)
+    yard_s = DEFAULT_TIMES["B1"]
+    loop_s = 8 * 30 + 4 * 60
+    vehicle_count = preview.fleet_size - 1
+    services = []
+    for number, shift in enumerate(_hand_built_shifts(starts, lane_count=2, shift_loops=5)):
+        vehicle_id = f"V{number % vehicle_count + 1}"
+        services.append(
+            Service(vehicle_id=vehicle_id, start_s=shift[0] - yard_s, path=YARD_OUT_PATH)
+        )
+        services.extend(
+            Service(vehicle_id=vehicle_id, start_s=start_s, path=LOOP_PATH) for start_s in shift
+        )
+        services.append(
+            Service(vehicle_id=vehicle_id, start_s=shift[-1] + loop_s, path=YARD_IN_PATH)
+        )
+
+    assert preview.fleet_size == 4
+    assert preview.spacing_s == EXAMPLE.interval_s
+    assert sorted(s.start_s for s in services if s.path == LOOP_PATH) == starts
+    assert detect_conflicts(services, DEFAULT_TIMES) != []
 
 
 def test_longest_window_at_the_minimum_interval_finishes_in_five_seconds() -> None:
