@@ -14,6 +14,15 @@
     </div>
   }
 
+  @if (store.conflicts.error()) {
+    <div class="load-failure" role="alert">
+      <span>The backend does not answer. The conflicts cannot load.</span>
+      <button matButton="outlined" type="button" (click)="store.reloadConflicts()">
+        Try again
+      </button>
+    </div>
+  }
+
   @if (store.conflictList().length > 0) {
     <div class="conflict-banner" role="alert">
       <b class="conflict-count"

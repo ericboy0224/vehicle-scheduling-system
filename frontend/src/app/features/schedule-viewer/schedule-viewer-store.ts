@@ -119,9 +119,15 @@ export class ScheduleViewerStore {
     params: () => this.shownServices(),
     loader: () => this.conflictsGateway.list(),
   });
-  readonly conflictList = linkedSignal<Conflict[] | undefined, Conflict[]>({
-    source: () => (this.conflicts.hasValue() ? this.conflicts.value() : undefined),
-    computation: (conflicts, previous) => conflicts ?? previous?.value ?? [],
+  readonly conflictList = linkedSignal<Conflict[] | null | undefined, Conflict[]>({
+    source: () =>
+      this.conflicts.error()
+        ? null
+        : this.conflicts.hasValue()
+          ? this.conflicts.value()
+          : undefined,
+    computation: (conflicts, previous) =>
+      conflicts === undefined ? (previous?.value ?? []) : (conflicts ?? []),
   });
   readonly conflictServiceIds = computed(
     () => new Set(this.conflictList().flatMap((conflict) => conflict.service_ids)),
@@ -242,6 +248,10 @@ export class ScheduleViewerStore {
 
   reload(): void {
     this.services.reload();
+  }
+
+  reloadConflicts(): void {
+    this.conflicts.reload();
   }
 }
 

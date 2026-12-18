@@ -270,6 +270,31 @@ describe('ScheduleViewerPage', () => {
     expect(element.querySelector('.conflict-banner')).toBeNull();
   });
 
+  it('should show an error block and no stale banner when the conflicts cannot load', async () => {
+    await answer();
+    conflicts.reads[0].resolve([occupancy]);
+    await settle();
+    expect(element.querySelector('.conflict-banner')).not.toBeNull();
+    gateway.version = 'a-1';
+    version.set('a-1');
+    await settle();
+    await answer([...services]);
+    conflicts.reads[1].reject(new Error('down'));
+    await settle();
+    const failures = Array.from(element.querySelectorAll('.load-failure'));
+    expect(failures.map(text)).toEqual([
+      'The backend does not answer. The conflicts cannot load. Try again',
+    ]);
+    expect(element.querySelector('.conflict-banner')).toBeNull();
+    expect(element.querySelectorAll('button.bar.conflict')).toHaveLength(0);
+    await click(failures[0].querySelector<HTMLButtonElement>('button') as HTMLButtonElement);
+    expect(conflicts.reads).toHaveLength(3);
+    conflicts.reads[2].resolve([lowBattery]);
+    await settle();
+    expect(element.querySelector('.load-failure')).toBeNull();
+    expect(text(element.querySelector('.conflict-count'))).toBe('1 conflict in the schedule');
+  });
+
   it('should move the current time line without redrawing the bars', async () => {
     await answer();
     const store = fixture.componentInstance.store;
