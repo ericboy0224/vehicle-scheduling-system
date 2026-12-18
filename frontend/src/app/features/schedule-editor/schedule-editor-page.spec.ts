@@ -11,7 +11,7 @@ import { provideRouter, Router } from '@angular/router';
 import { apiBaseUrl } from '../../core/api-base-url';
 import { provideGeneratedClient } from '../../data-access/generated-client';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
-import { ScheduleEditorPage } from './schedule-editor-page';
+import { ScheduleEditorPage, searchUrlDelayMs } from './schedule-editor-page';
 import { type Service } from './schedule-editor-store';
 
 const servicesUrl = `${apiBaseUrl}/services`;
@@ -666,6 +666,9 @@ describe('ScheduleEditorPage', () => {
     field.value = value;
     field.dispatchEvent(new Event('input'));
     fixture.detectChanges();
+    if (id === 'filter-search') {
+      await new Promise((resolve) => setTimeout(resolve, searchUrlDelayMs));
+    }
     await settle();
   }
 
@@ -796,6 +799,41 @@ describe('ScheduleEditorPage', () => {
     await settle();
     expect(chips()).toEqual(['V1 2', 'V2 1']);
     expect(count()).toBe('Showing 3 of 3 services');
+  });
+
+  it('07 should write the search to the URL after a pause and the chips at once', async () => {
+    await load();
+    vi.useFakeTimers();
+    try {
+      const field = element.querySelector('#filter-search') as HTMLInputElement;
+      for (const value of ['1', '10']) {
+        field.value = value;
+        field.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+        await vi.advanceTimersByTimeAsync(searchUrlDelayMs - 1);
+      }
+      expect(url()).toBe('/');
+      expect(count()).toBe('Showing 2 of 3 services');
+      await vi.advanceTimersByTimeAsync(1);
+      expect(url()).toBe('/?q=10');
+      field.value = '101';
+      field.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      const chip = Array.from(element.querySelectorAll('mat-chip-option')).find((candidate) =>
+        text(candidate).startsWith('V1'),
+      );
+      (chip?.querySelector('[role="option"]') as HTMLElement).click();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(url()).toBe('/?q=101&vehicle=V1');
+      await vi.advanceTimersByTimeAsync(searchUrlDelayMs);
+      expect(url()).toBe('/?q=101&vehicle=V1');
+      await TestBed.inject(Router).navigateByUrl('/?q=Y');
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.detectChanges();
+      expect(filterValue('filter-search')).toBe('Y');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('07 should keep a trailing space in the search field while the URL drops it', async () => {

@@ -1,4 +1,12 @@
-import { Component, computed, inject, Injector, linkedSignal, type Signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  Injector,
+  linkedSignal,
+  type Signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatChipListbox, MatChipOption } from '@angular/material/chips';
@@ -48,13 +56,13 @@ import {
 import { minuteOfDay, timeOfDay } from '../../domain/time-of-day';
 import { isBlock } from '../../domain/track-graph';
 import { clock } from '../../shared/clock';
+import { LoadFailure } from '../../shared/load-failure/load-failure';
 import { plural } from '../../shared/plural';
 import { DeleteDialog } from './delete-dialog';
 import { GenerationDrawer } from './generation-drawer';
 import { GenerationStore } from './generation-store';
 import { type Service, ScheduleEditorStore } from './schedule-editor-store';
 import { hourMinuteFormat, provideClockDateAdapter, ServiceDrawer } from './service-drawer';
-import { LoadFailure } from '../../shared/load-failure/load-failure';
 
 interface ServiceRow {
   service: Service;
@@ -68,6 +76,8 @@ interface GroupRow {
 }
 
 type ListRow = GroupRow | ServiceRow | number;
+
+export const searchUrlDelayMs = 300;
 
 function timeField(minute: Signal<number | null>) {
   return linkedSignal<number | null, Date | null>({
@@ -195,14 +205,27 @@ export class ScheduleEditorPage {
 
   private readonly queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
 
+  private urlTimer: ReturnType<typeof setTimeout> | undefined;
+
   constructor() {
     this.store.followFilter(computed(() => filterFromQuery(filterQueryOf(this.queryParams()))));
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.urlTimer));
   }
 
   protected changeFilter(change: Partial<ServiceFilter>): void {
-    const filter = { ...this.store.filter(), ...change };
-    this.store.setFilter(filter);
-    const queryParams: FilterQuery = filterToQuery(filter);
+    this.store.setFilter({ ...this.store.filter(), ...change });
+    this.writeUrl();
+  }
+
+  protected typeSearch(query: string): void {
+    this.store.setFilter({ ...this.store.filter(), query });
+    clearTimeout(this.urlTimer);
+    this.urlTimer = setTimeout(() => this.writeUrl(), searchUrlDelayMs);
+  }
+
+  private writeUrl(): void {
+    clearTimeout(this.urlTimer);
+    const queryParams: FilterQuery = filterToQuery(this.store.filter());
     void this.router.navigate([], { relativeTo: this.route, queryParams, replaceUrl: true });
   }
 
