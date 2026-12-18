@@ -5,6 +5,13 @@ export type Point = readonly [number, number];
 
 export const mapWidth = 2000;
 export const mapHeight = 360;
+export const zoomFloor = 0.2;
+export const narrowZoomFloor = 0.1;
+
+export function fitView(width: number, height: number): { x: number; y: number; zoom: number } {
+  const zoom = Math.min(width / mapWidth, height / mapHeight);
+  return { x: (width - mapWidth * zoom) / 2, y: (height - mapHeight * zoom) / 2, zoom };
+}
 
 export const tagWidth = 112;
 export const tagHeight = 44;

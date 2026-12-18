@@ -30,14 +30,17 @@ import {
   type BlockDrawing,
   blocks,
   boxes,
+  fitView,
   junctions,
   mapHeight,
   mapWidth,
   markPoint,
   markRow,
+  narrowZoomFloor,
   type Point,
   type Rect,
   yardMarkGap,
+  zoomFloor,
 } from './track-map-drawing';
 
 export interface Mark {
@@ -144,6 +147,7 @@ export class TrackMap {
       .pipe(map((state) => state.matches)),
     { initialValue: false },
   );
+  protected readonly minZoom = computed(() => (this.narrow() ? narrowZoomFloor : zoomFloor));
 
   protected readonly areas = areas;
   protected readonly blocks = blocks;
@@ -272,13 +276,9 @@ export class TrackMap {
 
   protected fit(flow: MapFlow): void {
     const { clientWidth: width, clientHeight: height } = this.canvas().nativeElement;
-    const zoom = Math.min(width / mapWidth, height / mapHeight);
-    if (zoom > 0) {
-      void flow.setViewport({
-        x: (width - mapWidth * zoom) / 2,
-        y: (height - mapHeight * zoom) / 2,
-        zoom,
-      });
+    const view = fitView(width, height);
+    if (view.zoom > 0) {
+      void flow.setViewport(view);
     }
   }
 

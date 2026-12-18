@@ -10,14 +10,17 @@ import {
   blocks,
   boxes,
   chipHeight,
+  fitView,
   junctions,
   mapHeight,
   mapWidth,
   markPoint,
   markGap,
   markRow,
+  narrowZoomFloor,
   yardMarkLimit,
   type Point,
+  zoomFloor,
   type Rect,
 } from './track-map-drawing';
 
@@ -298,5 +301,27 @@ describe('track map drawing clearance', () => {
     expect(markPoint('B1', 'P1A', 0.25)).toEqual([1565, 80]);
     expect(markPoint('B1', 'Y', 0.25)).toEqual([1695, 80]);
     expect(markRow('B4', 1)).toEqual({ x: 978.6, y: 117.6, width: 84, height: chipHeight });
+  });
+});
+
+describe('track map fit', () => {
+  it('should show the whole map at 400 px, below the zoom floor of a wide screen', () => {
+    const view = fitView(350, 160);
+    expect(view.zoom).toBeCloseTo(0.175);
+    expect(view.zoom).toBeLessThan(zoomFloor);
+    expect(view.zoom).toBeGreaterThanOrEqual(narrowZoomFloor);
+    expect(view.x).toBeCloseTo(0);
+    expect(view.x + mapWidth * view.zoom).toBeLessThanOrEqual(350);
+    expect(view.y).toBeGreaterThanOrEqual(0);
+    expect(view.y + mapHeight * view.zoom).toBeLessThanOrEqual(160);
+  });
+
+  it('should keep the fit zoom at or above each floor from 320 px', () => {
+    expect(fitView(272, 160).zoom).toBeGreaterThanOrEqual(narrowZoomFloor);
+    expect(fitView(552, 552 * (mapHeight / mapWidth)).zoom).toBeGreaterThanOrEqual(zoomFloor);
+  });
+
+  it('should fit by height on a short canvas and center the map', () => {
+    expect(fitView(2000, 180)).toEqual({ x: 500, y: 0, zoom: 0.5 });
   });
 });
