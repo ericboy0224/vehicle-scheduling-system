@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { type Mark, TrackMap } from './track-map';
+import { type Mark, TrackMap, type TrackMapMode } from './track-map';
 
 @Component({
   imports: [TrackMap],
@@ -8,6 +8,9 @@ import { type Mark, TrackMap } from './track-map';
     [path]="path()"
     [clickable]="clickable()"
     [marks]="marks()"
+    [held]="held()"
+    [inConflict]="inConflict()"
+    [mode]="mode()"
     (nodeClick)="clicks.push($event)"
   />`,
 })
@@ -15,6 +18,9 @@ class Host {
   readonly path = signal<readonly string[]>([]);
   readonly clickable = signal<readonly string[]>([]);
   readonly marks = signal<readonly Mark[]>([]);
+  readonly held = signal<readonly string[]>([]);
+  readonly inConflict = signal<readonly string[]>([]);
+  readonly mode = signal<TrackMapMode>('path-builder');
   readonly clicks: string[] = [];
 }
 
@@ -127,14 +133,45 @@ describe('TrackMap', () => {
     expect(host.clicks).toEqual(['Y', 'Y', 'B1', 'Y']);
   });
 
-  it('should draw a mark at a node and at a block', async () => {
-    const { host, update, box, block } = await render();
+  it('should draw marks at one node as chips side by side', async () => {
+    const { host, update, element } = await render();
     host.marks.set([
       { nodeId: 'P2A', label: 'V1' },
-      { nodeId: 'B6', label: 'V2' },
+      { nodeId: 'Y', label: 'V3' },
+      { nodeId: 'Y', label: 'V4' },
+      { nodeId: 'B9', label: 'V2', fromNodeId: 'P3B', fraction: 0.5 },
     ]);
     await update();
-    expect(box('P2A').querySelector('.mark')?.textContent?.trim()).toBe('V1');
-    expect(block('B6').querySelector('.mark')?.textContent?.trim()).toBe('V2');
+    const group = (nodeId: string) =>
+      element.querySelector<HTMLElement>(`.marks[data-node-id="${nodeId}"]`);
+    const chips = (nodeId: string) =>
+      [...(group(nodeId)?.querySelectorAll('.chip') ?? [])].map((chip) => chip.textContent?.trim());
+    expect(chips('P2A')).toEqual(['V1']);
+    expect(chips('Y')).toEqual(['V3', 'V4']);
+    expect(chips('B9')).toEqual(['V2']);
+    expect(group('P2A')?.classList).toContain('above');
+    expect(group('B9')?.classList).not.toContain('above');
+  });
+
+  it('should color the held nodes and the nodes in a conflict', async () => {
+    const { host, update, box, block } = await render();
+    host.held.set(['P2A', 'B5']);
+    host.inConflict.set(['B9']);
+    await update();
+    expect(box('P2A').classList).toContain('held');
+    expect(block('B5').classList).toContain('held');
+    expect(block('B9').classList).toContain('in-conflict');
+    expect(box('P1A').classList).not.toContain('held');
+  });
+
+  it('should keep the map out of the tab order in playback', async () => {
+    const { element, host, update } = await render();
+    host.mode.set('playback');
+    await update();
+    expect(element.querySelector('[aria-label="Yard Y"]')?.getAttribute('tabindex')).not.toBe('0');
+    expect(element.querySelector('[aria-label="Block B1"]')?.getAttribute('tabindex')).not.toBe(
+      '0',
+    );
+    expect(element.querySelector('.legend')?.textContent).toContain('Held node');
   });
 });

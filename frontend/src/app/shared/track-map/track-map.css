@@ -169,29 +169,105 @@ vflow {
   stroke: #001b3f;
 }
 
-.box .mark {
-  position: absolute;
-  top: -28px;
-  right: -12px;
-  padding: 2px 10px;
-  border: 3px solid #fff;
-  border-radius: 999px;
-  background: #d9480f;
-  color: #fff;
-  font-size: 22px;
+.box.held {
+  border: 5px solid #d9480f;
+  background: #fde7dc;
 }
 
-.block .mark circle {
+.box.in-conflict {
+  border: 7px solid #c62828;
+  background: #fdecea;
+  color: #c62828;
+}
+
+.block.held .line {
+  stroke: #d9480f;
+  stroke-width: 8;
+}
+
+.block.held .arrow {
   fill: #d9480f;
-  stroke: #fff;
+}
+
+.block.held .pill {
+  stroke: #d9480f;
   stroke-width: 3;
 }
 
-.block .mark text {
-  font-size: 22px;
+.block.held .label {
   font-weight: 600;
-  text-anchor: middle;
+}
+
+.block.in-conflict .line {
+  stroke: #c62828;
+  stroke-width: 10;
+}
+
+.block.in-conflict .arrow {
+  fill: #c62828;
+}
+
+.block.in-conflict .pill {
+  fill: #c62828;
+  stroke: #c62828;
+  stroke-width: 3;
+}
+
+.block.in-conflict .label {
+  font-weight: 600;
   fill: #fff;
+}
+
+.marks {
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+.marks .chips {
+  position: absolute;
+  top: 30px;
+  left: 0;
+  display: flex;
+  gap: 8px;
+  transform: translateX(-50%);
+}
+
+.marks.above .chips {
+  top: auto;
+  bottom: 30px;
+}
+
+.marks .chip {
+  box-sizing: border-box;
+  min-width: 84px;
+  height: 36px;
+  padding: 0 12px;
+  border: 3px solid #fff;
+  border-radius: 18px;
+  background: #d9480f;
+  color: #fff;
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 30px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.marks .pointer {
+  position: absolute;
+  top: 22px;
+  left: -10px;
+  border-right: 10px solid transparent;
+  border-bottom: 8px solid #d9480f;
+  border-left: 10px solid transparent;
+}
+
+.marks.above .pointer {
+  top: auto;
+  bottom: 22px;
+  border-top: 8px solid #d9480f;
+  border-bottom: 0;
 }
 
 .zoom {
@@ -235,6 +311,23 @@ vflow {
   box-sizing: border-box;
   border: 3px solid #001b3f;
   background: #fff;
+}
+
+.swatch.vehicle {
+  border-radius: 6px;
+  background: #d9480f;
+}
+
+.swatch.held {
+  box-sizing: border-box;
+  border: 2px solid #d9480f;
+  background: #fde7dc;
+}
+
+.swatch.in-conflict {
+  box-sizing: border-box;
+  border: 2px solid #c62828;
+  background: #fdecea;
 }
 
 .swatch.clickable {

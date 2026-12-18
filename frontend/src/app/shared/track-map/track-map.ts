@@ -31,12 +31,24 @@ import {
   junctions,
   mapHeight,
   mapWidth,
+  markPoint,
   stations,
 } from './track-map-drawing';
 
 export interface Mark {
   nodeId: string;
   label: string;
+  fromNodeId?: string;
+  fraction?: number;
+}
+
+export type TrackMapMode = 'path-builder' | 'playback';
+
+interface MarkGroup {
+  nodeId: string;
+  point: { x: number; y: number };
+  above: boolean;
+  labels: string[];
 }
 
 interface NodeData {
@@ -84,6 +96,9 @@ export class TrackMap {
   readonly path = input<readonly string[]>([]);
   readonly clickable = input<readonly string[]>([]);
   readonly marks = input<readonly Mark[]>([]);
+  readonly held = input<readonly string[]>([]);
+  readonly inConflict = input<readonly string[]>([]);
+  readonly mode = input<TrackMapMode>('path-builder');
   readonly nodeClick = output<string>();
 
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
@@ -96,49 +111,72 @@ export class TrackMap {
 
   protected readonly stations = stations;
   protected readonly blocks = blocks;
-  protected readonly nodes = createNodes<NodeData>([
-    ...boxes.map((box) => ({
-      id: box.nodeId,
-      point: { x: box.x, y: box.y },
-      width: box.width,
-      height: box.height,
-      draggable: false,
-      data: { kind: box.kind },
-    })),
-    ...junctions.map((junction) => ({
-      id: junction.id,
-      point: { x: junction.x - 9, y: junction.y - 9 },
-      width: 18,
-      height: 18,
-      draggable: false,
-      selectable: false,
-      focusable: false,
-      data: { kind: 'junction' as const },
-    })),
-  ]);
-  protected readonly edges = createEdges(
-    blocks.map((block) => ({
-      id: block.blockId,
-      source: block.from,
-      target: block.to,
-      interactionWidth: 0,
-      data: block,
-    })),
+  private readonly focusable = computed(() => this.mode() === 'path-builder');
+  protected readonly nodes = computed(() =>
+    createNodes<NodeData>([
+      ...boxes.map((box) => ({
+        id: box.nodeId,
+        point: { x: box.x, y: box.y },
+        width: box.width,
+        height: box.height,
+        draggable: false,
+        focusable: this.focusable(),
+        data: { kind: box.kind },
+      })),
+      ...junctions.map((junction) => ({
+        id: junction.id,
+        point: { x: junction.x - 9, y: junction.y - 9 },
+        width: 18,
+        height: 18,
+        draggable: false,
+        selectable: false,
+        focusable: false,
+        data: { kind: 'junction' as const },
+      })),
+    ]),
   );
-  private readonly entities = new Map<string, { selected: { set(value: boolean): void } }>([
-    ...this.nodes.map((node) => [node.id, node] as const),
-    ...this.edges.map((edge) => [edge.id, edge] as const),
-  ]);
+  protected readonly edges = computed(() =>
+    createEdges(
+      blocks.map((block) => ({
+        id: block.blockId,
+        source: block.from,
+        target: block.to,
+        interactionWidth: 0,
+        focusable: this.focusable(),
+        data: block,
+      })),
+    ),
+  );
+  private readonly entities = computed(
+    () =>
+      new Map<string, { selected: { set(value: boolean): void } }>([
+        ...this.nodes().map((node) => [node.id, node] as const),
+        ...this.edges().map((edge) => [edge.id, edge] as const),
+      ]),
+  );
 
   protected readonly inPath = computed(() => new Set(this.path()));
   protected readonly clickableIds = computed(() => new Set(this.clickable()));
   protected readonly lastNodeId = computed(() => this.path().at(-1) ?? null);
-  protected readonly marksByNode = computed(() => {
-    const marks = new Map<string, string[]>();
+  protected readonly heldIds = computed(() => new Set(this.held()));
+  protected readonly conflictIds = computed(() => new Set(this.inConflict()));
+  protected readonly markGroups = computed(() => {
+    const groups = new Map<string, MarkGroup>();
     for (const mark of this.marks()) {
-      marks.set(mark.nodeId, [...(marks.get(mark.nodeId) ?? []), mark.label]);
+      const group = groups.get(mark.nodeId);
+      if (group) {
+        group.labels.push(mark.label);
+        continue;
+      }
+      const [x, y] = markPoint(mark.nodeId, mark.fromNodeId, mark.fraction);
+      groups.set(mark.nodeId, {
+        nodeId: mark.nodeId,
+        point: { x, y },
+        above: y < mapHeight / 2,
+        labels: [mark.label],
+      });
     }
-    return marks;
+    return [...groups.values()];
   });
 
   protected readonly isJunction = (data: NodeData) => data.kind === 'junction';
@@ -180,7 +218,7 @@ export class TrackMap {
       if (change.type !== 'select' || !change.selected) {
         continue;
       }
-      this.entities.get(change.id)?.selected.set(false);
+      this.entities().get(change.id)?.selected.set(false);
       if (this.clickableIds().has(change.id)) {
         this.nodeClick.emit(change.id);
       }

@@ -96,6 +96,7 @@ This file is the single source of names for documents and code. One concept has 
 | Path builder | The part of the track map where a user clicks nodes to build a path. | `route builder`, `path picker` |
 | Mark | A label that the track map draws at a node, such as a vehicle in Playback. | |
 | Playback | The replay of the schedule on the track map at a faster speed. | `simulation`, `simulator`, `replay` |
+| Held node | A node that a vehicle holds at the playback time. The track map draws it with an orange border. | |
 
 ## Architecture terms
 

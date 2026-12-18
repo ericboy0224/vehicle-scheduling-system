@@ -1,4 +1,4 @@
-import { blocks, boxes, junctions } from './track-map-drawing';
+import { blocks, boxes, junctions, markPoint } from './track-map-drawing';
 
 describe('track map drawing', () => {
   const block = (blockId: string) => blocks.find((drawing) => drawing.blockId === blockId);
@@ -21,5 +21,12 @@ describe('track map drawing', () => {
       'B2',
     ]);
     expect(block('B1')?.arrowEnd).toBe('1790,68 1764,81 1764,55');
+  });
+
+  it('should place a mark at a box center or along a block from its entry', () => {
+    expect(markPoint('P2A')).toEqual([752, 68]);
+    expect(markPoint('B5', 'B3', 0.25)).toEqual([1012, 68]);
+    expect(markPoint('B1', 'P1A', 0.25)).toEqual([1554.5, 68]);
+    expect(markPoint('B1', 'Y', 0.25)).toEqual([1711.5, 68]);
   });
 });

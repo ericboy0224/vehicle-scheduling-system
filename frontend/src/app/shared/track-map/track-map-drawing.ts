@@ -164,3 +164,12 @@ export const blocks: readonly BlockDrawing[] = blockIds.map((blockId) => {
     arrowStart: isTwoWay(blockId, from) ? arrow(end, start) : null,
   };
 });
+
+export function markPoint(nodeId: string, fromNodeId?: string, fraction = 0.5): Point {
+  const block = blocks.find((candidate) => candidate.blockId === nodeId);
+  if (!block) {
+    return pointOf(nodeId);
+  }
+  const share = fromNodeId === block.to ? 1 - fraction : fraction;
+  return [block.x1 + (block.x2 - block.x1) * share, block.y1 + (block.y2 - block.y1) * share];
+}

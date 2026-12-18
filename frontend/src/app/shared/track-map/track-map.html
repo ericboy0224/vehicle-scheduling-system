@@ -1,8 +1,8 @@
 <div #canvas class="canvas">
   <vflow
     #flow
-    [nodes]="nodes"
-    [edges]="edges"
+    [nodes]="nodes()"
+    [edges]="edges()"
     [minZoom]="0.2"
     [maxZoom]="2"
     [nodesDraggable]="false"
@@ -27,32 +27,33 @@
       </div>
     }
 
-    <div *vNode="let ctx of nodes; when: isJunction" class="junction">
+    <div *vNode="let ctx of nodes(); when: isJunction" class="junction">
       <span vHandle handleType="source" position="right" class="handle"></span>
       <span vHandle handleType="target" position="left" class="handle"></span>
     </div>
 
     <div
-      *vNode="let ctx of nodes"
+      *vNode="let ctx of nodes()"
       class="box"
       [class.in-path]="inPath().has(ctx.node.id)"
       [class.clickable]="clickableIds().has(ctx.node.id)"
       [class.last]="lastNodeId() === ctx.node.id"
+      [class.held]="heldIds().has(ctx.node.id)"
+      [class.in-conflict]="conflictIds().has(ctx.node.id)"
     >
       {{ ctx.node.id }}
-      @for (label of marksByNode().get(ctx.node.id); track $index) {
-        <span class="mark">{{ label }}</span>
-      }
       <span vHandle handleType="source" position="right" class="handle"></span>
       <span vHandle handleType="target" position="left" class="handle"></span>
     </div>
 
     <svg:g
-      *vEdge="let ctx of edges"
+      *vEdge="let ctx of edges()"
       class="block"
       [class.in-path]="inPath().has(ctx.edge.id)"
       [class.clickable]="clickableIds().has(ctx.edge.id)"
       [class.last]="lastNodeId() === ctx.edge.id"
+      [class.held]="heldIds().has(ctx.edge.id)"
+      [class.in-conflict]="conflictIds().has(ctx.edge.id)"
     >
       <svg:line
         class="hit"
@@ -83,15 +84,24 @@
       <svg:text class="label" [attr.x]="ctx.data().labelX" [attr.y]="ctx.data().labelY + 9">
         {{ ctx.edge.id }}
       </svg:text>
-      @for (label of marksByNode().get(ctx.edge.id); track $index) {
-        <svg:g class="mark">
-          <svg:circle r="22" [attr.cx]="ctx.data().labelX" [attr.cy]="ctx.data().labelY - 44" />
-          <svg:text [attr.x]="ctx.data().labelX" [attr.y]="ctx.data().labelY - 36">
-            {{ label }}
-          </svg:text>
-        </svg:g>
-      }
     </svg:g>
+
+    @for (group of markGroups(); track group.nodeId) {
+      <div
+        *vPortal="group.point; layer: 'above'"
+        class="marks"
+        aria-hidden="true"
+        [class.above]="group.above"
+        [attr.data-node-id]="group.nodeId"
+      >
+        <i class="pointer"></i>
+        <div class="chips">
+          @for (label of group.labels; track $index) {
+            <span class="chip">{{ label }}</span>
+          }
+        </div>
+      </div>
+    }
   </vflow>
 
   @if (narrow()) {
@@ -109,6 +119,13 @@
 
 @if (narrow()) {
   <p class="hint">Drag to move the map. Pinch to zoom.</p>
+} @else if (mode() === 'playback') {
+  <div class="legend" aria-hidden="true">
+    <span><i class="swatch vehicle"></i>Vehicle</span>
+    <span><i class="swatch held"></i>Held node</span>
+    <span><i class="swatch in-conflict"></i>Conflict</span>
+    <span>○ Junction point</span>
+  </div>
 } @else {
   <div class="legend" aria-hidden="true">
     <span><i class="swatch path"></i>Path</span>
