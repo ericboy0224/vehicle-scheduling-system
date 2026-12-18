@@ -195,12 +195,12 @@ Two or more features use each piece in this table. Look here before you write a 
 
 | Piece | Lives in | Used by |
 |---|---|---|
-| Track map, its marks, and its node states | `frontend/src/app/shared/track-map` | Playback and the path builder of the Schedule Editor. Block Configuration in T-12. |
+| Track map, its marks, its node states, and the block legend | `frontend/src/app/shared/track-map` | Playback, the path builder of the Schedule Editor, and Block Configuration |
 | Clock time, hours and minutes, duration, interval text, and the current time signal | `frontend/src/app/shared/clock.ts` | Playback, Schedule Viewer, Schedule Editor |
 | Count with a plural word | `frontend/src/app/shared/plural.ts` | Every feature |
 | Vehicle order and the grouping of items by vehicle | `frontend/src/app/domain/vehicle.ts` | Playback, Schedule Viewer, Schedule Editor |
 | Time range check and clamp | `frontend/src/app/domain/time-range.ts` | Playback (Jump to now), Schedule Viewer (Now button) |
-| Node kinds, stations, and the next nodes of a path | `frontend/src/app/domain/track-graph.ts` | Playback, Schedule Viewer, Schedule Editor |
+| Node kinds, stations, the next nodes of a path, and the links and the interlock group of a block | `frontend/src/app/domain/track-graph.ts` | Playback, Schedule Viewer, Schedule Editor, Block Configuration, the track map |
 | Service list that reads again after a schedule event and keeps the shown list | `frontend/src/app/data-access/stores/service-list.ts` | Schedule Viewer, Schedule Editor |
 | Schedule events | `frontend/src/app/data-access/gateways/schedule-events-gateway.ts` | Playback, Schedule Viewer, Schedule Editor |
 | Conflict titles | `frontend/src/app/data-access/gateways/conflicts-gateway.ts` | Every feature |

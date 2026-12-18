@@ -6,28 +6,50 @@
 }
 
 .page {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 32px 24px 120px;
+  padding: 16px 24px 12px;
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-height: 40px;
+  margin-bottom: 12px;
 }
 
 h1 {
-  font-size: 32px;
-  font-weight: 500;
+  font-size: 26px;
+  font-weight: 600;
   line-height: 1.15;
-  margin: 0 0 6px;
-}
-
-.intro {
-  margin: 0 0 4px;
-  color: #44474e;
-  max-width: 70ch;
+  margin: 0;
 }
 
 .range {
-  margin: 0 0 20px;
   color: #44474e;
-  font-size: 13px;
+  font-size: 14px;
+}
+
+.overlay-toggle {
+  margin-left: auto;
+  font-size: 13.5px;
+}
+
+.map-card {
+  background: #fff;
+  border: 1px solid #e1e5ec;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.tables {
+  display: grid;
+  gap: 12px;
+}
+
+.tables.two {
+  grid-template-columns: 1fr 1fr;
 }
 
 .load-failure {
@@ -74,11 +96,11 @@ h1 {
   border-radius: 12px;
   overflow-x: auto;
   --mat-table-background-color: transparent;
-  --mat-table-header-container-height: 56px;
-  --mat-table-row-item-container-height: 56px;
-  --mat-table-row-item-label-text-size: 15px;
-  --mat-form-field-container-height: 40px;
-  --mat-form-field-container-vertical-padding: 8px;
+  --mat-table-header-container-height: 40px;
+  --mat-table-row-item-container-height: 48px;
+  --mat-table-row-item-label-text-size: 13.5px;
+  --mat-form-field-container-height: 36px;
+  --mat-form-field-container-vertical-padding: 6px;
   --mat-form-field-outlined-container-shape: 6px;
   --mat-form-field-outlined-outline-color: #74777f;
   --mat-form-field-outlined-focus-outline-color: #005cbb;
@@ -91,13 +113,23 @@ table {
 
 th,
 td {
-  border-bottom: 1px solid #e1e5ec;
-  padding: 6px 16px;
+  border-bottom: 1px solid #f0f2f7;
+  padding: 0 8px;
   text-align: left;
 }
 
+th:first-child,
+td:first-child {
+  padding-left: 14px;
+}
+
+tr:last-child td {
+  border-bottom: 0;
+}
+
 th {
-  font-size: 13px;
+  border-bottom-color: #e1e5ec;
+  font-size: 12.5px;
   font-weight: 500;
   color: #44474e;
 }
@@ -107,33 +139,68 @@ th {
 }
 
 .block-column {
-  width: 16%;
+  width: 56px;
+}
+
+.interlock-column {
+  width: 84px;
 }
 
 .time-column {
-  width: 44%;
+  width: 120px;
 }
 
 .change-column {
-  width: 40%;
+  width: 150px;
+}
+
+.links {
+  max-width: 0;
+  overflow: hidden;
+  color: #44474e;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group {
+  border-radius: 6px;
+  padding: 1px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.group-0 {
+  background: rgb(159 138 216 / 35%);
+}
+
+.group-1 {
+  background: rgb(79 179 166 / 35%);
+}
+
+.group-2 {
+  background: rgb(240 164 58 / 40%);
+}
+
+.no-group {
+  color: #44474e;
+  font-size: 14px;
+}
+
+tr.lit {
+  background: #eef4ff;
+}
+
+tr.lit td:first-child {
+  box-shadow: inset 3px 0 0 #005cbb;
 }
 
 tr.changed {
-  background: #eef4ff;
-  --mat-form-field-outlined-outline-color: #005cbb;
-  --mat-form-field-outlined-outline-width: 2px;
-}
-
-tr.changed td:first-child {
-  box-shadow: inset 4px 0 0 #005cbb;
-}
-
-tr.invalid td:first-child {
-  box-shadow: inset 4px 0 0 #ba1a1a;
+  background: #fff8e1;
 }
 
 tr.invalid {
-  background: #fff8f7;
+  background: #fdf1f0;
   --mat-form-field-outlined-outline-width: 2px;
   --mat-form-field-outlined-error-outline-color: #ba1a1a;
   --mat-form-field-outlined-error-focus-outline-color: #ba1a1a;
@@ -148,8 +215,8 @@ tr.invalid {
 }
 
 .time-field {
-  width: 132px;
-  font-size: 16px;
+  width: 110px;
+  font-size: 14px;
 }
 
 .time-field mat-error {
@@ -168,20 +235,22 @@ button:focus-visible {
 .change {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 2px;
 }
 
 .change-chip {
-  font-size: 14px;
-  background: #d8e2ff;
-  color: #001a41;
-  border-radius: 4px;
-  padding: 3px 8px;
+  font-size: 12px;
+  background: #ffe08a;
+  color: #3d2c00;
+  border-radius: 6px;
+  padding: 1px 8px;
+  white-space: nowrap;
 }
 
 .change button {
-  min-height: 36px;
-  height: 36px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0 10px;
 }
 
 .saved-chip {
@@ -202,8 +271,6 @@ button:focus-visible {
 }
 
 .action-bar-inner {
-  max-width: 960px;
-  margin: 0 auto;
   padding: 12px 24px;
   display: flex;
   flex-wrap: wrap;
@@ -235,4 +302,19 @@ button:focus-visible {
 
 .actions button:disabled {
   opacity: 0.45;
+}
+
+@media (max-width: 599px) {
+  .page {
+    padding: 16px 16px 12px;
+  }
+
+  .links-column,
+  .change-chip {
+    display: none;
+  }
+
+  .action-bar-inner {
+    padding: 10px 16px;
+  }
 }

@@ -1,10 +1,13 @@
-import { Component, computed, inject, Injector } from '@angular/core';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { Component, computed, ElementRef, inject, Injector, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { type ErrorStateMatcher } from '@angular/material/core';
 import { MatDialog } from '@angular/material/dialog';
 import { MatError, MatFormField, MatSuffix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
 import {
   MatCell,
   MatCellDef,
@@ -17,8 +20,11 @@ import {
   MatRowDef,
   MatTable,
 } from '@angular/material/table';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
+import { blockIds } from '../../domain/generated/track-map';
+import { blockLinks, interlockGroupOf } from '../../domain/track-graph';
 import { plural } from '../../shared/plural';
+import { TrackMap } from '../../shared/track-map/track-map';
 import {
   BlockConfigStore,
   type BlockRow,
@@ -27,7 +33,11 @@ import {
 } from './block-config-store';
 import { ImpactDialog } from './impact-dialog';
 
-type TableRow = (BlockRow & { errorStateMatcher: ErrorStateMatcher }) | number;
+type TableRow =
+  | (BlockRow & { errorStateMatcher: ErrorStateMatcher; links: string; group: number | null })
+  | number;
+
+const wideQuery = '(min-width: 1100px)';
 
 @Component({
   host: { '(window:beforeunload)': 'warnBeforeUnload($event)' },
@@ -46,8 +56,10 @@ type TableRow = (BlockRow & { errorStateMatcher: ErrorStateMatcher }) | number;
     MatInput,
     MatRow,
     MatRowDef,
+    MatSlideToggle,
     MatSuffix,
     MatTable,
+    TrackMap,
   ],
   providers: [BlockConfigStore],
   selector: 'app-block-config-page',
@@ -57,11 +69,20 @@ type TableRow = (BlockRow & { errorStateMatcher: ErrorStateMatcher }) | number;
 export class BlockConfigPage {
   private readonly dialog = inject(MatDialog);
   private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly trackMap = viewChild.required(TrackMap);
   readonly store = inject(BlockConfigStore);
   protected readonly plural = plural;
   protected readonly minTraversalTimeS = minTraversalTimeS;
   protected readonly maxTraversalTimeS = maxTraversalTimeS;
-  protected readonly columns = ['block', 'traversalTime', 'change'];
+  protected readonly blockIds = blockIds;
+  protected readonly columns = ['block', 'links', 'interlock', 'traversalTime', 'change'];
+  protected readonly wide = toSignal(
+    inject(BreakpointObserver)
+      .observe(wideQuery)
+      .pipe(map((state) => state.matches)),
+    { initialValue: false },
+  );
   protected readonly savedBlockIds = computed(() => new Set(this.store.savedBlockIds()));
   protected readonly tableRows = computed<TableRow[]>(() =>
     this.store.blocks.isLoading()
@@ -69,11 +90,37 @@ export class BlockConfigPage {
       : this.store.rows().map((row) => ({
           ...row,
           errorStateMatcher: { isErrorState: () => !row.valid },
+          links: blockLinks(row.block.block_id),
+          group: interlockGroupOf(row.block.block_id),
         })),
   );
+  protected readonly tables = computed(() => {
+    const rows = this.tableRows();
+    const half = Math.ceil(rows.length / 2);
+    return this.wide() ? [rows.slice(0, half), rows.slice(half)] : [rows];
+  });
   protected readonly isPlaceholder = (_index: number, row: TableRow) => typeof row === 'number';
   protected readonly trackRow = (index: number, row: TableRow) =>
     typeof row === 'number' ? index : row.block.block_id;
+
+  protected tableLabel(rows: readonly TableRow[]): string {
+    const first = rows[0];
+    const last = rows.at(-1);
+    return this.tables().length > 1 && typeof first === 'object' && typeof last === 'object'
+      ? `Traversal time of ${first.block.block_id} to ${last.block.block_id}`
+      : 'Traversal time of each block';
+  }
+
+  protected focusRow(blockId: string): void {
+    this.store.focusedBlockId.set(blockId);
+    this.trackMap().reveal(blockId);
+  }
+
+  protected editRow(blockId: string): void {
+    const field = this.host.nativeElement.querySelector<HTMLInputElement>(`#time-${blockId}`);
+    field?.focus();
+    field?.select();
+  }
 
   protected async submit(): Promise<void> {
     const checked = this.store.submit();

@@ -46,6 +46,10 @@ export class BlockConfigStore {
   readonly drafts = signal<ReadonlyMap<string, number | null>>(new Map());
   readonly impact = signal<ImpactState | null>(null);
   readonly savedBlockIds = signal<string[]>([]);
+  readonly hoveredBlockId = signal<string | null>(null);
+  readonly focusedBlockId = signal<string | null>(null);
+  readonly interlockOverlay = signal(true);
+  readonly litBlockId = computed(() => this.hoveredBlockId() ?? this.focusedBlockId());
 
   readonly blockList = computed(() => (this.blocks.hasValue() ? this.blocks.value() : []));
   readonly savedTimes = computed(
@@ -66,6 +70,7 @@ export class BlockConfigStore {
       .filter((row) => row.changed)
       .map((row) => ({ block_id: row.block.block_id, traversal_time_s: row.draft ?? 0 })),
   );
+  readonly changedBlockIds = computed(() => this.changes().map((change) => change.block_id));
   readonly invalidBlockIds = computed(() =>
     this.rows()
       .filter((row) => !row.valid)

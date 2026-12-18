@@ -4,6 +4,8 @@ import { ApplicationInitStatus } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideGeneratedClient } from '../../data-access/generated-client';
+import { blockIds } from '../../domain/generated/track-map';
+import { blockLinks } from '../../domain/track-graph';
 import { BlockConfigPage } from './block-config-page';
 
 const blocks = Array.from({ length: 14 }, (_, index) => ({
@@ -11,12 +13,39 @@ const blocks = Array.from({ length: 14 }, (_, index) => ({
   traversal_time_s: 30,
 }));
 
+let viewportWidth = 900;
+const mediaListeners: { query: string; handler: (event: { matches: boolean }) => void }[] = [];
+
+function matchesWidth(query: string): boolean {
+  const min = /min-width:\s*(\d+)px/.exec(query);
+  const max = /max-width:\s*(\d+)px/.exec(query);
+  return (!min || viewportWidth >= Number(min[1])) && (!max || viewportWidth <= Number(max[1]));
+}
+
+function resize(width: number): void {
+  viewportWidth = width;
+  for (const { query, handler } of mediaListeners) {
+    handler({ matches: matchesWidth(query) });
+  }
+}
+
 describe('BlockConfigPage', () => {
   let fixture: ComponentFixture<BlockConfigPage>;
   let element: HTMLElement;
   let httpTesting: HttpTestingController;
 
   beforeEach(async () => {
+    viewportWidth = 900;
+    mediaListeners.length = 0;
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      media: query,
+      get matches() {
+        return matchesWidth(query);
+      },
+      addListener: (handler: (event: { matches: boolean }) => void) =>
+        mediaListeners.push({ query, handler }),
+      removeListener: () => undefined,
+    }));
     TestBed.configureTestingModule({
       imports: [BlockConfigPage],
       providers: [
@@ -33,7 +62,10 @@ describe('BlockConfigPage', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => httpTesting.verify());
+  afterEach(() => {
+    httpTesting.verify();
+    vi.unstubAllGlobals();
+  });
 
   async function reply(method: string, body: object | null, status = 200) {
     const request = await vi.waitFor(() =>
@@ -83,6 +115,24 @@ describe('BlockConfigPage', () => {
     return input(blockId).closest('tr') as HTMLTableRowElement;
   }
 
+  function mapBlock(blockId: string): SVGGElement {
+    const found = [...element.querySelectorAll<SVGGElement>('app-track-map g.block')].find(
+      (candidate) => candidate.querySelector('.label')?.textContent?.trim() === blockId,
+    );
+    if (!found) {
+      throw new Error(`No map block ${blockId}`);
+    }
+    return found;
+  }
+
+  async function settle() {
+    for (let round = 0; round < 2; round += 1) {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+  }
+
   function bar(): string {
     return text(element.querySelector('.action-bar'));
   }
@@ -129,7 +179,9 @@ describe('BlockConfigPage', () => {
 
   it('03 should list each block as an input with no changes', async () => {
     await load();
-    expect(text(element.querySelector('.range'))).toBe('14 blocks · whole seconds from 1 to 3600');
+    expect(text(element.querySelector('.range'))).toBe(
+      '14 blocks · whole seconds from 1 to 3600 · Submit shows the impact of all changes before anything saves.',
+    );
     expect(element.querySelectorAll('tbody tr')).toHaveLength(14);
     expect(element.querySelector('table')?.classList).toContain('mat-mdc-table');
     expect(input('B1').closest('mat-form-field')?.classList).toContain(
@@ -184,7 +236,7 @@ describe('BlockConfigPage', () => {
   it('should undo a row that is not valid', async () => {
     await load();
     await type('B7', '0');
-    expect(text(row('B7'))).not.toContain('→');
+    expect(row('B7').querySelector('.change-chip')).toBeNull();
     click('Undo the change of B7');
     expect(row('B7').classList).not.toContain('invalid');
     await vi.waitFor(() => expect(input('B7').value).toBe('30'));
@@ -334,5 +386,92 @@ describe('BlockConfigPage', () => {
     const dirty = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(dirty);
     expect(dirty.defaultPrevented).toBe(true);
+  });
+
+  it('should show the links and the interlock group of each block from the track map file', async () => {
+    await load();
+    const cell = (blockId: string, column: string) =>
+      text(row(blockId).querySelector(`.mat-column-${column}`));
+    expect(blockIds.map((blockId) => cell(blockId, 'links'))).toEqual(blockIds.map(blockLinks));
+    expect(cell('B5', 'links')).toBe('B3, B4 → P2A');
+    expect(cell('B1', 'links')).toBe('Y ↔ P1A');
+    expect(cell('B1', 'interlock')).toBe('Group 1');
+    expect(cell('B7', 'interlock')).toBe('Group 3');
+    expect(cell('B5', 'interlock')).toBe('None');
+    expect(row('B13').querySelector('.group')?.classList).toContain('group-1');
+  });
+
+  it('should light the block of a hovered or focused row on the map', async () => {
+    await load();
+    await settle();
+    row('B7').dispatchEvent(new MouseEvent('mouseenter'));
+    await settle();
+    expect(mapBlock('B7').classList).toContain('lit');
+    expect(row('B7').classList).toContain('lit');
+    row('B7').dispatchEvent(new MouseEvent('mouseleave'));
+    await settle();
+    expect(mapBlock('B7').classList).not.toContain('lit');
+    input('B12').focus();
+    await settle();
+    expect(mapBlock('B12').classList).toContain('lit');
+    input('B12').blur();
+    await settle();
+    expect(mapBlock('B12').classList).not.toContain('lit');
+  });
+
+  it('should focus the row input when a user selects its block on the map', async () => {
+    await load();
+    await settle();
+    const target = element.querySelector<HTMLElement>('[aria-label="Block B12"]');
+    target?.focus();
+    target?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await settle();
+    expect(document.activeElement).toBe(input('B12'));
+    expect(mapBlock('B12').classList).toContain('lit');
+    expect(element.querySelector('[aria-label="Platform P1A"]')?.getAttribute('tabindex')).not.toBe(
+      '0',
+    );
+  });
+
+  it('should show unsaved and invalid blocks on the map in the style of their rows', async () => {
+    await load();
+    await type('B9', '45');
+    await type('B11', '0');
+    await settle();
+    expect(mapBlock('B9').classList).toContain('unsaved');
+    expect(mapBlock('B11').classList).toContain('invalid');
+    expect(mapBlock('B11').classList).not.toContain('unsaved');
+    click('Undo the change of B9');
+    await settle();
+    expect(mapBlock('B9').classList).not.toContain('unsaved');
+  });
+
+  it('should turn the interlock overlay off and on', async () => {
+    await load();
+    await settle();
+    expect(element.querySelectorAll('app-track-map .overlay line')).toHaveLength(10);
+    element.querySelector<HTMLButtonElement>('mat-slide-toggle button')?.click();
+    await settle();
+    expect(element.querySelector('app-track-map .overlay')).toBeNull();
+  });
+
+  it('should show two tables at 1100 px and wider and one table below', async () => {
+    await load();
+    expect(element.querySelectorAll('table')).toHaveLength(1);
+    resize(1100);
+    await settle();
+    const tables = [...element.querySelectorAll('table')];
+    expect(tables.map((table) => table.getAttribute('aria-label'))).toEqual([
+      'Traversal time of B1 to B7',
+      'Traversal time of B8 to B14',
+    ]);
+    expect(tables.map((table) => table.querySelectorAll('tbody tr').length)).toEqual([7, 7]);
+    expect(element.querySelector('.tables')?.classList).toContain('two');
+    resize(1099);
+    await settle();
+    expect(element.querySelectorAll('table')).toHaveLength(1);
+    expect(element.querySelector('table')?.getAttribute('aria-label')).toBe(
+      'Traversal time of each block',
+    );
   });
 });
