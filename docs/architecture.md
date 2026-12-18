@@ -160,6 +160,7 @@ frontend/
     shared/
       clock.ts
       plural.ts
+      text-width.ts
       track-map/
         track-map.ts
         track-map-drawing.ts

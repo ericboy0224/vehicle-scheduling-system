@@ -151,26 +151,20 @@ mat-button-toggle-group {
   top: 8px;
   height: 26px;
   min-width: 3px;
-  padding: 0 6px;
+  padding: 0;
   border-radius: 5px;
   background: #005cbb;
   color: #fff;
-  font:
-    500 11.5px 'Roboto Mono',
-    monospace;
+  font: var(--bar-font);
   letter-spacing: normal;
   justify-content: flex-start;
   white-space: nowrap;
   overflow: hidden;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
   --mat-button-text-label-text-color: #fff;
-  --mat-button-text-label-text-font: 'Roboto Mono', monospace;
-  --mat-button-text-label-text-size: 11.5px;
-  --mat-button-text-label-text-tracking: normal;
 }
 
 .bar.bare.mat-mdc-button {
-  padding: 0;
   background: #4f86c6;
 }
 
@@ -184,8 +178,7 @@ mat-button-toggle-group {
 .bar.conflict.mat-mdc-button {
   background: #fff;
   color: #b3261e;
-  border: 2px solid #b3261e;
-  padding: 0 4px;
+  border: var(--conflict-border) solid #b3261e;
   font-weight: 600;
   --mat-button-text-label-text-color: #b3261e;
 }
@@ -216,13 +209,12 @@ mat-button-toggle-group {
   top: 12px;
   height: 18px;
   box-sizing: border-box;
-  border: 1px dashed #9a6324;
+  border: var(--gap-border) dashed #9a6324;
   border-radius: 4px;
   background: #fff7ed;
   color: #7c4700;
-  font:
-    10.5px/16px 'Roboto Mono',
-    monospace;
+  font: var(--gap-font);
+  line-height: 16px;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;

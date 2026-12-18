@@ -77,8 +77,8 @@
               class="yard-gap"
               [style.left.px]="gap.left"
               [style.width.px]="gap.width"
-              [style.padding-left.px]="gapCut && gapText ? gapCut.before + gapPaddingPx : null"
-              [style.padding-right.px]="gapCut && gapText ? gapCut.after + gapPaddingPx : null"
+              [style.padding-left.px]="gapText ? (gapCut?.before ?? 0) + gapPaddingPx : 0"
+              [style.padding-right.px]="gapText ? (gapCut?.after ?? 0) + gapPaddingPx : 0"
               >{{ gapText }}</span
             >
           }
@@ -87,7 +87,7 @@
             @let barText = cut ? barLabel(bar.service, cut.visible) : bar.label;
             @let padding =
               store.conflictServiceIds().has(bar.service.service_id)
-                ? conflictPaddingPx
+                ? barPaddingPx - conflictBorderPx
                 : barPaddingPx;
             <button
               matButton
@@ -98,9 +98,9 @@
               [class.conflict]="store.conflictServiceIds().has(bar.service.service_id)"
               [style.left.px]="bar.left"
               [style.width.px]="bar.width"
-              [style.padding-left.px]="cut && barText ? cut.before + padding : null"
-              [style.padding-right.px]="cut && barText ? cut.after + padding : null"
-              [attr.title]="bar.label === '' ? '#' + bar.service.service_id : null"
+              [style.padding-left.px]="barText ? (cut?.before ?? 0) + padding : 0"
+              [style.padding-right.px]="barText ? (cut?.after ?? 0) + padding : 0"
+              [attr.title]="'#' + bar.service.service_id"
               [attr.aria-label]="barAriaLabel(bar.service)"
               [attr.aria-pressed]="store.isOpen(bar.service.service_id)"
               (click)="store.toggle(bar.service.service_id)"

@@ -96,8 +96,29 @@ describe('ScheduleViewerStore', () => {
     expect(gapLabel(1562, 156)).toBe('Yard 26m 02s');
     expect(gapLabel(362, 36)).toBe('6m');
     expect(gapLabel(362, 22)).toBe('');
-    expect(gapLabel(30, 80)).toBe('Yard 0m 30s');
-    expect(gapLabel(30, 79)).toBe('');
+    expect(gapLabel(30, 82)).toBe('Yard 0m 30s');
+    expect(gapLabel(30, 81)).toBe('');
+  });
+
+  it('should measure a label in its font and count the padding and the border', () => {
+    const context = document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D;
+    const measure = context.measureText.bind(context);
+    vi.spyOn(context, 'measureText').mockImplementation((text) =>
+      text === '#4321 Y → P3A' ? ({ width: 95 } as TextMetrics) : measure(text),
+    );
+    const service = timed(4321, 'V4', eight, [
+      'Y',
+      'B1',
+      'P1A',
+      'B3',
+      'B5',
+      'P2A',
+      'B6',
+      'B7',
+      'P3A',
+    ]);
+    expect(barLabel(service, 107)).toBe('#4321 Y → P3A');
+    expect(barLabel(service, 106)).toBe('#4321');
   });
 
   it('should give one lane to each vehicle with one bar for each service', async () => {
@@ -295,7 +316,7 @@ describe('ScheduleViewerStore', () => {
     await wait();
     gateway.reads[1].reject(new Error('down'));
     await wait();
-    expect(store.services.error()).toBeDefined();
+    expect(store.services.error()?.message).toBe('down');
     expect(store.serviceList()).toHaveLength(4);
     store.reload();
     await wait();

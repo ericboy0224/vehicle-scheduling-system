@@ -11,17 +11,20 @@ import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-
 import { clock, hourMinute } from '../../shared/clock';
 import { OverviewStrip } from './overview-strip';
 import {
+  barFont,
   barLabel,
+  barPaddingPx,
+  conflictBorderPx,
+  gapBorderPx,
+  gapFont,
   gapLabel,
+  gapPaddingPx,
   ScheduleViewerStore,
   type Service,
   zoomSteps,
 } from './schedule-viewer-store';
 
 const tickEdgePx = 20;
-const barPaddingPx = 6;
-const conflictPaddingPx = 4;
-const gapPaddingPx = 5;
 
 export interface Cut {
   before: number;
@@ -30,7 +33,13 @@ export interface Cut {
 }
 
 @Component({
-  host: { '(window:resize)': 'measure()' },
+  host: {
+    '(window:resize)': 'measure()',
+    '[style.--bar-font]': 'barFont',
+    '[style.--conflict-border.px]': 'conflictBorderPx',
+    '[style.--gap-font]': 'gapFont',
+    '[style.--gap-border.px]': 'gapBorderPx',
+  },
   imports: [MatButton, MatButtonToggle, MatButtonToggleGroup, OverviewStrip],
   selector: 'app-gantt-chart',
   styleUrl: './gantt-chart.css',
@@ -41,9 +50,12 @@ export class GanttChart {
   protected readonly zoomSteps = zoomSteps;
   protected readonly barLabel = barLabel;
   protected readonly gapLabel = gapLabel;
+  protected readonly barFont = barFont;
+  protected readonly gapFont = gapFont;
   protected readonly barPaddingPx = barPaddingPx;
-  protected readonly conflictPaddingPx = conflictPaddingPx;
+  protected readonly conflictBorderPx = conflictBorderPx;
   protected readonly gapPaddingPx = gapPaddingPx;
+  protected readonly gapBorderPx = gapBorderPx;
   private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
   private readonly corner = viewChild.required<ElementRef<HTMLElement>>('corner');
 

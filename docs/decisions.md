@@ -485,6 +485,7 @@ The build of the Schedule Viewer made these choices that the mock does not show:
 4. A press on the overview strip outside the visible window moves the window to that place, and the drag continues from there.
 5. The By vehicle and By station switch stays above the chart (D-28, item 4).
 6. At 400 px the page links scroll inside the toolbar, so no page scrolls sideways.
+7. The page measures each label with the canvas `measureText` in the font of the label, and keeps each width. The store holds the fonts, the paddings, and the borders, and the chart reads them. Each bar has a title with its service ID.
 
 The build of the Schedule Editor made these choices that the mock does not show:
 

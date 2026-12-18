@@ -10,6 +10,7 @@ import { isPlatform, isYard, stationIds, stationOf } from '../../domain/track-gr
 import { clampTime, isInside, type TimeRange } from '../../domain/time-range';
 import { groupByVehicle } from '../../domain/vehicle';
 import { clock, currentTime, duration, hourMinute } from '../../shared/clock';
+import { textWidth } from '../../shared/text-width';
 
 export type { Conflict } from '../../data-access/gateways/conflicts-gateway';
 export type { Service, TimedPathNode } from '../../data-access/gateways/services-gateway';
@@ -23,10 +24,12 @@ export const scaleFloor = 6;
 export const pxPerMinute: Record<ZoomStep, number> = { 30: scaleFloor, 15: 12, 5: 30 };
 export const followShare = 0.25;
 const rangeStepS = 1800;
-const barCharPx = 6.9;
-const barPaddingPx = 12;
-const gapCharPx = 6.3;
-const gapPaddingPx = 10;
+export const barFont = "500 11.5px 'Roboto Mono', monospace";
+export const barPaddingPx = 6;
+export const conflictBorderPx = 2;
+export const gapFont = "10.5px 'Roboto Mono', monospace";
+export const gapPaddingPx = 5;
+export const gapBorderPx = 1;
 const overviewLabelSteps = [3600, 7200, 10800, 21600];
 const maxOverviewLabels = 8;
 
@@ -67,22 +70,21 @@ export interface OverviewBar {
   conflict: boolean;
 }
 
-export function fits(text: string, charPx: number, paddingPx: number, widthPx: number): boolean {
-  return text.length * charPx + paddingPx <= widthPx;
+function fits(text: string, font: string, sidePx: number, widthPx: number): boolean {
+  return textWidth(text, font) + 2 * sidePx <= widthPx;
 }
 
 export function barLabel(service: Service, widthPx: number): string {
   const id = `#${service.service_id}`;
   return (
-    [`${id} ${ends(service)}`, id].find((text) => fits(text, barCharPx, barPaddingPx, widthPx)) ??
-    ''
+    [`${id} ${ends(service)}`, id].find((text) => fits(text, barFont, barPaddingPx, widthPx)) ?? ''
   );
 }
 
 export function gapLabel(waitS: number, widthPx: number): string {
   const minutes = Math.floor(waitS / 60);
   const texts = [`Yard ${duration(waitS)}`, ...(minutes > 0 ? [`${minutes}m`] : [])];
-  return texts.find((text) => fits(text, gapCharPx, gapPaddingPx, widthPx)) ?? '';
+  return texts.find((text) => fits(text, gapFont, gapPaddingPx + gapBorderPx, widthPx)) ?? '';
 }
 
 export interface StationStop {
