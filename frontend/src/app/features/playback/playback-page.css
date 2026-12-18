@@ -303,7 +303,11 @@ td.battery {
     margin: 0;
   }
 
-  .vehicles thead {
+  .vehicles table {
+    display: grid;
+  }
+
+  .vehicles tr.mat-mdc-header-row {
     display: none;
   }
 
