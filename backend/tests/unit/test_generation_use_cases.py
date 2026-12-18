@@ -26,7 +26,7 @@ def test_dry_run_counts_the_removed_services_and_saves_nothing(unit_of_work) -> 
 
     preview, removed = dry_run_generation(unit_of_work, EXAMPLE)
 
-    assert (len(preview.services), removed) == (160, 1)
+    assert (len(preview.services), removed) == (200, 1)
     assert len(unit_of_work.services.list_all()) == 1
     assert unit_of_work.events == []
 
@@ -36,7 +36,7 @@ def test_apply_locks_first_replaces_the_schedule_and_commits_once(unit_of_work) 
 
     saved = apply_generation(unit_of_work, EXAMPLE, "0")
 
-    assert len(saved) == 160
+    assert len(saved) == 200
     assert all(service.service_id is not None for service in saved)
     assert OLD.vehicle_id not in {service.vehicle_id for service in saved}
     assert unit_of_work.events == ["lock", "read version", "commit"]

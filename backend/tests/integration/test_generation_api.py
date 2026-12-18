@@ -65,8 +65,8 @@ def test_dry_run_returns_the_preview_and_changes_no_row(client: TestClient, engi
 
     assert _rows(engine) == before
     assert version
-    assert (preview["interval_s"], preview["spacing_s"], preview["fleet_size"]) == (300, 300, 4)
-    assert len(preview["services"]) == 160
+    assert (preview["interval_s"], preview["spacing_s"], preview["fleet_size"]) == (300, 300, 3)
+    assert len(preview["services"]) == 200
     assert preview["removed_service_count"] == 2
     assert preview["conflicts"] == []
     assert preview["station_waits"] == [

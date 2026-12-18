@@ -420,7 +420,7 @@ Trade-off: Each request computes the timeline again, so a large schedule from T-
 The user accepted the seven questions of T-8 (Schedule generation) with the recommended option. The coordinator then answered three questions of the build worker.
 
 1. Q-32: A dry run shows a generation preview first. Apply replaces the whole schedule in one transaction. It takes the schedule lock and checks for new conflicts again (D-29). The replace dialog shows the count of removed services.
-2. Q-33: The system computes the fleet size. It names the vehicles from V1 upward.
+2. Q-33: The system computes the smallest fleet size that its method finds. It names the vehicles from V1 upward. It tries each shift length and keeps the result with the fewest vehicles (D-35). The example case uses 3 vehicles with shifts of 3 loops.
 3. Q-34: One loop is one service. Each yard service, Y to P1A or P1A to Y through B1, is its own service.
 4. Q-35: The loop is fixed: P1A, B3, B5, P2A, B6, B7, P3A, B10, B11, P2B, B12, B13, and P1A again. S1 uses P1A, S3 uses P3A, and S2 uses both platforms.
 5. Q-36: Each stop of a generated service is 60 seconds, the same as the default of the Schedule Editor.
@@ -444,11 +444,11 @@ Trade-off: Generation deletes each service that a user made by hand, and the sys
 The schedule generator of T-8 uses these rules.
 
 1. Each loop departs P1A once per spacing. The loops go in turn to a fixed set of lanes. The lane count is the loop time plus two yard traversal times, divided by the spacing and rounded up.
-2. A shift takes a vehicle from the yard, runs loops of one lane, and returns it to the yard. A vehicle keeps a battery margin of 5 units, so it enters no block with a battery level below 35. A shift has the largest number of loops that keeps this margin, with both yard services. With default times, a shift has 5 loops.
-3. The fleet size search starts at the lane count. It adds one vehicle at a time until the generator builds the schedule and the conflict detectors find no conflict.
+2. A shift takes a vehicle from the yard, runs loops of one lane, and returns it to the yard. A vehicle keeps a battery margin of 5 units, so it enters no block with a battery level below 35. The longest shift is the largest number of loops that keeps this margin at battery level 100, with both yard services. With default times, it is 7 loops. A shift is never longer than the battery level of its vehicle allows.
+3. The fleet size search starts at the lane count, which is the lower bound of the fleet size. For each fleet size, the generator tries each shift length from the longest shift down to 1 loop. It keeps the first result that the conflict detectors accept. So the result has the fewest vehicles, and for that fleet size the longest shifts. The search stops at the first such result, so a result at the lower bound ends it at once.
 4. The minimum interval search tries each whole second from the largest loop block time or the stop time upward. A spacing works if a test schedule of 12 loops in each lane has no conflict. The conflict detectors of T-5 decide, not a formula.
 5. Each result goes through the conflict detectors. A result with a conflict is never a success.
 
-Reason: The margin of 5 units absorbs a small traversal time change without a low-battery conflict. The search with the real detectors finds every case that a formula misses, such as the interlock group of B7 and B10.
+Reason: The margin of 5 units absorbs a small traversal time change without a low-battery conflict. The search with the real detectors finds every case that a formula misses, such as the interlock group of B7 and B10. Q-33 asks for the smallest fleet. A long shift drains the battery, so the vehicle waits longer in the yard and the schedule needs a spare vehicle. In the example case, shifts of 5 loops need 4 vehicles, but shifts of 1 to 3 loops need only 3. With the same fleet size, a longer shift needs fewer yard services.
 
-Trade-off: A shift with the margin has 5 loops and not 6, so the example case needs more yard services. The search costs about 0.5 seconds for each new set of traversal times. The fleet size is the smallest for this method, not for every possible schedule.
+Trade-off: Shorter shifts mean more yard services. The example case has 200 services, of which 80 are yard services. The case of 06:00 to 23:00 at the minimum interval uses 5 vehicles with shifts of 1 loop. The search costs about 0.7 seconds for that case and about 0.5 seconds for each new set of traversal times. The minimum interval search still uses the longest shift. The fleet size is the smallest for this method, not for every possible schedule.

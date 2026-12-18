@@ -131,6 +131,9 @@ def _shift_loops(level: int) -> int:
     return (level - yard_cost - SHIFT_FLOOR) // (LOOP_BLOCK_COUNT * BATTERY_COST)
 
 
+MAX_SHIFT_LOOPS = _shift_loops(MAX_BATTERY_LEVEL)
+
+
 class _Vehicle:
     def __init__(self, number: int) -> None:
         self.vehicle_id = f"V{number}"
@@ -146,8 +149,12 @@ class _Vehicle:
 
 
 def build_services(
-    loop_starts: Sequence[int], fleet_size: int, traversal_times: TraversalTimes
+    loop_starts: Sequence[int],
+    fleet_size: int,
+    traversal_times: TraversalTimes,
+    shift_loops: int | None = None,
 ) -> list[Service] | None:
+    longest = MAX_SHIFT_LOOPS if shift_loops is None else shift_loops
     spacing_s = loop_starts[1] - loop_starts[0] if len(loop_starts) > 1 else MAX_INTERVAL_S
     lane_count = _lane_count(spacing_s, traversal_times)
     lanes = [lane for index in range(lane_count) if (lane := list(loop_starts[index::lane_count]))]
@@ -166,7 +173,7 @@ def build_services(
         if not ready:
             return None
         vehicle, level = ready[0]
-        shift = lane[: _shift_loops(level)]
+        shift = lane[: min(longest, _shift_loops(level))]
         del lane[: len(shift)]
         if not lane:
             lanes.remove(lane)
@@ -292,23 +299,39 @@ def _attempt(
     lanes = _lane_count(spacing_s, traversal_times)
     attempt: GenerationPreview | str = "No fleet of vehicles can run these departures."
     for fleet_size in range(lanes, 4 * lanes + 3):
-        services = build_services(starts, fleet_size, traversal_times)
-        if services is None:
-            continue
-        timed = [time_service(service, traversal_times) for service in services]
-        result = GenerationPreview(
-            interval_s=request.interval_s,
-            spacing_s=spacing_s,
-            fleet_size=fleet_size,
-            services=timed,
-            station_waits=station_waits(timed, request),
-            conflicts=detect_conflicts(services, traversal_times),
-        )
-        if not result.conflicts:
-            return result
-        if isinstance(attempt, str):
-            attempt = result
+        for shift_loops in range(MAX_SHIFT_LOOPS, 0, -1):
+            result = _shift_attempt(
+                spacing_s, starts, fleet_size, shift_loops, request, traversal_times
+            )
+            if result is None:
+                continue
+            if not result.conflicts:
+                return result
+            if isinstance(attempt, str):
+                attempt = result
     return attempt
+
+
+def _shift_attempt(
+    spacing_s: int,
+    starts: Sequence[int],
+    fleet_size: int,
+    shift_loops: int,
+    request: GenerationInput,
+    traversal_times: TraversalTimes,
+) -> GenerationPreview | None:
+    services = build_services(starts, fleet_size, traversal_times, shift_loops)
+    if services is None:
+        return None
+    timed = [time_service(service, traversal_times) for service in services]
+    return GenerationPreview(
+        interval_s=request.interval_s,
+        spacing_s=spacing_s,
+        fleet_size=fleet_size,
+        services=timed,
+        station_waits=station_waits(timed, request),
+        conflicts=detect_conflicts(services, traversal_times),
+    )
 
 
 def generate(request: GenerationInput, traversal_times: TraversalTimes) -> GenerationPreview:

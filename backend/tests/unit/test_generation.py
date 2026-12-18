@@ -7,6 +7,7 @@ from scheduler.domain.conflicts.conflict import detect_conflicts
 from scheduler.domain.generation import generation
 from scheduler.domain.generation.generation import (
     LOOP_PATH,
+    MAX_SHIFT_LOOPS,
     YARD_IN_PATH,
     YARD_OUT_PATH,
     GenerationError,
@@ -227,13 +228,44 @@ def test_same_input_gives_same_result() -> None:
     assert generate(EXAMPLE, DEFAULT_TIMES) == generate(EXAMPLE, DEFAULT_TIMES)
 
 
-def test_example_case_uses_the_smallest_fleet() -> None:
+def _shift_lengths(services: list[TimedService]) -> list[int]:
+    lengths = []
+    loops: dict[str, int] = {}
+    for service in services:
+        if service.first_node_id == YARD:
+            loops[service.vehicle_id] = 0
+        elif service.last_node_id == YARD:
+            lengths.append(loops[service.vehicle_id])
+        else:
+            loops[service.vehicle_id] += 1
+    return lengths
+
+
+def test_example_case_uses_three_vehicles_with_the_longest_shifts_that_work() -> None:
+    preview = generate(EXAMPLE, DEFAULT_TIMES)
+
+    assert MAX_SHIFT_LOOPS == 7
+    assert preview.fleet_size == 3
+    assert set(_shift_lengths(preview.services)) == {3}
+
+
+@pytest.mark.parametrize("shift_loops", range(1, MAX_SHIFT_LOOPS + 1))
+def test_example_case_with_one_vehicle_less_fails_for_each_shift_length(shift_loops: int) -> None:
     preview = generate(EXAMPLE, DEFAULT_TIMES)
     starts = loop_starts(preview.spacing_s, EXAMPLE, DEFAULT_TIMES)
 
-    smaller = build_services(starts, preview.fleet_size - 1, DEFAULT_TIMES)
+    smaller = build_services(starts, preview.fleet_size - 1, DEFAULT_TIMES, shift_loops)
 
     assert smaller is None or detect_conflicts(smaller, DEFAULT_TIMES) != []
+
+
+def test_example_case_with_the_chosen_fleet_fails_for_longer_shifts() -> None:
+    preview = generate(EXAMPLE, DEFAULT_TIMES)
+    starts = loop_starts(preview.spacing_s, EXAMPLE, DEFAULT_TIMES)
+
+    for shift_loops in range(4, MAX_SHIFT_LOOPS + 1):
+        services = build_services(starts, preview.fleet_size, DEFAULT_TIMES, shift_loops)
+        assert services is None or detect_conflicts(services, DEFAULT_TIMES) != []
 
 
 def _hand_built_shifts(starts: list[int], lane_count: int, shift_loops: int) -> list[list[int]]:
@@ -246,14 +278,17 @@ def _hand_built_shifts(starts: list[int], lane_count: int, shift_loops: int) -> 
     return sorted(shifts, key=lambda shift: shift[0])
 
 
-def test_example_case_with_one_vehicle_less_by_hand_has_a_conflict() -> None:
+@pytest.mark.parametrize("shift_loops", range(1, MAX_SHIFT_LOOPS + 1))
+def test_example_case_with_one_vehicle_less_by_hand_has_a_conflict(shift_loops: int) -> None:
     preview = generate(EXAMPLE, DEFAULT_TIMES)
     starts = loop_starts(preview.spacing_s, EXAMPLE, DEFAULT_TIMES)
     yard_s = DEFAULT_TIMES["B1"]
     loop_s = 8 * 30 + 4 * 60
     vehicle_count = preview.fleet_size - 1
     services = []
-    for number, shift in enumerate(_hand_built_shifts(starts, lane_count=2, shift_loops=5)):
+    for number, shift in enumerate(
+        _hand_built_shifts(starts, lane_count=2, shift_loops=shift_loops)
+    ):
         vehicle_id = f"V{number % vehicle_count + 1}"
         services.append(
             Service(vehicle_id=vehicle_id, start_s=shift[0] - yard_s, path=YARD_OUT_PATH)
@@ -265,7 +300,7 @@ def test_example_case_with_one_vehicle_less_by_hand_has_a_conflict() -> None:
             Service(vehicle_id=vehicle_id, start_s=shift[-1] + loop_s, path=YARD_IN_PATH)
         )
 
-    assert preview.fleet_size == 4
+    assert preview.fleet_size == 3
     assert preview.spacing_s == EXAMPLE.interval_s
     assert sorted(s.start_s for s in services if s.path == LOOP_PATH) == starts
     assert detect_conflicts(services, DEFAULT_TIMES) != []
