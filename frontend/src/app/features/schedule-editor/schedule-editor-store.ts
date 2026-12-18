@@ -16,6 +16,7 @@ import {
   type TimedPathNode,
   vehicleIdPattern,
 } from '../../data-access/gateways/services-gateway';
+import * as pathHistory from '../../domain/path-history';
 import { isBlock, isPlatform, isYard, type NodeId, nextNodeIds } from '../../domain/track-graph';
 
 export { maxStartS, maxStopTimeS, minStopTimeS };
@@ -24,12 +25,7 @@ export type { Conflict, Service } from '../../data-access/gateways/services-gate
 export const dryRunDelayMs = 400;
 export const defaultStopTimeS = 60;
 
-export interface PathStep {
-  nodeId: string;
-  stopTimeS: number | null;
-}
-
-export interface PathRow extends PathStep {
+export interface PathRow extends pathHistory.PathNode {
   kind: 'yard' | 'platform' | 'block';
   validStopTime: boolean;
   traversalTimeS: number | null;
@@ -125,7 +121,12 @@ export class ScheduleEditorStore {
   readonly drawer = signal<Drawer | null>(null);
   readonly vehicleText = signal('');
   readonly startTime = signal<Date | null>(null);
-  readonly path = signal<PathStep[]>([]);
+  private readonly history = signal(pathHistory.startPathHistory([]));
+  readonly path = computed(() => pathHistory.currentPath(this.history()));
+  readonly pathNodeIds = computed(() => this.path().map((node) => node.nodeId));
+  readonly canRemoveLastNode = computed(() => pathHistory.canRemoveLastNode(this.history()));
+  readonly canUndo = computed(() => pathHistory.canUndo(this.history()));
+  readonly canReset = computed(() => pathHistory.canReset(this.history()));
 
   readonly startS = computed(() => {
     const seconds = secondsOfDay(this.startTime());
@@ -135,15 +136,13 @@ export class ScheduleEditorStore {
     const vehicleId = `V${this.vehicleText().trim()}`;
     return vehicleIdPattern.test(vehicleId) ? vehicleId : null;
   });
-  readonly nextNodeIds = computed<readonly NodeId[]>(() =>
-    nextNodeIds(this.path().map((step) => step.nodeId)),
-  );
+  readonly nextNodeIds = computed<readonly NodeId[]>(() => nextNodeIds(this.pathNodeIds()));
   readonly serviceInput = computed<ServiceInput | null>(() => {
     const vehicleId = this.vehicleId();
     const startS = this.startS();
     const path = this.path();
     const stopTimesValid = path.every(
-      (step) => !isPlatform(step.nodeId) || isStopTime(step.stopTimeS),
+      (pathNode) => !isPlatform(pathNode.nodeId) || isStopTime(pathNode.stopTimeS),
     );
     if (vehicleId === null || startS === null || path.length < 2 || !stopTimesValid) {
       return null;
@@ -151,10 +150,10 @@ export class ScheduleEditorStore {
     return {
       vehicle_id: vehicleId,
       start_s: startS,
-      path: path.map((step) =>
-        isPlatform(step.nodeId)
-          ? { node_id: step.nodeId, stop_time_s: step.stopTimeS }
-          : { node_id: step.nodeId },
+      path: path.map((pathNode) =>
+        isPlatform(pathNode.nodeId)
+          ? { node_id: pathNode.nodeId, stop_time_s: pathNode.stopTimeS }
+          : { node_id: pathNode.nodeId },
       ),
     };
   });
@@ -208,14 +207,16 @@ export class ScheduleEditorStore {
     const timedPath = this.impact()?.service?.path ?? [];
     const savedPath = this.drawer()?.replaces?.path ?? null;
     const traversalTimes = this.traversalTimes();
-    return this.path().map((step, index) => {
+    return this.path().map((pathNode, index) => {
       const timed = timedPath[index] ?? null;
       const saved = savedPath?.[index];
       return {
-        ...step,
-        kind: kindOf(step.nodeId),
-        validStopTime: !isPlatform(step.nodeId) || isStopTime(step.stopTimeS),
-        traversalTimeS: isBlock(step.nodeId) ? (traversalTimes.get(step.nodeId) ?? null) : null,
+        ...pathNode,
+        kind: kindOf(pathNode.nodeId),
+        validStopTime: !isPlatform(pathNode.nodeId) || isStopTime(pathNode.stopTimeS),
+        traversalTimeS: isBlock(pathNode.nodeId)
+          ? (traversalTimes.get(pathNode.nodeId) ?? null)
+          : null,
         timed,
         changed:
           savedPath !== null &&
@@ -261,7 +262,7 @@ export class ScheduleEditorStore {
     this.drawer.set({ replaces: null });
     this.vehicleText.set(String(this.nextVehicleNumber()));
     this.startTime.set(null);
-    this.path.set([]);
+    this.history.set(pathHistory.startPathHistory([]));
   }
 
   openEdit(service: Service): void {
@@ -271,8 +272,10 @@ export class ScheduleEditorStore {
     this.drawer.set({ replaces: service });
     this.vehicleText.set(service.vehicle_id.slice(1));
     this.startTime.set(timeOfDay(service.start_s));
-    this.path.set(
-      service.path.map((node) => ({ nodeId: node.node_id, stopTimeS: node.stop_time_s })),
+    this.history.set(
+      pathHistory.startPathHistory(
+        service.path.map((node) => ({ nodeId: node.node_id, stopTimeS: node.stop_time_s })),
+      ),
     );
   }
 
@@ -280,24 +283,46 @@ export class ScheduleEditorStore {
     if (this.saving()) {
       return;
     }
+    this.endDrawer();
+  }
+
+  private endDrawer(): void {
     this.drawer.set(null);
+    this.history.set(pathHistory.startPathHistory([]));
   }
 
   addNode(nodeId: string): void {
-    this.path.update((path) => [
-      ...path,
-      { nodeId, stopTimeS: isPlatform(nodeId) ? defaultStopTimeS : null },
-    ]);
+    if (this.saving() || !this.nextNodeIds().some((nextNodeId) => nextNodeId === nodeId)) {
+      return;
+    }
+    this.history.update((history) =>
+      pathHistory.addPathNode(history, {
+        nodeId,
+        stopTimeS: isPlatform(nodeId) ? defaultStopTimeS : null,
+      }),
+    );
   }
 
   removeLastNode(): void {
-    this.path.update((path) => path.slice(0, -1));
+    this.changePath(pathHistory.removeLastNode);
+  }
+
+  undo(): void {
+    this.changePath(pathHistory.undo);
+  }
+
+  reset(): void {
+    this.changePath(pathHistory.reset);
+  }
+
+  private changePath(change: (history: pathHistory.PathHistory) => pathHistory.PathHistory): void {
+    if (!this.saving()) {
+      this.history.update(change);
+    }
   }
 
   setStopTime(index: number, stopTimeS: number | null): void {
-    this.path.update((path) =>
-      path.map((step, position) => (position === index ? { ...step, stopTimeS } : step)),
-    );
+    this.history.update((history) => pathHistory.setStopTime(history, index, stopTimeS));
   }
 
   async save(): Promise<void> {
@@ -312,7 +337,7 @@ export class ScheduleEditorStore {
         ? this.gateway.update(drawer.replaces.service_id, service)
         : this.gateway.create(service));
       this.saveState.set(null);
-      this.drawer.set(null);
+      this.endDrawer();
     } catch (error) {
       this.saveState.set({ state: 'failed', error: toErrorResponse(error) });
       this.dryRun.reload();
@@ -339,7 +364,7 @@ export class ScheduleEditorStore {
       await this.gateway.delete(target.service_id);
       this.deleteTarget.set(null);
       if (this.drawer()?.replaces?.service_id === target.service_id) {
-        this.drawer.set(null);
+        this.endDrawer();
       }
       return true;
     } catch (error) {

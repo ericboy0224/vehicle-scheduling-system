@@ -213,7 +213,49 @@ describe('ScheduleEditorStore', () => {
     expect(store.nextNodeIds()).toEqual(['B1', 'B2']);
     store.addNode('B1');
     store.removeLastNode();
-    expect(store.path().map((step) => step.nodeId)).toEqual(['Y']);
+    expect(store.pathNodeIds()).toEqual(['Y']);
+  });
+
+  it('should not add a node that is not a valid next node', () => {
+    store.openNew();
+    store.addNode('Y');
+    store.addNode('P2A');
+    expect(store.pathNodeIds()).toEqual(['Y']);
+  });
+
+  it('should undo one path step and reset to the saved path', () => {
+    const saved = gateway.services[0];
+    store.openEdit(saved);
+    expect([store.canRemoveLastNode(), store.canUndo(), store.canReset()]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    store.removeLastNode();
+    store.removeLastNode();
+    store.undo();
+    expect(store.pathNodeIds()).toEqual(saved.path.slice(0, -1).map((node) => node.node_id));
+    store.addNode(saved.path.at(-1)?.node_id ?? '');
+    store.addNode('B4');
+    expect(store.canReset()).toBe(true);
+    store.reset();
+    expect(store.pathNodeIds()).toEqual(saved.path.map((node) => node.node_id));
+    expect(store.canReset()).toBe(false);
+    store.undo();
+    expect(store.pathNodeIds().at(-1)).toBe('B4');
+  });
+
+  it('should start a new path history each time the drawer opens', () => {
+    store.openEdit(gateway.services[0]);
+    store.removeLastNode();
+    store.closeDrawer();
+    expect(store.path()).toEqual([]);
+    store.openNew();
+    expect([store.canRemoveLastNode(), store.canUndo(), store.canReset()]).toEqual([
+      false,
+      false,
+      false,
+    ]);
   });
 
   it('should give a new platform the default stop time', () => {

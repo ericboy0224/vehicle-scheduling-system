@@ -137,11 +137,30 @@
         }
       </mat-select>
     </mat-form-field>
-    @if (store.path().length > 0) {
-      <button matButton type="button" [disabled]="store.saving()" (click)="store.removeLastNode()">
-        Remove last
-      </button>
-    }
+    <button
+      matButton="outlined"
+      type="button"
+      [disabled]="store.saving() || !store.canRemoveLastNode()"
+      (click)="store.removeLastNode()"
+    >
+      Remove last
+    </button>
+    <button
+      matButton="outlined"
+      type="button"
+      [disabled]="store.saving() || !store.canUndo()"
+      (click)="store.undo()"
+    >
+      Undo
+    </button>
+    <button
+      matButton="outlined"
+      type="button"
+      [disabled]="store.saving() || !store.canReset()"
+      (click)="store.reset()"
+    >
+      Reset
+    </button>
   </div>
 </div>
 

@@ -127,8 +127,9 @@ tr.invalid td:first-child {
 
 .add {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
   padding: 12px;
   background: #f6f7fc;
 }

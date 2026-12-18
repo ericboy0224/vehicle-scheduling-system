@@ -306,6 +306,30 @@ describe('ScheduleEditorPage', () => {
     expect(element.querySelector('app-service-drawer')).toBeNull();
   });
 
+  it('03 should undo and reset the path with the buttons', async () => {
+    await load();
+    await click('+ New service');
+    const pathNodes = () =>
+      Array.from(drawer().querySelectorAll('.path-card tbody tr')).map((row) =>
+        text(row.querySelector('.chip')),
+      );
+    const enabled = () =>
+      ['Remove last', 'Undo', 'Reset'].map((name) => !button(name, drawer()).disabled);
+    expect(enabled()).toEqual([false, false, false]);
+    await addNode('Y');
+    await addNode('B1');
+    expect(enabled()).toEqual([true, true, true]);
+    await click('Undo', drawer());
+    expect(pathNodes()).toEqual(['Y']);
+    await click('Remove last', drawer());
+    expect(pathNodes()).toEqual([]);
+    expect(enabled()).toEqual([false, true, false]);
+    await click('Undo', drawer());
+    await click('Reset', drawer());
+    expect(pathNodes()).toEqual([]);
+    expect(enabled()).toEqual([false, true, false]);
+  });
+
   it('03 should close the drawer on Escape', async () => {
     await load();
     await click('+ New service');
