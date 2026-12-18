@@ -163,6 +163,9 @@ frontend/
         service-drawer.ts
         delete-dialog.ts
         conflict-list.ts
+        generation-store.ts
+        generation-drawer.ts
+        replace-dialog.ts
       schedule-viewer/
         schedule-viewer-page.ts
         schedule-viewer-store.ts

@@ -7,10 +7,12 @@
     disableClose
     [opened]="drawerOpen()"
     (keydown.escape)="closeOnEscape($event)"
-    (closedStart)="store.closeDrawer()"
+    (closedStart)="closeDrawers()"
   >
-    @if (drawerOpen()) {
+    @if (store.drawer() !== null) {
       <app-service-drawer />
+    } @else if (generation.open()) {
+      <app-generation-drawer />
     }
   </mat-drawer>
 
@@ -18,15 +20,26 @@
     <div class="page">
       <div class="head">
         <h1>Schedule Editor</h1>
-        <button
-          matButton="filled"
-          type="button"
-          class="new"
-          [disabled]="store.saving()"
-          (click)="store.openNew()"
-        >
-          + New service
-        </button>
+        <div class="buttons">
+          <button
+            matButton="outlined"
+            type="button"
+            class="new"
+            [disabled]="store.saving()"
+            (click)="generation.openDrawer()"
+          >
+            Generate schedule
+          </button>
+          <button
+            matButton="filled"
+            type="button"
+            class="new"
+            [disabled]="store.saving()"
+            (click)="store.openNew()"
+          >
+            + New service
+          </button>
+        </div>
       </div>
 
       @if (store.services.error()) {

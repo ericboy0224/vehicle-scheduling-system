@@ -1,0 +1,273 @@
+<div class="head">
+  <h2 id="drawer-title">Generate schedule</h2>
+  <button
+    matIconButton
+    type="button"
+    aria-label="Close"
+    [disabled]="store.applying()"
+    (click)="store.closeDrawer()"
+  >
+    ✕
+  </button>
+</div>
+
+<p class="hint">Generation replaces the whole schedule. Check the preview, then apply it.</p>
+
+<div class="fields">
+  <div>
+    <p class="label">Departure interval</p>
+    <div class="pair">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Minutes</mat-label>
+        <input
+          matInput
+          id="interval-minutes"
+          class="num"
+          type="number"
+          step="1"
+          min="0"
+          [errorStateMatcher]="intervalErrorState"
+          [disabled]="store.applying()"
+          [ngModel]="store.minutes()"
+          (ngModelChange)="store.minutes.set($event)"
+        />
+        <span matTextSuffix aria-hidden="true">min</span>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Seconds</mat-label>
+        <input
+          matInput
+          id="interval-seconds"
+          class="num"
+          type="number"
+          step="1"
+          min="0"
+          max="59"
+          [errorStateMatcher]="intervalErrorState"
+          [disabled]="store.applying()"
+          [ngModel]="store.seconds()"
+          (ngModelChange)="store.seconds.set($event)"
+        />
+        <span matTextSuffix aria-hidden="true">s</span>
+      </mat-form-field>
+    </div>
+    @if (store.intervalError(); as error) {
+      <p class="sub error" role="alert">{{ error }}</p>
+    } @else {
+      <p class="sub">{{ minimumHint() }}</p>
+    }
+  </div>
+
+  <div>
+    <p class="label">Generation window</p>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Start time</mat-label>
+      <input
+        matInput
+        id="start-time"
+        class="num"
+        required
+        [matTimepicker]="startPicker"
+        [errorStateMatcher]="startErrorState"
+        [disabled]="store.applying()"
+        [ngModel]="store.startTime()"
+        (ngModelChange)="store.startTime.set($event)"
+      />
+      <mat-timepicker-toggle matIconSuffix [for]="startPicker" [disabled]="store.applying()" />
+      <mat-timepicker #startPicker interval="30m" />
+      @if (store.startError(); as error) {
+        <mat-error>{{ error }}</mat-error>
+      } @else {
+        <mat-hint>The first departure.</mat-hint>
+      }
+    </mat-form-field>
+  </div>
+
+  <div>
+    <p class="label spacer" aria-hidden="true">&nbsp;</p>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>End time</mat-label>
+      <input
+        matInput
+        id="end-time"
+        class="num"
+        required
+        [matTimepicker]="endPicker"
+        [errorStateMatcher]="endErrorState"
+        [disabled]="store.applying()"
+        [ngModel]="store.endTime()"
+        (ngModelChange)="store.endTime.set($event)"
+      />
+      <mat-timepicker-toggle matIconSuffix [for]="endPicker" [disabled]="store.applying()" />
+      <mat-timepicker #endPicker interval="30m" />
+      @if (store.endError(); as error) {
+        <mat-error>{{ error }}</mat-error>
+      } @else {
+        <mat-hint>Departures stop before this time.</mat-hint>
+      }
+    </mat-form-field>
+  </div>
+</div>
+
+<div aria-live="polite">
+  @if (store.preview(); as preview) {
+    <div class="section">Preview<span>Not saved yet</span></div>
+    @if (summary(); as summary) {
+      <div class="stats">
+        <div class="stat">
+          <span class="key">Fleet size</span>
+          <span class="value"
+            >{{ preview.fleet_size }}
+            <small>{{ preview.fleet_size === 1 ? 'vehicle' : 'vehicles' }}</small></span
+          >
+        </div>
+        <div class="stat">
+          <span class="key">Services</span>
+          <span class="value">{{ preview.services.length }}</span>
+          <small
+            >{{ plural(summary.loops, 'loop') }} ·
+            {{ plural(summary.yardServices, 'yard service') }}</small
+          >
+        </div>
+        <div class="stat">
+          <span class="key">Spacing</span>
+          <span class="value small num">{{ intervalText(preview.spacing_s) }}</span>
+          <small>Interval {{ intervalText(preview.interval_s) }}</small>
+        </div>
+        <div class="stat">
+          <span class="key">Schedule span</span>
+          <span class="value small num"
+            >{{ clock(summary.startS) }} – {{ clock(summary.endS) }}</span
+          >
+        </div>
+      </div>
+
+      <div class="gantt" role="img" aria-label="Generated services by vehicle">
+        <div class="gantt-head">
+          <b>Generated services by vehicle</b>
+          <span
+            >{{ clock(summary.startS).slice(0, 5) }} – {{ clock(summary.endS).slice(0, 5) }} · not
+            saved yet</span
+          >
+        </div>
+        <div class="axis">
+          <span></span>
+          <div class="ticks">
+            @for (tick of ticks(); track tick.label) {
+              <span class="tick" [style.left.%]="tick.left">{{ tick.label }}</span>
+            }
+          </div>
+        </div>
+        @for (lane of lanes(); track lane.vehicleId) {
+          <div class="lane">
+            <span class="lane-label"
+              >{{ lane.vehicleId }} <small>({{ lane.count }})</small></span
+            >
+            <div class="track">
+              @for (gap of lane.yardGaps; track $index) {
+                <span class="yard-gap" [style.left.%]="gap.left" [style.width.%]="gap.width"
+                  >Yard</span
+                >
+              }
+              @for (bar of lane.bars; track $index) {
+                <span
+                  class="bar"
+                  [class.conflict]="bar.conflict"
+                  [style.left.%]="bar.left"
+                  [style.width.%]="bar.width"
+                ></span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <div class="section">Maximum wait<span>Rule: at or below the departure interval</span></div>
+    <table mat-table aria-label="Maximum wait" class="waits" [dataSource]="preview.station_waits">
+      <ng-container matColumnDef="station">
+        <th mat-header-cell *matHeaderCellDef scope="col">Station</th>
+        <td mat-cell *matCellDef="let wait">
+          <b>{{ wait.station_id }}</b>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="first">
+        <th mat-header-cell *matHeaderCellDef scope="col">First departure</th>
+        <td mat-cell *matCellDef="let wait" class="num">
+          {{ wait.first_departure_s === null ? 'None' : clock(wait.first_departure_s) }}
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="wait">
+        <th mat-header-cell *matHeaderCellDef scope="col">Measured maximum wait</th>
+        <td mat-cell *matCellDef="let wait" class="num">{{ intervalText(wait.maximum_wait_s) }}</td>
+      </ng-container>
+      <ng-container matColumnDef="interval">
+        <th mat-header-cell *matHeaderCellDef scope="col" class="limit">Departure interval</th>
+        <td mat-cell *matCellDef="let wait" class="num limit">
+          {{ intervalText(preview.interval_s) }}
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="result">
+        <th mat-header-cell *matHeaderCellDef scope="col">
+          <span class="hidden-label">Result</span>
+        </th>
+        <td mat-cell *matCellDef="let wait">
+          @if (wait.maximum_wait_s <= preview.interval_s) {
+            <span class="ok">✓ <span class="limit">At or below the interval</span></span>
+          } @else {
+            <span class="above">✕ <span class="limit">Above the interval</span></span>
+          }
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="waitColumns"></tr>
+      <tr mat-row *matRowDef="let wait; columns: waitColumns"></tr>
+    </table>
+
+    @if (preview.conflicts.length > 0) {
+      <div class="conflicts">
+        <app-conflict-list [conflicts]="preview.conflicts" />
+      </div>
+      <p class="hint">
+        The result has a conflict, so you cannot apply it. Change the interval or the window, then
+        preview again.
+      </p>
+    }
+
+    <div class="replace">
+      <b aria-hidden="true">⚠</b>
+      <span
+        >Replaces <b>{{ plural(preview.removed_service_count, 'existing service') }}</b>. Apply
+        removes them and adds {{ plural(preview.services.length, 'service') }}.</span
+      >
+    </div>
+  } @else {
+    <div class="section">Preview<span>Press Preview to generate a schedule</span></div>
+    @if (store.previewState().state === 'loading') {
+      <p class="hint" role="status"><span class="spinner" aria-hidden="true"></span> Generating…</p>
+    } @else if (store.previewError(); as error) {
+      <app-conflict-list [error]="error" errorTitle="The preview failed" />
+    } @else {
+      <p class="hint">
+        Enter the departure interval and the generation window, then press Preview. Preview saves
+        nothing.
+      </p>
+    }
+  }
+</div>
+
+<div class="actions">
+  <button matButton type="button" [disabled]="store.applying()" (click)="store.closeDrawer()">
+    Cancel
+  </button>
+  <button
+    matButton="outlined"
+    type="button"
+    [disabled]="!store.canPreview()"
+    (click)="store.runPreview()"
+  >
+    Preview
+  </button>
+  <button matButton="filled" type="button" [disabled]="!store.canApply()" (click)="openApply()">
+    Apply
+  </button>
+</div>

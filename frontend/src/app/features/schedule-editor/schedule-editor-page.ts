@@ -19,6 +19,8 @@ import { isBlock } from '../../domain/track-graph';
 import { clock } from '../../shared/clock';
 import { plural } from '../../shared/plural';
 import { DeleteDialog } from './delete-dialog';
+import { GenerationDrawer } from './generation-drawer';
+import { GenerationStore } from './generation-store';
 import { type Service, ScheduleEditorStore, type VehicleGroup } from './schedule-editor-store';
 import { ServiceDrawer } from './service-drawer';
 
@@ -39,6 +41,7 @@ type ListRow = VehicleGroup | ServiceRow | number;
     MatDrawer,
     MatDrawerContainer,
     MatDrawerContent,
+    GenerationDrawer,
     MatHeaderCell,
     MatHeaderCellDef,
     MatHeaderRow,
@@ -49,7 +52,7 @@ type ListRow = VehicleGroup | ServiceRow | number;
     MatTable,
     ServiceDrawer,
   ],
-  providers: [ScheduleEditorStore],
+  providers: [ScheduleEditorStore, GenerationStore],
   selector: 'app-schedule-editor-page',
   styleUrl: './schedule-editor-page.css',
   templateUrl: './schedule-editor-page.html',
@@ -58,10 +61,13 @@ export class ScheduleEditorPage {
   private readonly dialog = inject(MatDialog);
   private readonly injector = inject(Injector);
   readonly store = inject(ScheduleEditorStore);
+  readonly generation = inject(GenerationStore);
   protected readonly clock = clock;
   protected readonly plural = plural;
 
-  protected readonly drawerOpen = computed(() => this.store.drawer() !== null);
+  protected readonly drawerOpen = computed(
+    () => this.store.drawer() !== null || this.generation.open(),
+  );
   protected readonly columns = ['service', 'vehicle', 'path', 'start', 'end', 'actions'];
   protected readonly selectedServiceId = computed(
     () => this.store.drawer()?.replaces?.service_id ?? null,
@@ -96,9 +102,19 @@ export class ScheduleEditorPage {
 
   protected closeOnEscape(event: Event): void {
     const popupOpen = (event.target as Element).closest('[aria-expanded="true"]') !== null;
-    if (!event.defaultPrevented && !popupOpen && !this.store.hasChange()) {
-      this.store.closeDrawer();
+    if (event.defaultPrevented || popupOpen) {
+      return;
     }
+    if (this.store.drawer() !== null && !this.store.hasChange()) {
+      this.store.closeDrawer();
+    } else if (this.generation.open() && !this.generation.hasChange()) {
+      this.generation.closeDrawer();
+    }
+  }
+
+  protected closeDrawers(): void {
+    this.store.closeDrawer();
+    this.generation.closeDrawer();
   }
 
   protected async openDelete(service: Service): Promise<void> {

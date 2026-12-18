@@ -53,6 +53,17 @@ const clockFormat: Intl.DateTimeFormatOptions = {
   hourCycle: 'h23',
 };
 
+export function provideClockDateAdapter() {
+  return provideNativeDateAdapter({
+    ...MAT_NATIVE_DATE_FORMATS,
+    display: {
+      ...MAT_NATIVE_DATE_FORMATS.display,
+      timeInput: clockFormat,
+      timeOptionLabel: clockFormat,
+    },
+  });
+}
+
 type TimedRow = PathRow & { computed: string; errorStateMatcher: ErrorStateMatcher };
 
 function orList(words: string[]): string {
@@ -110,16 +121,7 @@ function computedTime(row: PathRow, index: number, last: number): string {
     MatTimepickerToggle,
     TrackMap,
   ],
-  providers: [
-    provideNativeDateAdapter({
-      ...MAT_NATIVE_DATE_FORMATS,
-      display: {
-        ...MAT_NATIVE_DATE_FORMATS.display,
-        timeInput: clockFormat,
-        timeOptionLabel: clockFormat,
-      },
-    }),
-  ],
+  providers: [provideClockDateAdapter()],
   selector: 'app-service-drawer',
   styleUrl: './service-drawer.css',
   templateUrl: './service-drawer.html',

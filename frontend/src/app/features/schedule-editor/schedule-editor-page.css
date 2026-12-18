@@ -42,6 +42,12 @@ h1 {
   margin: 0;
 }
 
+.buttons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 .new {
   --mat-button-filled-container-shape: 999px;
 }
