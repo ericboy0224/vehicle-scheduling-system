@@ -235,6 +235,13 @@ h2 {
   justify-content: center;
   overflow: hidden;
   white-space: nowrap;
+  container-type: inline-size;
+}
+
+@container (max-width: 27px) {
+  .gap-label {
+    display: none;
+  }
 }
 
 .waits {

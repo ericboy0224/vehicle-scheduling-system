@@ -153,7 +153,9 @@
           <span></span>
           <div class="ticks">
             @for (tick of ticks(); track tick.label) {
-              <span class="tick" [style.left.%]="tick.left">{{ tick.label }}</span>
+              <span class="tick" [style.left]="'clamp(2.5ch, ' + tick.left + '%, 100% - 2.5ch)'">{{
+                tick.label
+              }}</span>
             }
           </div>
         </div>
@@ -165,7 +167,7 @@
             <div class="track">
               @for (gap of lane.yardGaps; track $index) {
                 <span class="yard-gap" [style.left.%]="gap.left" [style.width.%]="gap.width"
-                  >Yard</span
+                  ><span class="gap-label">Yard</span></span
                 >
               }
               @for (bar of lane.bars; track $index) {
