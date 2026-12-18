@@ -1,5 +1,6 @@
 import { yardId } from './generated/track-map';
 import { isBlock } from './track-graph';
+import { isInside, type TimeRange } from './time-range';
 
 export interface TimelineInterval {
   readonly node_id: string;
@@ -24,10 +25,7 @@ export interface TimelineConflict {
   readonly end_s: number;
 }
 
-export interface PlaybackRange {
-  readonly startS: number;
-  readonly endS: number;
-}
+export type PlaybackRange = TimeRange;
 
 export type Activity = 'service' | 'idle' | 'charging' | 'yard';
 
@@ -67,14 +65,6 @@ export function playbackRange(
       ...conflicts.map((conflict) => Math.min(conflict.end_s, lastSecondS)),
     ),
   };
-}
-
-export function isInside(range: PlaybackRange, timeS: number): boolean {
-  return range.startS <= timeS && timeS <= range.endS;
-}
-
-export function clampTime(range: PlaybackRange, timeS: number): number {
-  return Math.min(Math.max(timeS, range.startS), range.endS);
 }
 
 export function openingTime(range: PlaybackRange, nowS: number): number {

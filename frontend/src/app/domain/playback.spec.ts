@@ -1,6 +1,5 @@
 import {
   activeConflicts,
-  clampTime,
   nextPlaybackTime,
   openingTime,
   playbackRange,
@@ -56,8 +55,6 @@ describe('playback', () => {
     expect(openingTime(range, 150)).toBe(150);
     expect(openingTime(range, 50)).toBe(100);
     expect(openingTime(range, 250)).toBe(100);
-    expect(clampTime(range, 250)).toBe(200);
-    expect(clampTime(range, 50)).toBe(100);
   });
 
   it('should move the playback time by the speed and stop at the end', () => {

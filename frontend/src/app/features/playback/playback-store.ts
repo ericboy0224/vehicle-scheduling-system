@@ -11,9 +11,7 @@ import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-event
 import { TimelineGateway } from '../../data-access/gateways/timeline-gateway';
 import {
   activeConflicts,
-  clampTime,
   defaultSpeed,
-  isInside,
   nextPlaybackTime,
   openingTime,
   playbackRange,
@@ -21,6 +19,7 @@ import {
   type PlaybackSpeed,
   vehicleStateAt,
 } from '../../domain/playback';
+import { clampTime, isInside } from '../../domain/time-range';
 import { isYard } from '../../domain/track-graph';
 import { byVehicleNumber } from '../../domain/vehicle';
 import { type Mark } from '../../shared/track-map/track-map';

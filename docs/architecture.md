@@ -195,6 +195,7 @@ Two or more features use each piece in this table. Look here before you write a 
 | Clock time, hours and minutes, duration, interval text, and the current time signal | `frontend/src/app/shared/clock.ts` | Playback, Schedule Viewer, Schedule Editor |
 | Count with a plural word | `frontend/src/app/shared/plural.ts` | Every feature |
 | Vehicle order and the grouping of items by vehicle | `frontend/src/app/domain/vehicle.ts` | Playback, Schedule Viewer, Schedule Editor |
+| Time range check and clamp | `frontend/src/app/domain/time-range.ts` | Playback. Schedule Viewer in T-12. |
 | Node kinds, stations, and the next nodes of a path | `frontend/src/app/domain/track-graph.ts` | Playback, Schedule Viewer, Schedule Editor |
 | Service list that reads again after a schedule event and keeps the shown list | `frontend/src/app/data-access/stores/service-list.ts` | Schedule Viewer, Schedule Editor |
 | Schedule events | `frontend/src/app/data-access/gateways/schedule-events-gateway.ts` | Playback, Schedule Viewer, Schedule Editor |
