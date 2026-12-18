@@ -80,8 +80,8 @@
       [class.held]="heldIds().has(ctx.edge.id)"
       [class.in-conflict]="conflictIds().has(ctx.edge.id)"
       [class.lit]="lit() === ctx.edge.id"
-      [class.unsaved]="unsavedIds().has(ctx.edge.id)"
-      [class.invalid]="invalidIds().has(ctx.edge.id)"
+      [class.changed]="changedIds().has(ctx.edge.id)"
+      [class.faulty]="faultyIds().has(ctx.edge.id)"
     >
       <svg:line
         class="hit"
@@ -159,37 +159,16 @@
 </div>
 
 @if (narrow()) {
-  <p class="hint">
-    Drag to move the map. Pinch to zoom.
-    @if (legend() === 'blocks') {
-      A row in focus moves its block to the center.
-    }
-  </p>
-} @else if (legend() === 'blocks') {
-  <div class="legend" aria-hidden="true">
-    <span><i class="swatch lit"></i>Row in focus</span>
-    <span><i class="swatch unsaved"></i>Unsaved change</span>
-    <span><i class="swatch invalid"></i>Not valid</span>
-    @if (interlockOverlay()) {
-      @for (name of groupNames; track $index) {
-        <span><i class="swatch group" [class]="'group-' + $index"></i>{{ name }}</span>
-      }
-    }
-    <span>Click a block to edit its row</span>
-  </div>
-} @else if (legend() === 'vehicles') {
-  <div class="legend" aria-hidden="true">
-    <span><i class="swatch vehicle"></i>Vehicle</span>
-    <span><i class="swatch held"></i>Held node</span>
-    <span><i class="swatch in-conflict"></i>Conflict</span>
-    <span>◀ ▶ Direction of travel</span>
-    <span>○ Junction point</span>
-  </div>
+  <p class="hint">Drag to move the map. Pinch to zoom. {{ narrowHint() }}</p>
 } @else {
   <div class="legend" aria-hidden="true">
-    <span><i class="swatch path"></i>Path</span>
-    <span><i class="swatch last"></i>Last node</span>
-    <span><i class="swatch clickable"></i>Click to add</span>
-    <span>○ Junction point</span>
+    @for (item of legend(); track $index) {
+      <span>
+        @if (item.swatch) {
+          <i class="swatch" [class]="item.swatch"></i>
+        }
+        {{ item.text }}
+      </span>
+    }
   </div>
 }

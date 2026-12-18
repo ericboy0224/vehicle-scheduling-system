@@ -433,17 +433,46 @@ describe('BlockConfigPage', () => {
     );
   });
 
-  it('should show unsaved and invalid blocks on the map in the style of their rows', async () => {
+  it('should show changed and faulty blocks on the map in the style of their rows', async () => {
     await load();
     await type('B9', '45');
     await type('B11', '0');
     await settle();
-    expect(mapBlock('B9').classList).toContain('unsaved');
-    expect(mapBlock('B11').classList).toContain('invalid');
-    expect(mapBlock('B11').classList).not.toContain('unsaved');
+    expect(mapBlock('B9').classList).toContain('changed');
+    expect(mapBlock('B11').classList).toContain('faulty');
+    expect(mapBlock('B11').classList).not.toContain('changed');
+    const description = (name: string) =>
+      (element.querySelector(`[aria-label="${name}"]`)?.getAttribute('aria-describedby') ?? '')
+        .split(' ')
+        .map((id) => document.getElementById(id)?.textContent)
+        .join(' ');
+    const instruction = 'Press Enter or Space to edit its row.';
+    expect(description('Block B9')).toBe(`Unsaved change. ${instruction}`);
+    expect(description('Block B11')).toBe(`Not valid. ${instruction}`);
     click('Undo the change of B9');
     await settle();
-    expect(mapBlock('B9').classList).not.toContain('unsaved');
+    expect(mapBlock('B9').classList).not.toContain('changed');
+  });
+
+  it('should give the map the block legend with the interlock groups', async () => {
+    await load();
+    await settle();
+    const legend = () =>
+      [...element.querySelectorAll('app-track-map .legend > span')].map((item) =>
+        item.textContent?.trim(),
+      );
+    expect(legend()).toEqual([
+      'Row in focus',
+      'Unsaved change',
+      'Not valid',
+      'Group 1',
+      'Group 2',
+      'Group 3',
+      'Click a block to edit its row',
+    ]);
+    element.querySelector<HTMLButtonElement>('mat-slide-toggle button')?.click();
+    await settle();
+    expect(legend()).not.toContain('Group 1');
   });
 
   it('should turn the interlock overlay off and on', async () => {

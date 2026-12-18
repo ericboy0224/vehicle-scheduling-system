@@ -20,7 +20,7 @@ import { playbackSpeeds, type PlaybackSpeed, type VehicleState } from '../../dom
 import { nodeKind } from '../../domain/track-graph';
 import { clock } from '../../shared/clock';
 import { plural } from '../../shared/plural';
-import { TrackMap } from '../../shared/track-map/track-map';
+import { type LegendItem, TrackMap } from '../../shared/track-map/track-map';
 import { PlaybackStore } from './playback-store';
 
 const openOverlay = '.cdk-overlay-pane:not(:empty), dialog[open], [aria-modal="true"]';
@@ -85,6 +85,13 @@ export class PlaybackPage {
   protected readonly speeds = playbackSpeeds;
   protected readonly lowBatteryThreshold = lowBatteryThreshold;
   protected readonly columns = ['vehicle', 'activity', 'node', 'battery'];
+  protected readonly legend: readonly LegendItem[] = [
+    { swatch: 'vehicle', text: 'Vehicle' },
+    { swatch: 'held', text: 'Held node' },
+    { swatch: 'in-conflict', text: 'Conflict' },
+    { text: '◀ ▶ Direction of travel' },
+    { text: '○ Junction point' },
+  ];
 
   protected readonly ready = computed(() => this.store.range() !== null);
   protected readonly startText = computed(() => this.timeText(this.store.range()?.startS));

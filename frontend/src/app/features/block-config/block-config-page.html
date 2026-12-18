@@ -36,11 +36,14 @@
 
   <div class="map-card">
     <app-track-map
-      legend="blocks"
+      narrowHint="A row in focus moves its block to the center."
+      [legend]="legend()"
+      [describeNode]="describeBlock"
+      [nodeInstructions]="blockInstructions"
       [selectable]="blockIds"
       [lit]="store.litBlockId()"
-      [unsaved]="store.changedBlockIds()"
-      [invalid]="store.invalidBlockIds()"
+      [changed]="store.changedBlockIds()"
+      [faulty]="store.invalidBlockIds()"
       [interlockOverlay]="store.interlockOverlay()"
       (nodeClick)="editRow($event)"
     />

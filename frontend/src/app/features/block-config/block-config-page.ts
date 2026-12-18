@@ -21,10 +21,10 @@ import {
   MatTable,
 } from '@angular/material/table';
 import { firstValueFrom, map } from 'rxjs';
-import { blockIds } from '../../domain/generated/track-map';
+import { blockIds, interlockGroups } from '../../domain/generated/track-map';
 import { blockLinks, interlockGroupOf } from '../../domain/track-graph';
 import { plural } from '../../shared/plural';
-import { TrackMap } from '../../shared/track-map/track-map';
+import { type LegendItem, TrackMap } from '../../shared/track-map/track-map';
 import {
   BlockConfigStore,
   type BlockRow,
@@ -77,6 +77,27 @@ export class BlockConfigPage {
   protected readonly maxTraversalTimeS = maxTraversalTimeS;
   protected readonly blockIds = blockIds;
   protected readonly columns = ['block', 'links', 'interlock', 'traversalTime', 'change'];
+  protected readonly legend = computed<LegendItem[]>(() => [
+    { swatch: 'lit', text: 'Row in focus' },
+    { swatch: 'changed', text: 'Unsaved change' },
+    { swatch: 'faulty', text: 'Not valid' },
+    ...(this.store.interlockOverlay()
+      ? interlockGroups.map((_, index): LegendItem => ({
+          swatch: `group group-${index}`,
+          text: `Group ${index + 1}`,
+        }))
+      : []),
+    { text: 'Click a block to edit its row' },
+  ]);
+  protected readonly describeBlock = (blockId: string): string =>
+    [
+      this.store.changedBlockIds().includes(blockId) ? 'Unsaved change.' : '',
+      this.store.invalidBlockIds().includes(blockId) ? 'Not valid.' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+  protected readonly blockInstructions = (select: string): string =>
+    `Press ${select} to edit its row.`;
   protected readonly wide = toSignal(
     inject(BreakpointObserver)
       .observe(wideQuery)

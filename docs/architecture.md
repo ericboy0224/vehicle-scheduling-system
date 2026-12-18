@@ -199,7 +199,7 @@ Two or more features use each piece in this table. Look here before you write a 
 
 | Piece | Lives in | Used by |
 |---|---|---|
-| Track map, its marks, its node states, and the block legend | `frontend/src/app/shared/track-map` | Playback, the path builder of the Schedule Editor, and Block Configuration |
+| Track map, its marks, its node states, and its legend items | `frontend/src/app/shared/track-map` | Playback, the path builder of the Schedule Editor, and Block Configuration |
 | Clock time, hours and minutes, duration, interval text, and the seconds of a date in the day | `frontend/src/app/domain/time-of-day.ts` | Playback, Schedule Viewer, Schedule Editor, the service filter |
 | Current time signal | `frontend/src/app/shared/clock.ts` | Playback, Schedule Viewer |
 | Count with a plural word | `frontend/src/app/shared/plural.ts` | Every feature |

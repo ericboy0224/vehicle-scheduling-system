@@ -24,7 +24,6 @@ import {
   withAccessibility,
 } from 'ngx-vflow';
 import { map } from 'rxjs';
-import { interlockGroups } from '../../domain/generated/track-map';
 import { isBlock, isYard } from '../../domain/track-graph';
 import {
   areas,
@@ -48,7 +47,29 @@ export interface Mark {
   fraction?: number;
 }
 
-export type TrackMapLegend = 'path' | 'vehicles' | 'blocks';
+export type LegendSwatch =
+  | 'path'
+  | 'last'
+  | 'clickable'
+  | 'lit'
+  | 'changed'
+  | 'faulty'
+  | 'vehicle'
+  | 'held'
+  | 'in-conflict'
+  | `group group-${number}`;
+
+export interface LegendItem {
+  readonly swatch?: LegendSwatch;
+  readonly text: string;
+}
+
+export const pathLegend: readonly LegendItem[] = [
+  { swatch: 'path', text: 'Path' },
+  { swatch: 'last', text: 'Last node' },
+  { swatch: 'clickable', text: 'Click to add' },
+  { text: '○ Junction point' },
+];
 
 interface MarkGroup {
   nodeId: string;
@@ -105,11 +126,14 @@ export class TrackMap {
   readonly held = input<readonly string[]>([]);
   readonly inConflict = input<readonly string[]>([]);
   readonly lit = input<string | null>(null);
-  readonly unsaved = input<readonly string[]>([]);
-  readonly invalid = input<readonly string[]>([]);
+  readonly changed = input<readonly string[]>([]);
+  readonly faulty = input<readonly string[]>([]);
   readonly interlockOverlay = input(false);
   readonly interactive = input(true);
-  readonly legend = input<TrackMapLegend>('path');
+  readonly legend = input<readonly LegendItem[]>(pathLegend);
+  readonly narrowHint = input('');
+  readonly describeNode = input<((id: string) => string) | null>(null);
+  readonly nodeInstructions = input<((select: string) => string) | null>(null);
   readonly nodeClick = output<string>();
 
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
@@ -172,12 +196,11 @@ export class TrackMap {
   protected readonly inPath = computed(() => new Set(this.path()));
   protected readonly clickableIds = computed(() => new Set(this.clickable()));
   protected readonly selectableIds = computed(() => new Set(this.selectable()));
-  protected readonly groupNames = interlockGroups.map((_, index) => `Group ${index + 1}`);
   protected readonly lastNodeId = computed(() => this.path().at(-1) ?? null);
   protected readonly heldIds = computed(() => new Set(this.held()));
   protected readonly conflictIds = computed(() => new Set(this.inConflict()));
-  protected readonly unsavedIds = computed(() => new Set(this.unsaved()));
-  protected readonly invalidIds = computed(() => new Set(this.invalid()));
+  protected readonly changedIds = computed(() => new Set(this.changed()));
+  protected readonly faultyIds = computed(() => new Set(this.faulty()));
   protected readonly markGroups = computed(() => {
     const groups = new Map<string, MarkGroup>();
     for (const mark of this.marks()) {
@@ -201,13 +224,9 @@ export class TrackMap {
   protected readonly isJunction = (data: NodeData) => data.kind === 'junction';
 
   describe(id: string): string {
-    if (this.legend() === 'blocks') {
-      return [
-        this.unsavedIds().has(id) ? 'Unsaved change.' : '',
-        this.invalidIds().has(id) ? 'Not valid.' : '',
-      ]
-        .filter(Boolean)
-        .join(' ');
+    const describeNode = this.describeNode();
+    if (describeNode) {
+      return describeNode(id);
     }
     const parts = [];
     if (this.lastNodeId() === id) {
@@ -220,9 +239,7 @@ export class TrackMap {
   }
 
   instructions(select: string): string {
-    return this.legend() === 'blocks'
-      ? `Press ${select} to edit its row.`
-      : `If you can add it, press ${select}.`;
+    return this.nodeInstructions()?.(select) ?? `If you can add it, press ${select}.`;
   }
 
   reveal(blockId: string): void {

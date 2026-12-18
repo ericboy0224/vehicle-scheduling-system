@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { type Mark, TrackMap, type TrackMapLegend } from './track-map';
+import { type LegendItem, type Mark, pathLegend, TrackMap } from './track-map';
 import { areas, blocks, markRow } from './track-map-drawing';
 
 @Component({
@@ -13,11 +13,14 @@ import { areas, blocks, markRow } from './track-map-drawing';
     [held]="held()"
     [inConflict]="inConflict()"
     [lit]="lit()"
-    [unsaved]="unsaved()"
-    [invalid]="invalid()"
+    [changed]="changed()"
+    [faulty]="faulty()"
     [interlockOverlay]="interlockOverlay()"
     [interactive]="interactive()"
     [legend]="legend()"
+    [narrowHint]="narrowHint()"
+    [describeNode]="describeNode()"
+    [nodeInstructions]="nodeInstructions()"
     (nodeClick)="clicks.push($event)"
   />`,
 })
@@ -29,11 +32,14 @@ class Host {
   readonly held = signal<readonly string[]>([]);
   readonly inConflict = signal<readonly string[]>([]);
   readonly lit = signal<string | null>(null);
-  readonly unsaved = signal<readonly string[]>([]);
-  readonly invalid = signal<readonly string[]>([]);
+  readonly changed = signal<readonly string[]>([]);
+  readonly faulty = signal<readonly string[]>([]);
   readonly interlockOverlay = signal(false);
   readonly interactive = signal(true);
-  readonly legend = signal<TrackMapLegend>('path');
+  readonly legend = signal<readonly LegendItem[]>(pathLegend);
+  readonly narrowHint = signal('');
+  readonly describeNode = signal<((id: string) => string) | null>(null);
+  readonly nodeInstructions = signal<((select: string) => string) | null>(null);
   readonly clicks: string[] = [];
 }
 
@@ -99,24 +105,24 @@ describe('TrackMap', () => {
       'held',
       'in-conflict',
       'lit',
-      'unsaved',
-      'invalid',
+      'changed',
+      'faulty',
     ];
     expect(states.filter((state) => block('B5').classList.contains(state))).toEqual([]);
     expect(block('B5').querySelector('.ring')).toBeNull();
   });
 
-  it('should light one block with a ring and mark unsaved and invalid blocks', async () => {
+  it('should light one block with a ring and mark changed and faulty blocks', async () => {
     const { host, update, block } = await render();
     host.lit.set('B7');
-    host.unsaved.set(['B9']);
-    host.invalid.set(['B11']);
+    host.changed.set(['B9']);
+    host.faulty.set(['B11']);
     await update();
     expect(block('B7').classList).toContain('lit');
     expect(block('B7').querySelectorAll('.ring')).toHaveLength(1);
     expect(block('B7').querySelectorAll('.tag')).toHaveLength(1);
-    expect(block('B9').classList).toContain('unsaved');
-    expect(block('B11').classList).toContain('invalid');
+    expect(block('B9').classList).toContain('changed');
+    expect(block('B11').classList).toContain('faulty');
     expect(block('B9').querySelector('.ring')).toBeNull();
     host.lit.set(null);
     await update();
@@ -248,7 +254,7 @@ describe('TrackMap', () => {
   it('should keep the map out of the tab order when it is not interactive', async () => {
     const { element, host, update } = await render();
     host.interactive.set(false);
-    host.legend.set('vehicles');
+    host.legend.set([{ swatch: 'held', text: 'Held node' }]);
     await update();
     expect(element.querySelector('[aria-label="Yard Y"]')?.getAttribute('tabindex')).not.toBe('0');
     expect(element.querySelector('[aria-label="Block B1"]')?.getAttribute('tabindex')).not.toBe(
@@ -260,7 +266,6 @@ describe('TrackMap', () => {
   it('should send a click for a selectable block with no clickable style', async () => {
     const { host, update, block, element } = await render();
     host.selectable.set(['B3', 'B12']);
-    host.legend.set('blocks');
     await update();
     expect(block('B3').classList).toContain('selectable');
     expect(block('B3').classList).not.toContain('clickable');
@@ -275,36 +280,26 @@ describe('TrackMap', () => {
     expect(host.clicks).toEqual(['B12']);
   });
 
-  it('should describe the block states and show the block legend', async () => {
+  it('should take its legend, its hints, and its node texts from the page', async () => {
     const { host, update, element } = await render();
-    host.selectable.set(['B9', 'B11']);
-    host.unsaved.set(['B9']);
-    host.invalid.set(['B11']);
-    host.interlockOverlay.set(true);
-    host.legend.set('blocks');
+    host.selectable.set(['B9']);
+    host.legend.set([{ swatch: 'changed', text: 'Changed' }, { text: 'A hint' }]);
+    host.describeNode.set((id) => `State of ${id}.`);
+    host.nodeInstructions.set((select) => `Press ${select} to act.`);
     await update();
     const description = (name: string) =>
       (element.querySelector(`[aria-label="${name}"]`)?.getAttribute('aria-describedby') ?? '')
         .split(' ')
         .map((id) => document.getElementById(id)?.textContent)
         .join(' ');
-    const instruction = 'Press Enter or Space to edit its row.';
-    expect(description('Block B9')).toBe(`Unsaved change. ${instruction}`);
-    expect(description('Block B11')).toBe(`Not valid. ${instruction}`);
-    const legend = [...element.querySelectorAll('.legend > span')].map((item) =>
-      item.textContent?.trim(),
-    );
+    expect(description('Block B9')).toBe('State of B9. Press Enter or Space to act.');
+    const legend = [...element.querySelectorAll('.legend > span')].map((item) => ({
+      swatch: item.querySelector('.swatch')?.className ?? null,
+      text: item.textContent?.trim(),
+    }));
     expect(legend).toEqual([
-      'Row in focus',
-      'Unsaved change',
-      'Not valid',
-      'Group 1',
-      'Group 2',
-      'Group 3',
-      'Click a block to edit its row',
+      { swatch: 'swatch changed', text: 'Changed' },
+      { swatch: null, text: 'A hint' },
     ]);
-    host.interlockOverlay.set(false);
-    await update();
-    expect(element.querySelector('.legend')?.textContent).not.toContain('Group 1');
   });
 });

@@ -123,6 +123,9 @@ This file is the single source of names for documents and code. One concept has 
 | Playback range | The span of Playback, from the start of the first service to the end of the last service. | |
 | Playback speed | The seconds of the schedule that Playback shows in one real second: 10, 60, or 300. | |
 | Held node | A node that a vehicle holds at the playback time. The track map draws it with an orange border. | |
+| Changed block | A block tag that the track map draws in amber. Block Configuration uses it for an unsaved change. | |
+| Faulty block | A block tag that the track map draws in red with a dashed border. Block Configuration uses it for a draft that is not valid. | |
+| Legend item | One swatch with its text, or one text, in the legend below the track map. Each page gives its own list. | |
 
 ## Architecture terms
 

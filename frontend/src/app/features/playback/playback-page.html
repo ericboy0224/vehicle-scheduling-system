@@ -22,7 +22,7 @@
 
   <div class="card map-card">
     <app-track-map
-      legend="vehicles"
+      [legend]="legend"
       [interactive]="false"
       [marks]="store.marks()"
       [held]="store.heldNodeIds()"

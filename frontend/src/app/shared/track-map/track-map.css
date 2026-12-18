@@ -274,36 +274,36 @@ vflow {
   fill: #001b3f;
 }
 
-.block.unsaved .line {
+.block.changed .line {
   stroke: #c99400;
   stroke-width: 5;
 }
 
-.block.unsaved .tag {
+.block.changed .tag {
   fill: #ffe08a;
   stroke: #8a6100;
   stroke-width: 3;
 }
 
-.block.unsaved .arrow,
-.block.unsaved .label {
+.block.changed .arrow,
+.block.changed .label {
   fill: #3d2c00;
 }
 
-.block.invalid .line {
+.block.faulty .line {
   stroke: #b3261e;
   stroke-width: 4;
 }
 
-.block.invalid .tag {
+.block.faulty .tag {
   fill: #fdecea;
   stroke: #b3261e;
   stroke-width: 3;
   stroke-dasharray: 8 5;
 }
 
-.block.invalid .arrow,
-.block.invalid .label {
+.block.faulty .arrow,
+.block.faulty .label {
   fill: #8c1d18;
 }
 
@@ -413,12 +413,12 @@ vflow {
   background: #dbe8ff;
 }
 
-.swatch.unsaved {
+.swatch.changed {
   border-color: #8a6100;
   background: #ffe08a;
 }
 
-.swatch.invalid {
+.swatch.faulty {
   border: 2px dashed #b3261e;
   background: #fdecea;
 }
