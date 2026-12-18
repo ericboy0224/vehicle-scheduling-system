@@ -142,6 +142,9 @@ frontend/
       stores/
         service-list.ts
     shared/
+      track-map/
+        track-map.ts
+        track-map-drawing.ts
     features/
       schedule-editor/
         schedule-editor-page.ts

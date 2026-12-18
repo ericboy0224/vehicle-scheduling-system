@@ -1,0 +1,119 @@
+<div #canvas class="canvas">
+  <vflow
+    #flow
+    [nodes]="nodes"
+    [edges]="edges"
+    [minZoom]="0.2"
+    [maxZoom]="2"
+    [nodesDraggable]="false"
+    [panOnDrag]="narrow()"
+    [zoomOnPinch]="narrow()"
+    [zoomOnScroll]="false"
+    [zoomOnDoubleClick]="false"
+    [panOnScroll]="false"
+    (initialized)="place(flow)"
+    (nodesChanges.select)="select($event)"
+    (edgesChanges)="select($event)"
+  >
+    @for (station of stations; track station.id) {
+      <div
+        *vPortal="{ x: station.x, y: station.y }; layer: 'below'"
+        class="station"
+        aria-hidden="true"
+        [style.width.px]="station.width"
+        [style.height.px]="station.height"
+      >
+        <span>{{ station.id }}</span>
+      </div>
+    }
+
+    <div *vNode="let ctx of nodes; when: isJunction" class="junction">
+      <span vHandle handleType="source" position="right" class="handle"></span>
+      <span vHandle handleType="target" position="left" class="handle"></span>
+    </div>
+
+    <div
+      *vNode="let ctx of nodes"
+      class="box"
+      [class.in-path]="inPath().has(ctx.node.id)"
+      [class.clickable]="clickableIds().has(ctx.node.id)"
+      [class.last]="lastNodeId() === ctx.node.id"
+    >
+      {{ ctx.node.id }}
+      @for (label of marksByNode().get(ctx.node.id); track $index) {
+        <span class="mark">{{ label }}</span>
+      }
+      <span vHandle handleType="source" position="right" class="handle"></span>
+      <span vHandle handleType="target" position="left" class="handle"></span>
+    </div>
+
+    <svg:g
+      *vEdge="let ctx of edges"
+      class="block"
+      [class.in-path]="inPath().has(ctx.edge.id)"
+      [class.clickable]="clickableIds().has(ctx.edge.id)"
+      [class.last]="lastNodeId() === ctx.edge.id"
+    >
+      <svg:line
+        class="hit"
+        [attr.x1]="ctx.data().x1"
+        [attr.y1]="ctx.data().y1"
+        [attr.x2]="ctx.data().x2"
+        [attr.y2]="ctx.data().y2"
+      />
+      <svg:line
+        class="line"
+        [attr.x1]="ctx.data().x1"
+        [attr.y1]="ctx.data().y1"
+        [attr.x2]="ctx.data().x2"
+        [attr.y2]="ctx.data().y2"
+      />
+      <svg:polygon class="arrow" [attr.points]="ctx.data().arrowEnd" />
+      @if (ctx.data().arrowStart; as arrowStart) {
+        <svg:polygon class="arrow" [attr.points]="arrowStart" />
+      }
+      <svg:rect
+        class="pill"
+        rx="8"
+        width="68"
+        height="36"
+        [attr.x]="ctx.data().labelX - 34"
+        [attr.y]="ctx.data().labelY - 20"
+      />
+      <svg:text class="label" [attr.x]="ctx.data().labelX" [attr.y]="ctx.data().labelY + 9">
+        {{ ctx.edge.id }}
+      </svg:text>
+      @for (label of marksByNode().get(ctx.edge.id); track $index) {
+        <svg:g class="mark">
+          <svg:circle r="22" [attr.cx]="ctx.data().labelX" [attr.cy]="ctx.data().labelY - 44" />
+          <svg:text [attr.x]="ctx.data().labelX" [attr.y]="ctx.data().labelY - 36">
+            {{ label }}
+          </svg:text>
+        </svg:g>
+      }
+    </svg:g>
+  </vflow>
+
+  @if (narrow()) {
+    <div class="zoom">
+      <button matButton="outlined" type="button" (click)="fit(flow)">Fit</button>
+      <button matButton="outlined" type="button" aria-label="Zoom in" (click)="flow.zoomIn()">
+        +
+      </button>
+      <button matButton="outlined" type="button" aria-label="Zoom out" (click)="flow.zoomOut()">
+        −
+      </button>
+    </div>
+  }
+</div>
+
+@if (narrow()) {
+  <p class="hint">Drag to move the map. Pinch to zoom.</p>
+} @else {
+  <div class="legend" aria-hidden="true">
+    <span><i class="swatch path"></i>Path</span>
+    <span><i class="swatch last"></i>Last node</span>
+    <span><i class="swatch clickable"></i>Click to add</span>
+    <span>○ Junction point (not clickable)</span>
+  </div>
+}
