@@ -77,6 +77,10 @@
         ><span class="value num">{{ store.scheduleSpan() }}</span>
       </div>
     </div>
+    <p class="stats-line">
+      {{ plural(store.vehicleCount(), 'vehicle') }} ·
+      {{ plural(store.serviceList().length, 'service') }} · {{ store.scheduleSpan() }}
+    </p>
 
     <div class="card views">
       <mat-button-toggle-group

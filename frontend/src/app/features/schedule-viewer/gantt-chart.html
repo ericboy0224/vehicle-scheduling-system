@@ -1,57 +1,130 @@
-<div class="gantt-head">
-  <b>Services by vehicle (read-only)</b>
-  <span>{{ rangeText() }} · {{ store.nowNote() ?? 'click a bar to inspect stops' }}</span>
+<div class="toolbar">
+  <b>Services by vehicle</b>
+  <span class="toolbar-label">Time scale</span>
+  <mat-button-toggle-group
+    aria-label="Time scale"
+    hideSingleSelectionIndicator
+    [value]="store.zoom()"
+    (change)="store.setZoom($event.value)"
+  >
+    @for (zoom of zoomSteps; track zoom) {
+      <mat-button-toggle [value]="zoom">{{ zoom }} min</mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+  <button
+    matButton="outlined"
+    type="button"
+    class="now-button"
+    [class.following]="store.isFollowing()"
+    [disabled]="store.nowLeft() === null"
+    [attr.aria-pressed]="store.isFollowing()"
+    (click)="store.followNow()"
+  >
+    @if (store.isFollowing()) {
+      <span class="dot" aria-hidden="true"></span>
+    }
+    {{ nowButton() }}
+  </button>
+  @if (status(); as text) {
+    <span class="status">{{ text }}</span>
+  }
 </div>
-<div class="chart">
-  <div class="axis">
-    <span></span>
-    <div class="ticks">
-      @for (tick of store.range()?.ticks; track tick.label; let first = $first, last = $last) {
-        <span class="tick" [class.first]="first" [class.last]="last" [style.left.%]="tick.left">{{
-          tick.label
-        }}</span>
-      }
-    </div>
-  </div>
-  @for (lane of store.lanes(); track lane.vehicleId) {
-    <div class="lane">
-      <span class="lane-label"
-        >{{ lane.vehicleId }} <small>({{ lane.services.length }})</small></span
-      >
-      <div class="track">
-        @for (gap of lane.gaps; track gap.key) {
-          <span class="yard-gap" [style.left.%]="gap.left" [style.width.%]="gap.width">{{
-            gap.label
-          }}</span>
-        }
-        @for (bar of lane.bars; track bar.service.service_id) {
-          <button
-            matButton
-            type="button"
-            class="bar"
-            [class.open]="store.isOpen(bar.service.service_id)"
-            [class.conflict]="store.conflictServiceIds().has(bar.service.service_id)"
-            [style.left.%]="bar.left"
-            [style.width.%]="bar.width"
-            [attr.aria-label]="barLabel(bar.service)"
-            [attr.aria-pressed]="store.isOpen(bar.service.service_id)"
-            (click)="store.toggle(bar.service.service_id)"
+<app-overview-strip
+  [bars]="store.overviewBars()"
+  [rows]="store.lanes().length"
+  [conflicts]="store.overviewConflicts()"
+  [now]="store.overviewNow()"
+  [visibleWindow]="store.overviewWindow()"
+  [labels]="store.overviewLabels()"
+  (windowMove)="store.showWindowAt($event)"
+/>
+<div
+  #scroller
+  class="scroller"
+  role="region"
+  aria-label="Services by vehicle along the time axis"
+  tabindex="0"
+  [style.--track-width.px]="store.scale()?.width ?? 0"
+  [style.--tick-width.px]="store.scale()?.tickWidth ?? 0"
+  [scrollLeft]="store.scrollLeft()"
+  (scroll)="scrolled()"
+>
+  <div class="content">
+    <div class="axis">
+      <span #corner class="corner"></span>
+      <div class="ticks">
+        @for (tick of store.scale()?.ticks; track tick.left) {
+          <span
+            class="tick"
+            [class.hour]="tick.hour"
+            [class.edge]="atEdge(tick.left)"
+            [style.left.px]="tick.left"
+            >{{ tick.label }}</span
           >
-            @if (store.conflictServiceIds().has(bar.service.service_id)) {
-              <span aria-hidden="true">⚠&nbsp;</span>
-            }
-            <span class="bar-id">#{{ bar.service.service_id }}</span
-            >{{ bar.label }}
-          </button>
         }
       </div>
     </div>
-  }
-  @if (store.nowOffset() !== null) {
-    <div class="now-layer" aria-hidden="true">
-      <div class="now" [style.transform]="nowTransform()">
-        <span class="now-tag">{{ nowLabel() }}</span>
+    @for (lane of store.lanes(); track lane.vehicleId) {
+      <div class="lane">
+        <span class="lane-label"
+          >{{ lane.vehicleId }} <small>({{ lane.services.length }})</small></span
+        >
+        <div class="track">
+          @for (gap of lane.gaps; track gap.key) {
+            @let gapCut = cutOf(gap.left, gap.width);
+            @let gapText = gapCut ? gapLabel(gap.waitS, gapCut.visible) : gap.label;
+            <span
+              class="yard-gap"
+              [style.left.px]="gap.left"
+              [style.width.px]="gap.width"
+              [style.padding-left.px]="gapCut && gapText ? gapCut.before + gapPaddingPx : null"
+              [style.padding-right.px]="gapCut && gapText ? gapCut.after + gapPaddingPx : null"
+              >{{ gapText }}</span
+            >
+          }
+          @for (bar of lane.bars; track bar.service.service_id) {
+            @let cut = cutOf(bar.left, bar.width);
+            @let barText = cut ? barLabel(bar.service, cut.visible) : bar.label;
+            @let padding =
+              store.conflictServiceIds().has(bar.service.service_id)
+                ? conflictPaddingPx
+                : barPaddingPx;
+            <button
+              matButton
+              type="button"
+              class="bar"
+              [class.bare]="bar.label === ''"
+              [class.open]="store.isOpen(bar.service.service_id)"
+              [class.conflict]="store.conflictServiceIds().has(bar.service.service_id)"
+              [style.left.px]="bar.left"
+              [style.width.px]="bar.width"
+              [style.padding-left.px]="cut && barText ? cut.before + padding : null"
+              [style.padding-right.px]="cut && barText ? cut.after + padding : null"
+              [attr.title]="bar.label === '' ? '#' + bar.service.service_id : null"
+              [attr.aria-label]="barAriaLabel(bar.service)"
+              [attr.aria-pressed]="store.isOpen(bar.service.service_id)"
+              (click)="store.toggle(bar.service.service_id)"
+            >
+              {{ barText }}
+            </button>
+            @if (store.conflictServiceIds().has(bar.service.service_id)) {
+              <span
+                class="conflict-mark"
+                aria-hidden="true"
+                [style.left.px]="bar.left + bar.width / 2"
+                >!</span
+              >
+            }
+          }
+        </div>
       </div>
-    </div>
-  }
+    }
+    @if (store.nowLeft() !== null) {
+      <div class="now-layer" aria-hidden="true">
+        <div class="now" [style.transform]="nowTransform()">
+          <span class="now-tag">{{ nowLabel() }}</span>
+        </div>
+      </div>
+    }
+  </div>
 </div>

@@ -7,6 +7,7 @@ import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-event
 import { serviceListResource } from '../../data-access/stores/service-list';
 import { type Service, ServicesGateway } from '../../data-access/gateways/services-gateway';
 import { isPlatform, isYard, stationIds, stationOf } from '../../domain/track-graph';
+import { clampTime, isInside, type TimeRange } from '../../domain/time-range';
 import { groupByVehicle } from '../../domain/vehicle';
 import { clock, currentTime, duration, hourMinute } from '../../shared/clock';
 
@@ -16,13 +17,24 @@ export type { Service, TimedPathNode } from '../../data-access/gateways/services
 export type View = 'vehicle' | 'station';
 
 export const nowIntervalMs = 30_000;
-const tickSteps = [60, 300, 600, 900, 1800, 3600, 7200, 10800, 21600];
-const maxTickIntervals = 5;
+export const zoomSteps = [30, 15, 5] as const;
+export type ZoomStep = (typeof zoomSteps)[number];
+export const scaleFloor = 6;
+export const pxPerMinute: Record<ZoomStep, number> = { 30: scaleFloor, 15: 12, 5: 30 };
+export const followShare = 0.25;
+const rangeStepS = 1800;
+const barCharPx = 6.9;
+const barPaddingPx = 12;
+const gapCharPx = 6.3;
+const gapPaddingPx = 10;
+const overviewLabelSteps = [3600, 7200, 10800, 21600];
+const maxOverviewLabels = 8;
 
-export interface ChartRange {
-  startS: number;
-  endS: number;
-  ticks: { label: string; left: number }[];
+export interface ChartScale {
+  pxPerS: number;
+  width: number;
+  tickWidth: number;
+  ticks: { label: string; left: number; hour: boolean }[];
 }
 
 export interface Bar {
@@ -34,6 +46,7 @@ export interface Bar {
 
 export interface YardGap {
   key: string;
+  waitS: number;
   label: string;
   left: number;
   width: number;
@@ -44,6 +57,32 @@ export interface Lane {
   services: Service[];
   bars: Bar[];
   gaps: YardGap[];
+}
+
+export interface OverviewBar {
+  key: number;
+  row: number;
+  left: number;
+  width: number;
+  conflict: boolean;
+}
+
+export function fits(text: string, charPx: number, paddingPx: number, widthPx: number): boolean {
+  return text.length * charPx + paddingPx <= widthPx;
+}
+
+export function barLabel(service: Service, widthPx: number): string {
+  const id = `#${service.service_id}`;
+  return (
+    [`${id} ${ends(service)}`, id].find((text) => fits(text, barCharPx, barPaddingPx, widthPx)) ??
+    ''
+  );
+}
+
+export function gapLabel(waitS: number, widthPx: number): string {
+  const minutes = Math.floor(waitS / 60);
+  const texts = [`Yard ${duration(waitS)}`, ...(minutes > 0 ? [`${minutes}m`] : [])];
+  return texts.find((text) => fits(text, gapCharPx, gapPaddingPx, widthPx)) ?? '';
 }
 
 export interface StationStop {
@@ -69,24 +108,28 @@ function byStart(a: Service, b: Service): number {
   return a.start_s - b.start_s || a.service_id - b.service_id;
 }
 
-function chartRange(services: Service[]): ChartRange | null {
+function chartRange(services: Service[]): TimeRange | null {
   if (services.length === 0) {
     return null;
   }
   const first = Math.min(...services.map((service) => service.start_s));
   const last = Math.max(...services.map((service) => service.end_s));
-  const step =
-    tickSteps.find(
-      (candidate) =>
-        Math.ceil(last / candidate) - Math.floor(first / candidate) <= maxTickIntervals,
-    ) ?? tickSteps[tickSteps.length - 1];
-  const startS = Math.floor(first / step) * step;
-  const endS = Math.max(Math.ceil(last / step) * step, startS + step);
+  const startS = Math.floor(first / rangeStepS) * rangeStepS;
+  return { startS, endS: Math.max(Math.ceil(last / rangeStepS) * rangeStepS, startS + rangeStepS) };
+}
+
+function chartScale(range: TimeRange, zoom: ZoomStep): ChartScale {
+  const pxPerS = pxPerMinute[zoom] / 60;
+  const stepS = zoom * 60;
   const ticks = [];
-  for (let time = startS; time <= endS; time += step) {
-    ticks.push({ label: hourMinute(time), left: ((time - startS) * 100) / (endS - startS) });
+  for (let time = range.startS + stepS; time < range.endS; time += stepS) {
+    ticks.push({
+      label: hourMinute(time),
+      left: (time - range.startS) * pxPerS,
+      hour: time % 3600 === 0,
+    });
   }
-  return { startS, endS, ticks };
+  return { pxPerS, width: (range.endS - range.startS) * pxPerS, tickWidth: stepS * pxPerS, ticks };
 }
 
 @Injectable()
@@ -117,17 +160,24 @@ export class ScheduleViewerStore {
       conflicts === undefined ? (previous?.value ?? null) : conflicts,
   });
   readonly conflictList = computed(() => this.shownConflicts()?.conflicts ?? []);
-  readonly conflictServiceIds = computed(() => {
+  private readonly currentConflicts = computed(() => {
     const shown = this.shownConflicts();
-    const conflicts = shown?.version === this.services.version() ? shown.conflicts : [];
-    return new Set(conflicts.flatMap((conflict) => conflict.service_ids));
+    return shown?.version === this.services.version() ? shown.conflicts : [];
   });
+  readonly conflictServiceIds = computed(
+    () => new Set(this.currentConflicts().flatMap((conflict) => conflict.service_ids)),
+  );
 
   readonly view = signal<View>('vehicle');
   readonly openServiceIds = signal<ReadonlySet<number>>(new Set());
   readonly now = currentTime(nowIntervalMs);
 
   readonly range = computed(() => chartRange(this.serviceList()));
+  readonly zoom = signal<ZoomStep>(zoomSteps[0]);
+  readonly scale = computed(() => {
+    const range = this.range();
+    return range === null ? null : chartScale(range, this.zoom());
+  });
   readonly vehicleCount = computed(() => this.lanes().length);
   readonly scheduleSpan = computed(() => {
     const services = this.serviceList();
@@ -140,56 +190,192 @@ export class ScheduleViewerStore {
 
   readonly lanes = computed<Lane[]>(() => {
     const range = this.range();
-    if (range === null) {
+    const scale = this.scale();
+    if (range === null || scale === null) {
       return [];
     }
-    const span = range.endS - range.startS;
     const position = (fromS: number, toS: number) => ({
-      left: ((fromS - range.startS) * 100) / span,
-      width: ((toS - fromS) * 100) / span,
+      left: (fromS - range.startS) * scale.pxPerS,
+      width: (toS - fromS) * scale.pxPerS,
     });
     return groupByVehicle(this.serviceList()).map(([vehicleId, services]) => ({
       vehicleId,
       services,
-      bars: services.map((service) => ({
-        service,
-        label: ends(service),
-        ...position(service.start_s, service.end_s),
-      })),
+      bars: services.map((service) => {
+        const place = position(service.start_s, service.end_s);
+        return { service, label: barLabel(service, place.width), ...place };
+      }),
       gaps: services.slice(1).flatMap((next, index) => {
         const previous = services[index];
         const waitS = next.start_s - previous.end_s;
         const inYard = isYard(previous.path[previous.path.length - 1].node_id);
-        return inYard && isYard(next.path[0].node_id) && waitS > 0
-          ? [
-              {
-                key: `${previous.service_id}-${next.service_id}`,
-                label: `Yard ${duration(waitS)}`,
-                ...position(previous.end_s, next.start_s),
-              },
-            ]
-          : [];
+        if (!inYard || !isYard(next.path[0].node_id) || waitS <= 0) {
+          return [];
+        }
+        const place = position(previous.end_s, next.start_s);
+        return [
+          {
+            key: `${previous.service_id}-${next.service_id}`,
+            waitS,
+            label: gapLabel(waitS, place.width),
+            ...place,
+          },
+        ];
       }),
     }));
   });
 
-  readonly nowOffset = computed(() => {
+  readonly nowLeft = computed(() => {
     const range = this.range();
+    const scale = this.scale();
     const now = this.now();
-    if (range === null || now < range.startS || now > range.endS) {
-      return null;
-    }
-    return ((now - range.startS) * 100) / (range.endS - range.startS);
+    return range === null || scale === null || !isInside(range, now)
+      ? null
+      : (now - range.startS) * scale.pxPerS;
   });
   readonly nowNote = computed(() => {
     const range = this.range();
     const now = this.now();
-    if (range === null || this.nowOffset() !== null) {
+    if (range === null || isInside(range, now)) {
       return null;
     }
     const place = now < range.startS ? 'before the first service' : 'after the last service';
-    return `Now ${hourMinute(now)}, ${place}`;
+    return `Now ${hourMinute(now)} is ${place}.`;
   });
+
+  readonly following = signal(true);
+  readonly viewWidth = signal(0);
+  readonly viewStartS = linkedSignal<TimeRange | null, number>({
+    source: () => this.range(),
+    computation: (range, previous) =>
+      previous !== undefined && !Number.isNaN(previous.value)
+        ? previous.value
+        : (range?.startS ?? Number.NaN),
+  });
+  readonly isFollowing = computed(() => this.following() && this.nowLeft() !== null);
+  readonly scrollLeft = computed(() => {
+    const range = this.range();
+    const scale = this.scale();
+    if (range === null || scale === null) {
+      return 0;
+    }
+    const nowLeft = this.nowLeft();
+    const viewWidth = this.viewWidth();
+    const wanted =
+      this.isFollowing() && nowLeft !== null
+        ? nowLeft - followShare * viewWidth
+        : (this.viewStartS() - range.startS) * scale.pxPerS;
+    return Math.round(Math.min(Math.max(wanted, 0), Math.max(scale.width - viewWidth, 0)));
+  });
+  readonly nowSide = computed(() => {
+    const nowLeft = this.nowLeft();
+    if (nowLeft === null) {
+      return null;
+    }
+    const left = this.scrollLeft();
+    return nowLeft < left ? 'before' : nowLeft > left + this.viewWidth() ? 'after' : 'inside';
+  });
+
+  readonly overviewWindow = computed(() => {
+    const scale = this.scale();
+    if (scale === null || scale.width === 0) {
+      return { left: 0, width: 100 };
+    }
+    return {
+      left: (this.scrollLeft() * 100) / scale.width,
+      width: Math.min((this.viewWidth() * 100) / scale.width, 100),
+    };
+  });
+  readonly overviewBars = computed<OverviewBar[]>(() => {
+    const range = this.range();
+    if (range === null) {
+      return [];
+    }
+    const span = range.endS - range.startS;
+    const marked = this.conflictServiceIds();
+    return this.lanes().flatMap((lane, row) =>
+      lane.services.map((service) => ({
+        key: service.service_id,
+        row,
+        left: ((service.start_s - range.startS) * 100) / span,
+        width: ((service.end_s - service.start_s) * 100) / span,
+        conflict: marked.has(service.service_id),
+      })),
+    );
+  });
+  readonly overviewConflicts = computed(() => {
+    const range = this.range();
+    if (range === null) {
+      return [];
+    }
+    const span = range.endS - range.startS;
+    const starts = new Set(
+      this.currentConflicts().map((conflict) => clampTime(range, conflict.start_s)),
+    );
+    return [...starts].map((startS) => ((startS - range.startS) * 100) / span);
+  });
+  readonly overviewNow = computed(() => {
+    const range = this.range();
+    const now = this.now();
+    return range === null || !isInside(range, now)
+      ? null
+      : ((now - range.startS) * 100) / (range.endS - range.startS);
+  });
+  readonly overviewLabels = computed(() => {
+    const range = this.range();
+    if (range === null) {
+      return [];
+    }
+    const span = range.endS - range.startS;
+    const step =
+      overviewLabelSteps.find((candidate) => span / candidate <= maxOverviewLabels) ??
+      overviewLabelSteps[overviewLabelSteps.length - 1];
+    const labels = [];
+    for (let time = Math.ceil(range.startS / step) * step; time <= range.endS; time += step) {
+      labels.push({
+        label: hourMinute(time).slice(0, 2),
+        left: ((time - range.startS) * 100) / span,
+      });
+    }
+    return labels;
+  });
+
+  setZoom(zoom: ZoomStep): void {
+    const range = this.range();
+    const scale = this.scale();
+    if (range !== null && scale !== null && !this.isFollowing()) {
+      const centerS = range.startS + (this.scrollLeft() + this.viewWidth() / 2) / scale.pxPerS;
+      const nextPxPerS = pxPerMinute[zoom] / 60;
+      this.viewStartS.set(centerS - this.viewWidth() / 2 / nextPxPerS);
+    }
+    this.zoom.set(zoom);
+  }
+
+  scrolled(left: number): void {
+    const range = this.range();
+    const scale = this.scale();
+    if (range === null || scale === null) {
+      return;
+    }
+    if (this.isFollowing() && Math.abs(left - this.scrollLeft()) <= 1) {
+      return;
+    }
+    this.viewStartS.set(range.startS + left / scale.pxPerS);
+    this.following.set(false);
+  }
+
+  showWindowAt(share: number): void {
+    const range = this.range();
+    if (range === null) {
+      return;
+    }
+    this.viewStartS.set(range.startS + share * (range.endS - range.startS));
+    this.following.set(false);
+  }
+
+  followNow(): void {
+    this.following.set(true);
+  }
 
   readonly stationGroups = computed<StationGroup[]>(() => {
     const stops = this.serviceList().flatMap((service) =>

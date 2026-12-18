@@ -13,6 +13,7 @@
 
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
@@ -74,6 +75,7 @@ h1 {
 }
 
 .card {
+  position: relative;
   background: #fff;
   border: 1px solid #e1e5ec;
   border-radius: 12px;
@@ -131,8 +133,8 @@ h1 {
   padding-top: 3px;
 }
 
-.views {
-  padding: 10px 14px;
+.views,
+.gantt {
   --mat-button-toggle-height: 32px;
   --mat-button-toggle-shape: 18px;
   --mat-button-toggle-label-text-size: 13px;
@@ -140,9 +142,20 @@ h1 {
   --mat-button-toggle-selected-state-text-color: #001b3f;
 }
 
+.views {
+  padding: 10px 14px;
+}
+
 .gantt {
-  padding: 14px 16px;
+  padding: 16px;
   overflow: hidden;
+}
+
+.stats-line {
+  display: none;
+  margin: 0;
+  font-size: 13px;
+  color: #44474e;
 }
 
 table {
@@ -306,5 +319,19 @@ tr.detail-row > td {
 @media (max-width: 700px) {
   .stats {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding: 24px 16px 48px;
+  }
+
+  .stats {
+    display: none;
+  }
+
+  .stats-line {
+    display: block;
   }
 }

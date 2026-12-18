@@ -477,6 +477,15 @@ On 2026-12-19 the user asked for four improvements. The user delegated the discu
 
 Reason: The user said that the Gantt chart was not readable. At 1440 px it had 1.42 px per minute, and none of the 200 bars showed a full label. The scale floor comes from a measured label width. The overview strip keeps each conflict mark of D-29 in view when the chart scrolls. In the Schedule Editor, the three main lookups are by service ID, by vehicle and time, and by node. Each one has a control. In Block Configuration, the map and all 14 rows fit in 877 px of a 900 px window, and the map has the scale of Playback.
 
+The build of the Schedule Viewer made these choices that the mock does not show:
+
+1. A manual scroll turns off follow-now when the scroll position differs from the follow-now position by more than 1 px. The chart does not listen for wheel, pointer, or key events. A click on a bar must not turn off follow-now, and the position check catches the scrollbar, the wheel, a trackpad, a touch drag, and the keys. A plain vertical wheel scrolls the page, so it does not turn off follow-now.
+2. The mock keeps a bar label at the left edge of the visible window. The build does the same at the right edge and for yard gap labels. Each label fits the visible part of its bar or gap, or it does not show.
+3. A new zoom step keeps the time at the middle of the visible window. After a schedule event, the time at the left edge stays. With follow-now on, the current time line stays at 25%.
+4. A press on the overview strip outside the visible window moves the window to that place, and the drag continues from there.
+5. The By vehicle and By station switch stays above the chart (D-28, item 4).
+6. At 400 px the page links scroll inside the toolbar, so no page scrolls sideways.
+
 Trade-off: The Gantt chart never shows the whole day at a readable size, so a user scrolls or uses the overview strip. The new map drawing changes the screenshots of three pages. The service filter adds one row of controls. At 1280 by 800, Block Configuration scrolls 52 px.
 
 ## D-38 Reuse rules and a duplication check

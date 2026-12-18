@@ -1,0 +1,32 @@
+<span class="day">Day</span>
+<div
+  #strip
+  class="strip"
+  aria-hidden="true"
+  [style.height.px]="height()"
+  (pointerdown)="grab($event)"
+>
+  @for (bar of bars(); track bar.key) {
+    <i
+      class="overview-bar"
+      [class.conflict]="bar.conflict"
+      [style.top.px]="top(bar.row)"
+      [style.left.%]="bar.left"
+      [style.width.%]="bar.width"
+    ></i>
+  }
+  @for (left of conflicts(); track left) {
+    <b class="conflict-mark" [style.left.%]="left"></b>
+  }
+  @if (now() !== null) {
+    <b class="now-mark" [style.left.%]="now()"></b>
+  }
+  <span
+    class="visible-window"
+    [style.left.%]="visibleWindow().left"
+    [style.width.%]="visibleWindow().width"
+  ></span>
+  @for (label of labels(); track label.left) {
+    <em [style.left.%]="label.left">{{ label.label }}</em>
+  }
+</div>

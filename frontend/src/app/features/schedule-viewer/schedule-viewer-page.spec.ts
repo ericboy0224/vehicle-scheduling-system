@@ -55,7 +55,7 @@ describe('ScheduleViewerPage', () => {
 
   function bar(serviceId: number): HTMLButtonElement {
     const found = Array.from(element.querySelectorAll<HTMLButtonElement>('button.bar')).find(
-      (candidate) => text(candidate).startsWith(`#${serviceId} `),
+      (candidate) => candidate.getAttribute('aria-label')?.startsWith(`Service ${serviceId} `),
     );
     if (!found) {
       throw new Error(`No bar for service ${serviceId}`);
@@ -68,8 +68,43 @@ describe('ScheduleViewerPage', () => {
     await settle();
   }
 
+  function button(label: string): HTMLButtonElement {
+    const found = Array.from(element.querySelectorAll<HTMLButtonElement>('button')).find(
+      (candidate) => text(candidate) === label,
+    );
+    if (!found) {
+      throw new Error(`No button ${label}`);
+    }
+    return found;
+  }
+
+  function scroller(): HTMLElement {
+    return element.querySelector('.scroller') as HTMLElement;
+  }
+
+  async function showWidth(width: number) {
+    Object.defineProperty(scroller(), 'clientWidth', { configurable: true, value: width + 76 });
+    Object.defineProperty(element.querySelector('.corner'), 'offsetWidth', {
+      configurable: true,
+      value: 76,
+    });
+    window.dispatchEvent(new Event('resize'));
+    await settle();
+  }
+
+  async function scrollTo(left: number) {
+    scroller().scrollLeft = left;
+    scroller().dispatchEvent(new Event('scroll'));
+    await settle();
+  }
+
+  async function pointer(type: string, target: EventTarget, clientX: number) {
+    target.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX }));
+    await settle();
+  }
+
   beforeEach(async () => {
-    vi.useFakeTimers({ toFake: ['Date', 'setInterval'] });
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     vi.setSystemTime(new Date(2026, 11, 18, 8, 12, 0));
     gateway = new FakeServicesGateway();
     conflicts = new FakeConflictsGateway();
@@ -108,16 +143,21 @@ describe('ScheduleViewerPage', () => {
       'Services 4',
       'Schedule span 08:00:00 – 08:23:30',
     ]);
-    expect(text(element.querySelector('.gantt-head'))).toBe(
-      'Services by vehicle (read-only) 08:00 – 08:25 · click a bar to inspect stops',
+    expect(text(element.querySelector('.stats-line'))).toBe(
+      '2 vehicles · 4 services · 08:00:00 – 08:23:30',
+    );
+    expect(text(element.querySelector('.toolbar'))).toBe(
+      'Services by vehicle Time scale 30 min 15 min 5 min Following now',
     );
     expect(Array.from(element.querySelectorAll('.lane-label')).map(text)).toEqual([
       'V1 (3)',
       'V2 (1)',
     ]);
-    expect(bar(102).style.left).toBe('24%');
-    expect(bar(102).style.width).toBe('22%');
-    expect(text(element.querySelector('.yard-gap'))).toBe('Yard 8m 30s');
+    expect(bar(102).style.left).toBe('36px');
+    expect(bar(102).style.width).toBe('33px');
+    expect(text(bar(102))).toBe('');
+    expect(bar(102).title).toBe('#102');
+    expect(text(element.querySelector('.yard-gap'))).toBe('8m');
     expect(rows()).toEqual([
       'V1 · 3 services',
       '101 Y P1A P2A P3A 5 blocks 08:00:00 08:05:30 5m 30s ▾',
@@ -189,7 +229,7 @@ describe('ScheduleViewerPage', () => {
   it('should draw the current time line with a transform', async () => {
     await answer();
     const now = element.querySelector<HTMLElement>('.now');
-    expect(now?.style.transform).toBe('translateX(48%)');
+    expect(now?.style.transform).toBe('translateX(72px)');
     expect(text(element.querySelector('.now-tag'))).toBe('Now 08:12');
   });
 
@@ -200,9 +240,10 @@ describe('ScheduleViewerPage', () => {
     await settle();
     await answer();
     expect(element.querySelector('.now')).toBeNull();
-    expect(text(element.querySelector('.gantt-head span'))).toBe(
-      '08:00 – 08:25 · Now 07:12, before the first service',
-    );
+    expect(button('Now').disabled).toBe(true);
+    expect(text(element.querySelector('.status'))).toBe('Now 07:12 is before the first service.');
+    await showWidth(100);
+    expect(scroller().scrollLeft).toBe(0);
   });
 
   it('should keep the old data during a read and keep the bars of unchanged services', async () => {
@@ -222,7 +263,7 @@ describe('ScheduleViewerPage', () => {
     );
     const after = [101, 102, 201, 103].map(bar);
     expect(after.every((element, index) => element === before[index])).toBe(true);
-    expect(bar(103).style.left).toBe('72%');
+    expect(bar(103).style.left).toBe('108px');
   });
 
   it('should show no conflict banner and no marks when the schedule has no conflicts', async () => {
@@ -245,9 +286,16 @@ describe('ScheduleViewerPage', () => {
       `Low-battery conflict: ${lowBattery.message}`,
       'Fix them in the Schedule Editor.',
     ]);
+    await click(button('5 min'));
     expect(
       Array.from(element.querySelectorAll('button.bar.conflict')).map((found) => text(found)),
-    ).toEqual(['⚠ #103 Y → P2A', '⚠ #201 Y → P3B']);
+    ).toEqual(['#103 Y → P2A', '#201 Y → P3B']);
+    expect(
+      Array.from(element.querySelectorAll<HTMLElement>('.track .conflict-mark')).map(
+        (mark) => `${text(mark)} ${mark.style.left}`,
+      ),
+    ).toEqual(['! 652.5px', '! 172.5px']);
+    expect(element.querySelectorAll('app-overview-strip .conflict-mark')).toHaveLength(2);
     expect(bar(101).classList).not.toContain('conflict');
     expect(element.querySelector('button.bar.conflict')?.getAttribute('aria-label')).toBe(
       'Service 103 of V1, 08:20:00 to 08:23:30, has a conflict, stops closed',
@@ -302,9 +350,108 @@ describe('ScheduleViewerPage', () => {
     const before = Array.from(element.querySelectorAll('button.bar'));
     vi.advanceTimersByTime(nowIntervalMs);
     await settle();
-    expect(element.querySelector<HTMLElement>('.now')?.style.transform).toBe('translateX(50%)');
+    expect(element.querySelector<HTMLElement>('.now')?.style.transform).toBe('translateX(75px)');
     expect(store.lanes()).toBe(lanes);
     const after = Array.from(element.querySelectorAll('button.bar'));
     expect(after.every((element, index) => element === before[index])).toBe(true);
+  });
+
+  it('should show the full service ID and ends at the 5 min zoom step', async () => {
+    await answer();
+    await click(button('5 min'));
+    expect(text(bar(101))).toBe('#101 Y → P3A');
+    expect(bar(101).style.width).toBe('165px');
+    expect(text(element.querySelector('.yard-gap'))).toBe('Yard 8m 30s');
+    expect(Array.from(element.querySelectorAll('.tick')).map(text)).toEqual([
+      '08:05',
+      '08:10',
+      '08:15',
+      '08:20',
+      '08:25',
+    ]);
+    await showWidth(400);
+    await scrollTo(280);
+    expect(Array.from(element.querySelectorAll('.tick:not(.edge)')).map(text)).toEqual([
+      '08:10',
+      '08:15',
+      '08:20',
+    ]);
+  });
+
+  it('should fit the label of a bar or a yard gap at an edge to its visible part', async () => {
+    await answer();
+    await click(button('5 min'));
+    await showWidth(100);
+    await scrollTo(100);
+    expect([text(bar(101)), bar(101).style.paddingLeft]).toEqual(['#101', '106px']);
+    expect([text(bar(201)), bar(201).style.paddingLeft, bar(201).style.paddingRight]).toEqual([
+      '#201 Y → P3B',
+      '16px',
+      '61px',
+    ]);
+    expect(text(element.querySelector('.yard-gap'))).toBe('');
+    await scrollTo(400);
+    expect(text(element.querySelector('.yard-gap'))).toBe('Yard 8m 30s');
+    expect(text(bar(101))).toBe('');
+  });
+
+  it('should follow now, stop on a manual scroll, and follow again on Now', async () => {
+    await answer();
+    await click(button('5 min'));
+    await showWidth(100);
+    expect(scroller().scrollLeft).toBe(335);
+    expect(button('Following now').getAttribute('aria-pressed')).toBe('true');
+    await scrollTo(335);
+    expect(element.querySelector('.status')).toBeNull();
+    await scrollTo(600);
+    expect(text(element.querySelector('.status'))).toBe(
+      'Follow-now is off. Select Now to go back.',
+    );
+    vi.advanceTimersByTime(nowIntervalMs);
+    await settle();
+    expect(scroller().scrollLeft).toBe(600);
+    await click(button('◀ Now 08:12'));
+    expect(scroller().scrollLeft).toBe(350);
+    expect(element.querySelector('.status')).toBeNull();
+    await scrollTo(0);
+    expect(button('Now 08:12 ▶').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('should keep the scroll position after a schedule event', async () => {
+    await answer();
+    await click(button('5 min'));
+    await showWidth(100);
+    await scrollTo(500);
+    gateway.version = 'a-1';
+    version.set('a-1');
+    await settle();
+    await answer([...services, timed(301, 'V3', eight - 1200, ['Y', 'B1', 'P1A'])]);
+    expect(scroller().scrollLeft).toBe(1400);
+    expect(text(element.querySelector('.status'))).toBe(
+      'Follow-now is off. Select Now to go back.',
+    );
+  });
+
+  it('should scroll the chart when the user drags the visible window of the overview strip', async () => {
+    await answer();
+    await click(button('5 min'));
+    await showWidth(100);
+    const strip = element.querySelector('.strip') as HTMLElement;
+    strip.getBoundingClientRect = () => ({ left: 0, width: 1000 }) as DOMRect;
+    const visible = element.querySelector<HTMLElement>('.visible-window');
+    expect(visible?.style.left).toMatch(/^37\.22/);
+    await pointer('pointerdown', strip, 400);
+    expect(scroller().scrollLeft).toBe(335);
+    await pointer('pointermove', document, 500);
+    expect(scroller().scrollLeft).toBe(425);
+    expect(visible?.style.left).toMatch(/^47\.22/);
+    expect(text(element.querySelector('.status'))).toBe(
+      'Follow-now is off. Select Now to go back.',
+    );
+    await pointer('pointerup', document, 500);
+    await pointer('pointermove', document, 900);
+    expect(scroller().scrollLeft).toBe(425);
+    await pointer('pointerdown', strip, 100);
+    expect(scroller().scrollLeft).toBe(40);
   });
 });

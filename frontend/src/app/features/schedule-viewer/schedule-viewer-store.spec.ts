@@ -12,7 +12,15 @@ import {
   services,
   timed,
 } from './schedule-viewer-fixtures';
-import { nowIntervalMs, ScheduleViewerStore } from './schedule-viewer-store';
+import {
+  barLabel,
+  gapLabel,
+  nowIntervalMs,
+  pxPerMinute,
+  scaleFloor,
+  ScheduleViewerStore,
+  zoomSteps,
+} from './schedule-viewer-store';
 
 describe('ScheduleViewerStore', () => {
   let store: ScheduleViewerStore;
@@ -51,22 +59,50 @@ describe('ScheduleViewerStore', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  it('should fit the chart to the whole schedule', async () => {
+  it('should round the range to 30 min and draw it at the scale of the zoom step', async () => {
     await answer();
-    expect(store.range()).toEqual({
-      startS: eight,
-      endS: eight + 1500,
-      ticks: ['08:00', '08:05', '08:10', '08:15', '08:20', '08:25'].map((label, index) => ({
-        label,
-        left: index * 20,
-      })),
-    });
+    expect(store.range()).toEqual({ startS: eight, endS: eight + 1800 });
+    expect(store.scale()).toEqual({ pxPerS: 0.1, width: 180, tickWidth: 180, ticks: [] });
+    store.setZoom(5);
+    expect(store.scale()?.width).toBe(900);
+    expect(store.scale()?.tickWidth).toBe(150);
+    expect(store.scale()?.ticks.map((tick) => [tick.label, tick.left, tick.hour])).toEqual([
+      ['08:05', 150, false],
+      ['08:10', 300, false],
+      ['08:15', 450, false],
+      ['08:20', 600, false],
+      ['08:25', 750, false],
+    ]);
     expect(store.scheduleSpan()).toBe('08:00:00 – 08:23:30');
     expect(store.vehicleCount()).toBe(2);
   });
 
+  it('should keep every zoom step at or above the scale floor', () => {
+    const loop = { ...timed(1408, 'V1', eight, ['P1A', 'B3', 'P1A']), end_s: eight + 478 };
+    expect(zoomSteps.map((zoom) => pxPerMinute[zoom])).toEqual([6, 12, 30]);
+    expect(zoomSteps.every((zoom) => pxPerMinute[zoom] >= scaleFloor)).toBe(true);
+    expect(zoomSteps.map((zoom) => barLabel(loop, (478 / 60) * pxPerMinute[zoom]))).toEqual([
+      '#1408',
+      '#1408',
+      '#1408 P1A → P1A',
+    ]);
+  });
+
+  it('should show a label only when it fits and hide it otherwise', () => {
+    const service = services[1];
+    expect(barLabel(service, 95)).toBe('#101 Y → P3A');
+    expect(barLabel(service, 94)).toBe('#101');
+    expect(barLabel(service, 39)).toBe('');
+    expect(gapLabel(1562, 156)).toBe('Yard 26m 02s');
+    expect(gapLabel(362, 36)).toBe('6m');
+    expect(gapLabel(362, 22)).toBe('');
+    expect(gapLabel(30, 80)).toBe('Yard 0m 30s');
+    expect(gapLabel(30, 79)).toBe('');
+  });
+
   it('should give one lane to each vehicle with one bar for each service', async () => {
     await answer();
+    store.setZoom(5);
     expect(
       store
         .lanes()
@@ -78,40 +114,123 @@ describe('ScheduleViewerStore', () => {
       [
         'V1',
         [
-          [101, 'Y → P3A', 0, 22],
-          [102, 'P3A → Y', 24, 22],
-          [103, 'Y → P2A', 80, 14],
+          [101, '#101 Y → P3A', 0, 165],
+          [102, '#102 P3A → Y', 180, 165],
+          [103, '#103 Y → P2A', 600, 105],
         ],
       ],
-      ['V2', [[201, 'Y → P3B', 12, 22]]],
+      ['V2', [[201, '#201 Y → P3B', 90, 165]]],
     ]);
+    store.setZoom(30);
+    expect(store.lanes()[0].bars.map((bar) => bar.label)).toEqual(['', '', '']);
   });
 
   it('should mark the wait in the yard between two services of one vehicle', async () => {
     await answer();
     expect(store.lanes()[0].gaps).toEqual([
-      { key: '102-103', label: 'Yard 8m 30s', left: 46, width: 34 },
+      { key: '102-103', waitS: 510, label: '8m', left: 69, width: 51 },
     ]);
+    store.setZoom(15);
+    expect(store.lanes()[0].gaps[0].label).toBe('Yard 8m 30s');
     expect(store.lanes()[1].gaps).toEqual([]);
   });
 
   it('should move the current time line every 30 seconds', async () => {
     await answer();
-    expect(store.nowOffset()).toBe(48);
+    expect(store.nowLeft()).toBe(72);
     expect(store.nowNote()).toBeNull();
     await wait(nowIntervalMs);
-    expect(store.nowOffset()).toBe(50);
+    expect(store.nowLeft()).toBe(75);
   });
 
-  it('should show no line when the current time is outside the chart', async () => {
+  it('should show no line and disable the Now button outside the range', async () => {
     vi.setSystemTime(new Date(2026, 11, 18, 7, 12, 0));
     await wait(nowIntervalMs);
     await answer();
-    expect(store.nowOffset()).toBeNull();
-    expect(store.nowNote()).toBe('Now 07:12, before the first service');
+    store.viewWidth.set(100);
+    expect(store.nowLeft()).toBeNull();
+    expect(store.isFollowing()).toBe(false);
+    expect(store.scrollLeft()).toBe(0);
+    expect(store.nowNote()).toBe('Now 07:12 is before the first service.');
     vi.setSystemTime(new Date(2026, 11, 18, 9, 0, 0));
     await wait(nowIntervalMs);
-    expect(store.nowNote()).toBe('Now 09:00, after the last service');
+    expect(store.nowNote()).toBe('Now 09:00 is after the last service.');
+  });
+
+  it('should keep the current time line at 25% of the visible width while it follows now', async () => {
+    await answer();
+    store.setZoom(5);
+    store.viewWidth.set(100);
+    expect(store.isFollowing()).toBe(true);
+    expect(store.scrollLeft()).toBe(335);
+    await wait(nowIntervalMs);
+    expect(store.scrollLeft()).toBe(350);
+    store.scrolled(350);
+    store.scrolled(351);
+    expect(store.isFollowing()).toBe(true);
+  });
+
+  it('should stop following on a manual scroll and follow again on Now', async () => {
+    await answer();
+    store.setZoom(5);
+    store.viewWidth.set(100);
+    store.scrolled(500);
+    expect(store.isFollowing()).toBe(false);
+    expect(store.viewStartS()).toBe(eight + 1000);
+    expect(store.scrollLeft()).toBe(500);
+    expect(store.nowSide()).toBe('before');
+    await wait(nowIntervalMs);
+    expect(store.scrollLeft()).toBe(500);
+    store.scrolled(0);
+    expect(store.nowSide()).toBe('after');
+    store.followNow();
+    expect(store.isFollowing()).toBe(true);
+    expect(store.scrollLeft()).toBe(350);
+    expect(store.nowSide()).toBe('inside');
+  });
+
+  it('should keep the center time when the zoom step changes', async () => {
+    await answer();
+    store.setZoom(5);
+    store.viewWidth.set(100);
+    store.scrolled(500);
+    store.setZoom(15);
+    expect(store.viewStartS()).toBe(eight + 850);
+    expect(store.scrollLeft()).toBe(170);
+  });
+
+  it('should keep the scroll position in time after a schedule event', async () => {
+    await answer();
+    store.setZoom(5);
+    store.viewWidth.set(100);
+    store.scrolled(500);
+    gateway.version = 'a-1';
+    version.set('a-1');
+    await wait();
+    await answer([...services, timed(301, 'V3', eight - 1200, ['Y', 'B1', 'P1A'])]);
+    expect(store.range()).toEqual({ startS: eight - 1800, endS: eight + 1800 });
+    expect(store.viewStartS()).toBe(eight + 1000);
+    expect(store.scrollLeft()).toBe(1400);
+    store.followNow();
+    gateway.version = 'a-2';
+    version.set('a-2');
+    await wait();
+    await answer();
+    expect(store.scrollLeft()).toBe(335);
+  });
+
+  it('should move the visible window of the overview strip and stop following', async () => {
+    await answer();
+    store.setZoom(5);
+    store.viewWidth.set(100);
+    expect(store.overviewWindow().left).toBeCloseTo(37.22, 2);
+    expect(store.overviewWindow().width).toBeCloseTo(11.11, 2);
+    store.showWindowAt(0.5);
+    expect(store.isFollowing()).toBe(false);
+    expect(store.scrollLeft()).toBe(450);
+    expect(store.overviewWindow().left).toBe(50);
+    store.showWindowAt(2);
+    expect(store.scrollLeft()).toBe(800);
   });
 
   it('should list the stops of each station by arrival time', async () => {
@@ -193,6 +312,16 @@ describe('ScheduleViewerStore', () => {
     await wait();
     expect(store.conflictList()).toEqual([occupancy, lowBattery]);
     expect([...store.conflictServiceIds()]).toEqual([103, 201]);
+    expect(store.overviewConflicts().map((left) => left.toFixed(2))).toEqual(['68.33', '70.00']);
+    expect(
+      store
+        .overviewBars()
+        .filter((bar) => bar.conflict)
+        .map((bar) => [bar.key, bar.row]),
+    ).toEqual([
+      [103, 0],
+      [201, 1],
+    ]);
     gateway.version = 'a-1';
     version.set('a-1');
     await wait();
