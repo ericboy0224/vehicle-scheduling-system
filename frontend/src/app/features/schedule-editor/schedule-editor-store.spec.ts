@@ -12,12 +12,8 @@ import {
   ServicesGateway,
   type TimedService,
 } from '../../data-access/gateways/services-gateway';
-import {
-  dryRunDelayMs,
-  ScheduleEditorStore,
-  secondsOfDay,
-  timeOfDay,
-} from './schedule-editor-store';
+import { secondsOfDay, timeOfDay } from '../../domain/time-of-day';
+import { dryRunDelayMs, ScheduleEditorStore } from './schedule-editor-store';
 
 interface DryRunCall {
   change: ServiceChange;

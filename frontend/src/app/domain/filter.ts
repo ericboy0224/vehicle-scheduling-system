@@ -1,3 +1,4 @@
+import { hourMinute } from './time-of-day';
 import { isPlatform, nodeIds, stationIds, stationOf } from './track-graph';
 
 export interface FilterableService {
@@ -73,11 +74,6 @@ export function isFilterActive(filter: ServiceFilter): boolean {
   );
 }
 
-function hourMinuteText(seconds: number): string {
-  const minutes = Math.floor(seconds / 60);
-  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-}
-
 function hourMinuteSeconds(text: string | null): number | null {
   const match = hourMinutePattern.exec(text ?? '');
   if (!match) {
@@ -91,8 +87,8 @@ export function filterToQuery(filter: ServiceFilter): FilterQuery {
   return {
     q: filter.query.trim() || null,
     vehicle: filter.vehicleIds.length > 0 ? filter.vehicleIds.join(',') : null,
-    from: filter.fromS === null ? null : hourMinuteText(filter.fromS),
-    to: filter.toS === null ? null : hourMinuteText(filter.toS),
+    from: filter.fromS === null ? null : hourMinute(filter.fromS),
+    to: filter.toS === null ? null : hourMinute(filter.toS),
   };
 }
 

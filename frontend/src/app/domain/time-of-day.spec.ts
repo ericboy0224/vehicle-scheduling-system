@@ -1,6 +1,14 @@
-import { clock, duration, hourMinute, intervalText } from './clock';
+import {
+  clock,
+  duration,
+  hourMinute,
+  intervalText,
+  minuteOfDay,
+  secondsOfDay,
+  timeOfDay,
+} from './time-of-day';
 
-describe('clock', () => {
+describe('time of day', () => {
   it('should show seconds from 00:00 as a clock time', () => {
     expect(clock(0)).toBe('00:00:00');
     expect(clock(28830)).toBe('08:00:30');
@@ -19,5 +27,17 @@ describe('clock', () => {
 
   it('should write a duration in minutes and seconds', () => {
     expect([duration(540), duration(510), duration(5)]).toEqual(['9m', '8m 30s', '0m 05s']);
+  });
+
+  it('should turn a date into seconds or minutes of the day and back', () => {
+    const time = timeOfDay(30_645);
+    expect([time.getHours(), time.getMinutes(), time.getSeconds()]).toEqual([8, 30, 45]);
+    expect(secondsOfDay(time)).toBe(30_645);
+    expect(minuteOfDay(time)).toBe(30_600);
+    expect([secondsOfDay(null), secondsOfDay(new Date(Number.NaN)), minuteOfDay(null)]).toEqual([
+      null,
+      null,
+      null,
+    ]);
   });
 });

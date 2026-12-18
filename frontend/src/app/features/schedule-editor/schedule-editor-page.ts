@@ -34,18 +34,14 @@ import {
   searchTokens,
   unknownTokens,
 } from '../../domain/filter';
+import { minuteOfDay, timeOfDay } from '../../domain/time-of-day';
 import { isBlock } from '../../domain/track-graph';
 import { clock } from '../../shared/clock';
 import { plural } from '../../shared/plural';
 import { DeleteDialog } from './delete-dialog';
 import { GenerationDrawer } from './generation-drawer';
 import { GenerationStore } from './generation-store';
-import {
-  type Service,
-  ScheduleEditorStore,
-  secondsOfDay,
-  timeOfDay,
-} from './schedule-editor-store';
+import { type Service, ScheduleEditorStore } from './schedule-editor-store';
 import { hourMinuteFormat, provideClockDateAdapter, ServiceDrawer } from './service-drawer';
 
 interface ServiceRow {
@@ -60,11 +56,6 @@ interface GroupRow {
 }
 
 type ListRow = GroupRow | ServiceRow | number;
-
-function minuteOfDay(time: Date | null): number | null {
-  const seconds = secondsOfDay(time);
-  return seconds === null ? null : seconds - (seconds % 60);
-}
 
 function timeField(minute: Signal<number | null>) {
   return linkedSignal<number | null, Date | null>({

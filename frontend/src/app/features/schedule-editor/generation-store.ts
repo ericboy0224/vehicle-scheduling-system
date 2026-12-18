@@ -7,7 +7,8 @@ import {
 } from '../../data-access/gateways/generation-gateway';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
 import { maxStartS } from '../../data-access/gateways/services-gateway';
-import { secondsOfDay, timeOfDay, type WriteState } from './schedule-editor-store';
+import { secondsOfDay, timeOfDay } from '../../domain/time-of-day';
+import { type WriteState } from './schedule-editor-store';
 
 export const defaultMinutes = 5;
 export const defaultSeconds = 0;

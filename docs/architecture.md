@@ -147,6 +147,7 @@ frontend/
       playback.ts
       filter.ts
       time-range.ts
+      time-of-day.ts
       vehicle.ts
     core/
       api-base-url.ts
@@ -196,7 +197,8 @@ Two or more features use each piece in this table. Look here before you write a 
 | Piece | Lives in | Used by |
 |---|---|---|
 | Track map, its marks, its node states, and the block legend | `frontend/src/app/shared/track-map` | Playback, the path builder of the Schedule Editor, and Block Configuration |
-| Clock time, hours and minutes, duration, interval text, and the current time signal | `frontend/src/app/shared/clock.ts` | Playback, Schedule Viewer, Schedule Editor |
+| Clock time, hours and minutes, duration, interval text, and the seconds of a date in the day | `frontend/src/app/domain/time-of-day.ts` | Playback, Schedule Viewer, Schedule Editor, the service filter |
+| Current time signal | `frontend/src/app/shared/clock.ts` | Playback, Schedule Viewer |
 | Count with a plural word | `frontend/src/app/shared/plural.ts` | Every feature |
 | Vehicle order and the grouping of items by vehicle | `frontend/src/app/domain/vehicle.ts` | Playback, Schedule Viewer, Schedule Editor |
 | Time range check and clamp | `frontend/src/app/domain/time-range.ts` | Playback (Jump to now), Schedule Viewer (Now button) |

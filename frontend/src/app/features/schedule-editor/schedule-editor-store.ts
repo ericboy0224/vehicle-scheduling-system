@@ -18,6 +18,7 @@ import {
 } from '../../data-access/gateways/services-gateway';
 import * as pathHistory from '../../domain/path-history';
 import { isFilterActive, matchesService, noFilter, type ServiceFilter } from '../../domain/filter';
+import { secondsOfDay, timeOfDay } from '../../domain/time-of-day';
 import { groupByVehicle, vehicleNumber } from '../../domain/vehicle';
 import { plural } from '../../shared/plural';
 import {
@@ -64,19 +65,6 @@ function isStopTime(value: number | null): value is number {
   return (
     value !== null && Number.isInteger(value) && value >= minStopTimeS && value <= maxStopTimeS
   );
-}
-
-export function secondsOfDay(time: Date | null): number | null {
-  if (time === null || Number.isNaN(time.getTime())) {
-    return null;
-  }
-  return time.getHours() * 3600 + time.getMinutes() * 60 + time.getSeconds();
-}
-
-export function timeOfDay(seconds: number): Date {
-  const time = new Date();
-  time.setHours(Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60), seconds % 60, 0);
-  return time;
 }
 
 function errorResponseOf(error: Error | undefined): ErrorResponse | null {
