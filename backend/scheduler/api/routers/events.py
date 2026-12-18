@@ -14,7 +14,7 @@ router = APIRouter(tags=["events"])
 async def stream_schedule_events(
     events: Annotated[ScheduleEvents, Depends(deps.schedule_events)],
 ) -> AsyncIterable[ServerSentEvent]:
-    version = events.version()
-    while True:
+    version: str | None = events.version()
+    while version is not None:
         yield ServerSentEvent(event="schedule_changed", raw_data=version)
         version = await events.wait_for_change(version)

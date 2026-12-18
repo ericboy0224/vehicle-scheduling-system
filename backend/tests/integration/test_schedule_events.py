@@ -1,3 +1,4 @@
+import asyncio
 import queue
 import socket
 import threading
@@ -13,6 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 
 from scheduler.api import deps
+from scheduler.api.routers.events import stream_schedule_events
 from scheduler.domain.track.block import Block
 from scheduler.infra.schedule_events import InProcessScheduleEvents
 from scheduler.infra.unit_of_work import SqlUnitOfWork
@@ -223,3 +225,21 @@ def test_commit_publishes_after_data_is_visible(make_session: sessionmaker) -> N
         unit_of_work.commit()
 
     assert seen == [45]
+
+
+def test_stream_ends_when_app_shuts_down(app: FastAPI) -> None:
+    events = _schedule_events(app)
+
+    async def stream_until_shutdown() -> list[str | None]:
+        async with app.router.lifespan_context(app):
+            stream = aiter(stream_schedule_events(events))
+            first = await anext(stream)
+            waiting = asyncio.ensure_future(anext(stream))
+            await asyncio.sleep(0.05)
+            assert not waiting.done()
+        with pytest.raises(StopAsyncIteration):
+            await asyncio.wait_for(waiting, timeout=1)
+        late = await events.wait_for_change(events.version())
+        return [first.raw_data, late]
+
+    assert asyncio.run(stream_until_shutdown()) == [events.version(), None]

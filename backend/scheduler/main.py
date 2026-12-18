@@ -1,4 +1,5 @@
-from collections.abc import Callable, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from sqlalchemy.orm import Session
@@ -12,13 +13,23 @@ from scheduler.infra.unit_of_work import SqlUnitOfWork
 
 
 def create_app(make_session: Callable[[], Session] = session_factory) -> FastAPI:
-    app = FastAPI(title="Scheduler", generate_unique_id_function=lambda route: route.name)
+    schedule_events = InProcessScheduleEvents()
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        yield
+        schedule_events.close()
+
+    app = FastAPI(
+        title="Scheduler",
+        generate_unique_id_function=lambda route: route.name,
+        lifespan=lifespan,
+    )
     app.include_router(health.router)
     app.include_router(blocks.router)
     app.include_router(services.router)
     app.include_router(events.router)
     register_error_handlers(app)
-    schedule_events = InProcessScheduleEvents()
 
     def sql_unit_of_work() -> Iterator[SqlUnitOfWork]:
         with make_session() as session:

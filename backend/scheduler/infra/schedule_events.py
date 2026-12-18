@@ -9,6 +9,7 @@ class InProcessScheduleEvents:
         self._lock = threading.Lock()
         self._process_id = uuid4().hex[:8]
         self._count = 0
+        self._closed = False
         self._listeners: set[tuple[asyncio.AbstractEventLoop, asyncio.Event]] = set()
 
     @property
@@ -22,19 +23,32 @@ class InProcessScheduleEvents:
         with self._lock:
             self._count += 1
             listeners = list(self._listeners)
-        for loop, changed in listeners:
-            with contextlib.suppress(RuntimeError):
-                loop.call_soon_threadsafe(changed.set)
+        self._wake(listeners)
 
-    async def wait_for_change(self, version: str) -> str:
+    def close(self) -> None:
+        with self._lock:
+            self._closed = True
+            listeners = list(self._listeners)
+        self._wake(listeners)
+
+    async def wait_for_change(self, version: str) -> str | None:
         listener = (asyncio.get_running_loop(), asyncio.Event())
         with self._lock:
-            if self.version() != version:
-                return self.version()
+            if self._closed or self.version() != version:
+                return self._current()
             self._listeners.add(listener)
         try:
             await listener[1].wait()
         finally:
             with self._lock:
                 self._listeners.discard(listener)
-        return self.version()
+        return self._current()
+
+    def _current(self) -> str | None:
+        return None if self._closed else self.version()
+
+    @staticmethod
+    def _wake(listeners: list[tuple[asyncio.AbstractEventLoop, asyncio.Event]]) -> None:
+        for loop, changed in listeners:
+            with contextlib.suppress(RuntimeError):
+                loop.call_soon_threadsafe(changed.set)
