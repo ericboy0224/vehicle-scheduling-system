@@ -140,6 +140,12 @@ class MaterialTests(unittest.TestCase):
         )
         self.assertEqual(check.template_findings(self.PAGE, text), [])
 
+    def test_slider_thumb_outside_mat_slider_is_found(self):
+        text = '<input matSliderThumb>\n<mat-slider>\n<input matSliderEndThumb>\n</mat-slider>\n<input matSliderStartThumb>\n'
+        found = check.template_findings(self.PAGE, text)
+        self.assertEqual(lines(found), [1, 5])
+        self.assertIn("matSliderThumb inside mat-slider", found[0][1])
+
     def test_only_app_templates_are_checked(self):
         self.assertEqual(check.template_findings(Path("frontend/src/index.html"), "<button>"), [])
         self.assertEqual(check.template_findings(Path("docs/a.html"), "<table>"), [])

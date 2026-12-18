@@ -29,6 +29,9 @@ ALLOWED = re.compile(
 HTML_COMMENT = re.compile(r"<!--(.*?)-->", re.DOTALL)
 BANNED_CALL = re.compile(r"(?<![\w$.])(effect|afterRenderEffect)\s*\(")
 NATIVE_TAG = re.compile(r"<(table|input|textarea|select|button)\b((?:\"[^\"]*\"|'[^']*'|[^'\">])*)>", re.IGNORECASE)
+SLIDER_THUMB = re.compile(r"\b(matSliderThumb|matSliderStartThumb|matSliderEndThumb)\b")
+SLIDER_OPEN = re.compile(r"<mat-slider\b", re.IGNORECASE)
+SLIDER_CLOSE = re.compile(r"</mat-slider\s*>", re.IGNORECASE)
 INLINE_TEMPLATE = re.compile(r"\btemplate\s*:\s*`((?:\\.|[^`\\])*)`")
 INLINE_CODE = re.compile(r"`([^`\n]+)`")
 FENCE = re.compile(r"^```.*?^```", re.DOTALL | re.MULTILINE)
@@ -39,7 +42,7 @@ DECISION_HEADING = re.compile(r"^##\s.*", re.MULTILINE)
 TICKET_ROW = re.compile(r"^\|\s*T-\d+\s*\|.*\|\s*$", re.MULTILINE)
 MATERIAL_ATTR = {
     "table": re.compile(r"\bmat-table\b"),
-    "input": re.compile(r"\b(matInput|matSliderThumb|matSliderStartThumb|matSliderEndThumb)\b"),
+    "input": re.compile(r"\bmatInput\b"),
     "textarea": re.compile(r"\bmatInput\b"),
     "button": re.compile(r"\b(matButton|matIconButton|matFab|matMiniFab|mat-(flat-|stroked-|raised-|icon-)?button|mat-(mini-)?fab)\b"),
 }
@@ -225,13 +228,24 @@ def templates(rel, text):
     return []
 
 
+def inside_slider(body, position):
+    before = body[:position]
+    return len(SLIDER_OPEN.findall(before)) > len(SLIDER_CLOSE.findall(before))
+
+
+def is_material(tag, attributes, body, position):
+    rule = MATERIAL_ATTR.get(tag)
+    if rule is not None and rule.search(attributes):
+        return True
+    return tag == "input" and bool(SLIDER_THUMB.search(attributes)) and inside_slider(body, position)
+
+
 def template_findings(rel, text):
     found = []
     for offset, body in templates(rel, text):
         for match in NATIVE_TAG.finditer(body):
             tag = match.group(1).lower()
-            rule = MATERIAL_ATTR.get(tag)
-            if rule is None or not rule.search(match.group(2)):
+            if not is_material(tag, match.group(2), body, match.start()):
                 line = offset + body.count("\n", 0, match.start()) + 1
                 found.append((line, f"native <{tag}>: {MATERIAL_HINT[tag]} (Q-24)"))
         if rel.suffix == ".ts":
