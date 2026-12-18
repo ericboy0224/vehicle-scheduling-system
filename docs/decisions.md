@@ -532,16 +532,20 @@ Trade-off: The threshold is a total, so a removed copy gives room for a new one 
 The basis of item 7: the four pages split two and two. Block Configuration follows mock D, and the Schedule Editor copied it. The Schedule Viewer follows mock T-4, and Playback copied it. Mock T-4 says that its box is the same as the box of Block Configuration, so all four pages point to mock D. The Schedule Viewer and Playback get 2 px more padding on each side.
 
 
-## D-39 The walk-through skill
+## D-39 The walk-through skill and the tour
 
 On 2026-12-19 the user asked for a project skill /walk-through and an AI-first part at the top of the README. The user delegated the choices. The coordinator and a worker made these choices.
 
-1. The script `tools/walk-through/walk_through.py` runs each command, and the skill file tells the agent when to run it and what to ask. The script uses only the Python standard library, because the hooks of the harness already need Python 3.
+1. The script `tools/walk-through/walk_through.py` runs each command, and `.claude/skills/walk-through/SKILL.md` tells the agent when to run it and what to ask. The script uses only the Python standard library, because the hooks of the harness already need Python 3.
 2. Start runs `docker compose up -d --build`, waits at most 300 s for `/api/health`, opens http://localhost:8080 with `open`, `xdg-open`, or `start`, and prints each page with its purpose. The `--build` flag makes sure that the containers run the current code after a pull. On a failure, the agent reads `docker compose logs backend`.
 3. Stop runs `docker compose down` and keeps the database volume. The script adds `-v` only with `--volumes`, and the skill asks the user first.
 4. A call of the skill counts as a request to start the app (AGENTS.md rule 6). The skill allows no other dev, build, start, or serve script.
-5. `make check-walk-through` and the CI workflow run the unit tests and Ruff on `tools/walk-through`.
+5. The tour runs the scenes of the demo video live in a browser window, with the cursor and the callouts. It has no recording, no voice, and no video cards. A short card opens each scene. Each callout stays for 1.2 s plus 0.3 s for each word. The first scene of the video is not in the tour, because start does the same work. The conflict report scene still puts one service straight into the database with psql.
+6. The callout texts come from the demo video and follow its language rules: no codes and no jargon.
+7. Playwright is a dependency of `tools/walk-through/package.json` and not of the frontend, because the app does not need it. The skill asks before it runs `npm ci --prefix tools/walk-through`. The tour first uses Google Chrome, then the Chromium of Playwright.
+8. The tour runs only when the schedule is empty and each traversal time is 30 s, because its scenes start from that state. Else the agent offers two options: stop, or the tour copy. The tour copy is `docker compose -p vss-tour` on port 8081. Docker Compose reads the port from `FRONTEND_PORT`, with 8080 as the default.
+9. `make check-walk-through` and the CI workflow run the unit tests, Ruff, and Prettier on `tools/walk-through`.
 
-Reason: A reviewer with Claude Code gets the running app with one command. A reviewer without an agent still has the plain commands.
+Reason: A reviewer with Claude Code gets the running app and a tour of each feature with one command. A reviewer without an agent still has the plain commands. The scenes of the video already ran against the app, so the tour reuses them.
 
-Trade-off: The `--build` flag checks the images on each start, which adds a few seconds.
+Trade-off: The tour copy builds its own images the first time, which takes a few minutes. The tour leaves its data in the copy where it ran. The tour depends on the structure of the pages, so a page change can break a scene. A headless run of the tour finds that break.

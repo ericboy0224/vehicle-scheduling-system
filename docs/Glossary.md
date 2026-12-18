@@ -179,7 +179,10 @@ This file is the single source of names for documents and code. One concept has 
 | CI workflow | The GitHub Actions file .github/workflows/ci.yml. It runs every check of the harness on each push and pull request. | |
 | Kept comment | A comment that starts with `keep:`. Only a human notice can ask for it. | |
 | Human notice | A direct written request from a human, in the chat or in an issue. | |
-| Walk-through | The project skill /walk-through. It starts the app with Docker Compose and opens the pages (D-39). | `walkthrough`, `onboarding` |
+| Walk-through | The project skill /walk-through. It starts the app with Docker Compose, opens the pages, and offers the tour (D-39). | `walkthrough`, `onboarding` |
+| Tour | The live run of each feature in a browser window, with a callout for each step. It follows the demo video. | `guided tour`, `product tour` |
+| Callout | The card of one tour step beside one part of a page. It has a step number, a title, and one or two sentences. | `annotation` |
+| Tour copy | The Docker Compose project vss-tour on port 8081. It has its own database, so the tour leaves the user data untouched. | `sandbox`, `test instance` |
 
 ## Process terms
 

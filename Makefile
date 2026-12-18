@@ -35,6 +35,7 @@ check-walk-through:
 	python3 -m unittest discover -s tools/walk-through
 	cd backend && poetry run ruff check --config ruff.toml ../tools/walk-through
 	cd backend && poetry run ruff format --check --config ruff.toml ../tools/walk-through
+	frontend/node_modules/.bin/prettier --config frontend/.prettierrc --check "tools/walk-through/*.js"
 
 check-backend: check-backend-fast
 	cd backend && poetry run pytest

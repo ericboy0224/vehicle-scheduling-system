@@ -222,11 +222,17 @@ Two or more features use each piece in this table. Look here before you write a 
 
 ## Walk-through
 
-The folder `tools/walk-through` holds the walk-through (D-39). It is outside every layer. No backend or frontend file imports it. It reaches the app only through HTTP and Docker Compose, as a user does.
+The folder `tools/walk-through` holds the walk-through and the tour (D-39). It is outside every layer. No backend or frontend file imports it. It reaches the app only through HTTP and Docker Compose, as a user does.
 
 | File | Job |
 |---|---|
-| `tools/walk-through/walk_through.py` | Starts and stops the app, waits for the health check, and opens the browser. |
+| `tools/walk-through/walk_through.py` | Starts and stops the app, waits for the health check, opens the browser, and checks that the tour can run. |
+| `tools/walk-through/tour.js` | Seeds the schedule through the API and runs each scene in a browser. |
+| `tools/walk-through/scenes.js` | The actions of each scene. |
+| `tools/walk-through/steps.js` | The title and the text of each callout. |
+| `tools/walk-through/guide.js` | The cursor, the pace of each step, and the window of each page. |
+| `tools/walk-through/callout.js` | The overlay that draws each callout beside its target. |
+| `tools/walk-through/api.js` | The API calls and the seed of the tour. |
 
 The skill `.claude/skills/walk-through/SKILL.md` tells the agent how to run the script.
 

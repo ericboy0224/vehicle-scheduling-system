@@ -1,4 +1,5 @@
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -9,10 +10,19 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
 DEFAULT_PORT = 8080
 HEALTH_TIMEOUT_S = 300
+DEFAULT_TRAVERSAL_TIME_S = 30
 EXIT_NO_DOCKER = 3
 EXIT_NOT_HEALTHY = 4
+EXIT_USER_DATA = 5
+EXIT_NO_PLAYWRIGHT = 6
+PLAYWRIGHT_DIRS = (
+    ROOT / "frontend" / "node_modules" / "playwright",
+    ROOT / "frontend" / "node_modules" / "playwright-core",
+    HERE / "node_modules" / "playwright",
+)
 PAGES = (
     ("Schedule Viewer", "/schedule-viewer", "See the whole day as a Gantt chart. It is read-only."),
     ("Schedule Editor", "/schedule-editor", "Add, edit, and delete services. Generate a full day."),
@@ -28,11 +38,12 @@ PAGES = (
 def parse_args(argv):
     parser = argparse.ArgumentParser(prog="walk_through.py")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("start", "stop"):
+    for name in ("start", "check", "tour", "stop"):
         command = commands.add_parser(name)
         command.add_argument("--project", default=None)
         command.add_argument("--port", type=int, default=DEFAULT_PORT)
     commands.choices["start"].add_argument("--no-open", action="store_true")
+    commands.choices["tour"].add_argument("--headless", action="store_true")
     commands.choices["stop"].add_argument("--volumes", action="store_true")
     return parser.parse_args(argv)
 
@@ -66,6 +77,26 @@ def wait_for_health(url, timeout_s, interval_s=2.0, clock=time.monotonic, sleep=
         if clock() >= deadline:
             return False
         sleep(interval_s)
+
+
+def tour_safety(services, blocks):
+    if services:
+        return False, f"The schedule holds {len(services)} services."
+    changed = sorted(
+        b["block_id"] for b in blocks if b["traversal_time_s"] != DEFAULT_TRAVERSAL_TIME_S
+    )
+    if changed:
+        return False, f"These blocks have a traversal time other than 30 s: {', '.join(changed)}."
+    return True, "The schedule is empty, and each block has the traversal time 30 s."
+
+
+def read_json(url):
+    with urllib.request.urlopen(url, timeout=10) as answer:
+        return json.load(answer)
+
+
+def playwright_found(dirs=PLAYWRIGHT_DIRS):
+    return any((d / "package.json").is_file() for d in dirs)
 
 
 def docker_runs():
@@ -106,6 +137,33 @@ def start(args):
     return 0
 
 
+def check(args):
+    base = base_url(args.port) + "/api"
+    safe, reason = tour_safety(read_json(base + "/services"), read_json(base + "/blocks"))
+    say(reason)
+    if safe:
+        say("The tour can run here. It leaves a generated day in the schedule.")
+        return 0
+    say("The tour changes the schedule, so it must not run on this data.")
+    return EXIT_USER_DATA
+
+
+def tour(args):
+    if not shutil.which("node"):
+        say("The tour needs Node.js 22. Install it, then try again.")
+        return EXIT_NO_PLAYWRIGHT
+    if not playwright_found():
+        say("The tour needs Playwright. Install it with: npm ci --prefix tools/walk-through")
+        return EXIT_NO_PLAYWRIGHT
+    result = check(args)
+    if result:
+        return result
+    command = ["node", str(HERE / "tour.js"), "--base", base_url(args.port)]
+    command += ["--project", args.project] if args.project else []
+    command += ["--headless"] if args.headless else []
+    return subprocess.run(command, cwd=ROOT).returncode
+
+
 def stop(args):
     command = compose_command(args.project, "down", *(["-v"] if args.volumes else []))
     say("Run: " + " ".join(command))
@@ -114,7 +172,7 @@ def stop(args):
 
 def main(argv):
     args = parse_args(argv)
-    return {"start": start, "stop": stop}[args.command](args)
+    return {"start": start, "check": check, "tour": tour, "stop": stop}[args.command](args)
 
 
 if __name__ == "__main__":
