@@ -5,3 +5,8 @@ export function clock(seconds: number): string {
     .map(twoDigits)
     .join(':');
 }
+
+export function secondsNow(): number {
+  const now = new Date();
+  return now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+}

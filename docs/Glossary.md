@@ -96,6 +96,9 @@ This file is the single source of names for documents and code. One concept has 
 | Path builder | The part of the track map where a user clicks nodes to build a path. | `route builder`, `path picker` |
 | Mark | A label that the track map draws at a node, such as a vehicle in Playback. | |
 | Playback | The replay of the schedule on the track map at a faster speed. | `simulation`, `simulator`, `replay` |
+| Playback time | The time of day that Playback shows. It moves while Playback plays. | |
+| Playback range | The span of Playback, from the start of the first service to the end of the last service. | |
+| Playback speed | The seconds of the schedule that Playback shows in one real second: 10, 60, or 300. | |
 | Held node | A node that a vehicle holds at the playback time. The track map draws it with an orange border. | |
 
 ## Architecture terms

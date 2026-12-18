@@ -9,7 +9,7 @@ import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-event
 import { serviceListResource } from '../../data-access/stores/service-list';
 import { type Service, ServicesGateway } from '../../data-access/gateways/services-gateway';
 import { isBlock, isPlatform, isYard, stationIds, stationOf } from '../../domain/track-graph';
-import { clock } from '../../shared/clock';
+import { clock, secondsNow } from '../../shared/clock';
 
 export type { Conflict } from '../../data-access/gateways/conflicts-gateway';
 export type { Service, TimedPathNode } from '../../data-access/gateways/services-gateway';
@@ -60,11 +60,6 @@ export interface StationStop {
 export interface StationGroup {
   stationId: string;
   stops: StationStop[];
-}
-
-export function secondsNow(): number {
-  const now = new Date();
-  return now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
 }
 
 export function duration(seconds: number): string {

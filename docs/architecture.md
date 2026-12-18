@@ -139,6 +139,7 @@ frontend/
         track-map.ts
       track-graph.ts
       path-history.ts
+      playback.ts
     core/
       api-base-url.ts
     data-access/
@@ -169,6 +170,8 @@ frontend/
         leave-dialog.ts
         leave-guard.ts
       playback/
+        playback-page.ts
+        playback-store.ts
 ```
 
 ## Root files

@@ -1,8 +1,115 @@
-import { Component } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
+import { MatButton } from '@angular/material/button';
+import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
+import { MatSlider, MatSliderThumb } from '@angular/material/slider';
+import {
+  MatCell,
+  MatCellDef,
+  MatColumnDef,
+  MatHeaderCell,
+  MatHeaderCellDef,
+  MatHeaderRow,
+  MatHeaderRowDef,
+  MatRow,
+  MatRowDef,
+  MatTable,
+} from '@angular/material/table';
+import { conflictTitles } from '../../data-access/gateways/conflicts-gateway';
+import { playbackSpeeds, type PlaybackSpeed, type VehicleState } from '../../domain/playback';
+import { isBlock, isYard } from '../../domain/track-graph';
+import { clock } from '../../shared/clock';
+import { plural } from '../../shared/plural';
+import { TrackMap } from '../../shared/track-map/track-map';
+import { PlaybackStore } from './playback-store';
+
+export const lowBatteryThreshold = 30;
+
+export function activityText(vehicle: VehicleState): string {
+  switch (vehicle.activity) {
+    case 'service':
+      return `Service #${vehicle.serviceId}`;
+    case 'idle':
+      return `Idle at ${vehicle.nodeId}`;
+    case 'charging':
+      return 'In yard, charging';
+    case 'yard':
+      return 'In yard';
+  }
+}
 
 @Component({
+  host: { '(document:keydown)': 'onKeydown($event)' },
+  imports: [
+    MatButton,
+    MatButtonToggle,
+    MatButtonToggleGroup,
+    MatCell,
+    MatCellDef,
+    MatColumnDef,
+    MatHeaderCell,
+    MatHeaderCellDef,
+    MatHeaderRow,
+    MatHeaderRowDef,
+    MatRow,
+    MatRowDef,
+    MatSlider,
+    MatSliderThumb,
+    MatTable,
+    TrackMap,
+  ],
+  providers: [PlaybackStore],
   selector: 'app-playback-page',
-  styles: ':host { display: block; padding: 32px 24px; }',
-  template: '<h1>Playback</h1>',
+  styleUrl: './playback-page.css',
+  templateUrl: './playback-page.html',
 })
-export class PlaybackPage {}
+export class PlaybackPage {
+  readonly store = inject(PlaybackStore);
+  protected readonly clock = clock;
+  protected readonly conflictTitles = conflictTitles;
+  protected readonly speeds = playbackSpeeds;
+  protected readonly lowBatteryThreshold = lowBatteryThreshold;
+  protected readonly columns = ['vehicle', 'activity', 'node', 'battery'];
+
+  protected readonly ready = computed(() => this.store.range() !== null);
+  protected readonly startText = computed(() => this.timeText(this.store.range()?.startS));
+  protected readonly endText = computed(() => this.timeText(this.store.range()?.endS));
+  protected readonly playbackText = computed(() =>
+    this.timeText(this.ready() ? this.store.playbackTimeS() : undefined),
+  );
+  protected readonly sliderValue = computed(() => Math.floor(this.store.playbackTimeS()));
+  protected readonly vehicleCount = computed(() => plural(this.store.vehicles().length, 'vehicle'));
+  protected readonly conflictNodes = computed(() => new Set(this.store.conflictNodeIds()));
+  protected readonly trackVehicle = (_index: number, vehicle: VehicleState) => vehicle.vehicleId;
+  protected readonly activityText = activityText;
+
+  protected nodeKind(nodeId: string): string {
+    if (this.conflictNodes().has(nodeId)) {
+      return 'in-conflict';
+    }
+    return isYard(nodeId) ? 'yard' : isBlock(nodeId) ? 'block' : 'platform';
+  }
+
+  protected setSpeed(speed: PlaybackSpeed): void {
+    this.store.speed.set(speed);
+  }
+
+  protected seek(event: Event): void {
+    this.store.seek((event.target as HTMLInputElement).valueAsNumber);
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if (event.key !== ' ' || event.repeat || !this.ready()) {
+      return;
+    }
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('button, a[href], textarea, input:not([type="range"])')) {
+      return;
+    }
+    event.preventDefault();
+    this.store.toggle();
+  }
+
+  private timeText(seconds: number | undefined): string {
+    return seconds === undefined ? '--:--:--' : clock(Math.floor(seconds));
+  }
+}

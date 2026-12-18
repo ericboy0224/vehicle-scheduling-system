@@ -1,0 +1,142 @@
+<div class="page">
+  @if (store.timeline.error()) {
+    <div class="load-failure" role="alert">
+      <span>The backend does not answer. The timeline cannot load.</span>
+      <button matButton="outlined" type="button" (click)="store.reload()">Try again</button>
+    </div>
+  }
+
+  @for (conflict of store.activeConflicts(); track conflict) {
+    <div class="banner conflict" role="alert">
+      <b>{{ conflictTitles[conflict.kind] }}</b>
+      <span class="grow">{{ conflict.message }}</span>
+      <span class="when">{{ clock(conflict.start_s) }} – {{ clock(conflict.end_s) }}</span>
+    </div>
+  }
+
+  <div class="card map-card">
+    <app-track-map
+      mode="playback"
+      [marks]="store.marks()"
+      [held]="store.heldNodeIds()"
+      [inConflict]="store.conflictNodeIds()"
+    />
+  </div>
+
+  <div class="controls">
+    <button
+      matButton="filled"
+      type="button"
+      class="play"
+      [disabled]="!ready()"
+      (click)="store.toggle()"
+    >
+      {{ store.playing() ? '❚❚ Pause' : '▶ Play' }}
+    </button>
+    <mat-button-toggle-group
+      class="speed"
+      aria-label="Speed"
+      hideSingleSelectionIndicator
+      [disabled]="!ready()"
+      [value]="store.speed()"
+      (change)="setSpeed($event.value)"
+    >
+      @for (speed of speeds; track speed) {
+        <mat-button-toggle [value]="speed">{{ speed }}x</mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+    <div class="range">
+      <span class="mono">{{ startText() }}</span>
+      <mat-slider
+        class="slider"
+        [disabled]="!ready()"
+        [min]="store.range()?.startS ?? 0"
+        [max]="store.range()?.endS ?? 1"
+        [step]="1"
+      >
+        <input
+          matSliderThumb
+          aria-label="Playback time"
+          [value]="sliderValue()"
+          (input)="seek($event)"
+        />
+      </mat-slider>
+      <span class="mono">{{ endText() }}</span>
+    </div>
+    <div class="time">
+      <small>Playback time</small>
+      <span>{{ playbackText() }}</span>
+    </div>
+    <button
+      matButton="outlined"
+      type="button"
+      class="now"
+      [disabled]="!store.canJumpToNow()"
+      (click)="store.jumpToNow()"
+    >
+      Jump to now
+    </button>
+    <span class="hint">Space: play or pause</span>
+  </div>
+
+  @if (store.scheduleChanged()) {
+    <div class="banner changed" role="status">
+      <b>Schedule changed</b>
+      <span class="grow">Playback still shows the schedule from when you opened it.</span>
+      <button matButton="filled" type="button" (click)="store.reload()">Reload</button>
+    </div>
+  }
+
+  @if (store.isEmpty()) {
+    <div class="card empty">
+      <b>No services to play</b>
+      <span>Add a service in the Schedule Editor first.</span>
+    </div>
+  } @else if (ready()) {
+    <div class="card vehicles">
+      <div class="head">
+        <b>Vehicles</b>
+        <span>{{ vehicleCount() }}</span>
+      </div>
+      <table
+        mat-table
+        aria-label="Vehicles"
+        [dataSource]="store.vehicles()"
+        [trackBy]="trackVehicle"
+      >
+        <ng-container matColumnDef="vehicle">
+          <th mat-header-cell *matHeaderCellDef>Vehicle</th>
+          <td mat-cell *matCellDef="let vehicle" class="vehicle">
+            <span class="vehicle-chip">{{ vehicle.vehicleId }}</span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="activity">
+          <th mat-header-cell *matHeaderCellDef>Activity</th>
+          <td mat-cell *matCellDef="let vehicle" class="activity">{{ activityText(vehicle) }}</td>
+        </ng-container>
+        <ng-container matColumnDef="node">
+          <th mat-header-cell *matHeaderCellDef>Node</th>
+          <td mat-cell *matCellDef="let vehicle" class="node">
+            <span class="node-chip" [class]="nodeKind(vehicle.nodeId)">{{ vehicle.nodeId }}</span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="battery">
+          <th mat-header-cell *matHeaderCellDef>Battery level</th>
+          <td
+            mat-cell
+            *matCellDef="let vehicle"
+            class="battery"
+            [class.low]="vehicle.batteryLevel < lowBatteryThreshold"
+          >
+            <span class="bar" aria-hidden="true"
+              ><i [style.width.%]="vehicle.batteryLevel"></i
+            ></span>
+            <b>{{ vehicle.batteryLevel }}</b>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let vehicle; columns: columns"></tr>
+      </table>
+    </div>
+  }
+</div>
