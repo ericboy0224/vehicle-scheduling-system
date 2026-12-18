@@ -3,6 +3,7 @@ import {
   filterFromQuery,
   filterToQuery,
   isFilterActive,
+  isReversedRange,
   isSameFilter,
   matchesService,
   noFilter,
@@ -111,5 +112,11 @@ describe('service filter', () => {
     expect(isSameFilter(filter, { ...filter, query: '10' })).toBe(true);
     expect(isSameFilter(filter, { ...filter, vehicleIds: ['V2'] })).toBe(false);
     expect(isSameFilter(filter, { ...filter, fromS: 0 })).toBe(false);
+  });
+
+  it('should find a time range whose From is after its To', () => {
+    expect(isReversedRange({ ...noFilter, fromS: 36060, toS: 36000 })).toBe(true);
+    expect(isReversedRange({ ...noFilter, fromS: 36000, toS: 36000 })).toBe(false);
+    expect(isReversedRange({ ...noFilter, fromS: 36060 })).toBe(false);
   });
 });

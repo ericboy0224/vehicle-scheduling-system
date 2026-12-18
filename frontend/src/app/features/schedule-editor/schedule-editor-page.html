@@ -117,11 +117,15 @@
               class="num"
               placeholder="--:--"
               [matTimepicker]="fromPicker"
+              [errorStateMatcher]="rangeMatcher"
               [ngModel]="fromTime()"
               (ngModelChange)="changeTime('fromS', $event)"
             />
             <mat-timepicker-toggle matIconSuffix [for]="fromPicker" />
             <mat-timepicker #fromPicker interval="5m" />
+            @if (reversedRange()) {
+              <mat-error>From must not be after To.</mat-error>
+            }
           </mat-form-field>
 
           <mat-form-field
@@ -137,11 +141,15 @@
               class="num"
               placeholder="--:--"
               [matTimepicker]="toPicker"
+              [errorStateMatcher]="rangeMatcher"
               [ngModel]="toTime()"
               (ngModelChange)="changeTime('toS', $event)"
             />
             <mat-timepicker-toggle matIconSuffix [for]="toPicker" />
             <mat-timepicker #toPicker interval="5m" />
+            @if (reversedRange()) {
+              <mat-error>From must not be after To.</mat-error>
+            }
           </mat-form-field>
 
           <div class="count">

@@ -748,6 +748,26 @@ describe('ScheduleEditorPage', () => {
     expect([filterValue('filter-from'), filterValue('filter-to')]).toEqual(['', '']);
   });
 
+  it('07 should show a field error when From is after To', async () => {
+    await load();
+    await typeFilter('filter-from', '08:30');
+    await typeFilter('filter-to', '08:10');
+    expect(Array.from(element.querySelectorAll('mat-error')).map(text)).toEqual([
+      'From must not be after To.',
+      'From must not be after To.',
+    ]);
+    expect(
+      ['filter-from', 'filter-to'].map((id) =>
+        element.querySelector(`#${id}`)?.getAttribute('aria-invalid'),
+      ),
+    ).toEqual(['true', 'true']);
+    expect(text(element.querySelector('.empty'))).toContain(
+      'From is after To. Set From at or before To.',
+    );
+    await typeFilter('filter-to', '08:30');
+    expect(element.querySelectorAll('mat-error')).toHaveLength(0);
+  });
+
   it('07 should follow a new URL query on the same route', async () => {
     await load();
     await typeFilter('filter-search', '10');

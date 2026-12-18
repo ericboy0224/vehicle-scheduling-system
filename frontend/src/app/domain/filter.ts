@@ -65,6 +65,10 @@ export function matchesService(service: FilterableService, filter: ServiceFilter
   );
 }
 
+export function isReversedRange(filter: ServiceFilter): boolean {
+  return filter.fromS !== null && filter.toS !== null && filter.fromS > filter.toS;
+}
+
 export function isFilterActive(filter: ServiceFilter): boolean {
   return (
     searchTokens(filter.query).length > 0 ||

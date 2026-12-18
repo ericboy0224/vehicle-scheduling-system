@@ -2,8 +2,15 @@ import { Component, computed, inject, Injector, linkedSignal, type Signal } from
 import { FormsModule } from '@angular/forms';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatChipListbox, MatChipOption } from '@angular/material/chips';
+import { type ErrorStateMatcher } from '@angular/material/core';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormField, MatLabel, MatPrefix, MatSuffix } from '@angular/material/form-field';
+import {
+  MatError,
+  MatFormField,
+  MatLabel,
+  MatPrefix,
+  MatSuffix,
+} from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { MatDrawer, MatDrawerContainer, MatDrawerContent } from '@angular/material/sidenav';
 import {
@@ -30,6 +37,7 @@ import {
   type FilterQuery,
   filterFromQuery,
   filterToQuery,
+  isReversedRange,
   noFilter,
   type ServiceFilter,
   searchTokens,
@@ -82,6 +90,7 @@ function timeField(minute: Signal<number | null>) {
     MatDrawer,
     MatDrawerContainer,
     MatDrawerContent,
+    MatError,
     MatFormField,
     GenerationDrawer,
     MatHeaderCell,
@@ -157,7 +166,15 @@ export class ScheduleEditorPage {
   protected readonly noMatch = computed(
     () => this.store.serviceList().length > 0 && this.store.filteredCount() === 0,
   );
+  protected readonly reversedRange = computed(() => isReversedRange(this.store.filter()));
+  protected readonly rangeMatcher: ErrorStateMatcher = {
+    isErrorState: (control) =>
+      this.reversedRange() || !!(control?.invalid && (control.dirty || control.touched)),
+  };
   protected readonly noMatchReason = computed(() => {
+    if (this.reversedRange()) {
+      return 'From is after To. Set From at or before To.';
+    }
     const { query, vehicleIds } = this.store.filter();
     if (searchTokens(query).length === 0) {
       return vehicleIds.length > 0

@@ -499,6 +499,7 @@ The build of the Schedule Editor made these choices that the mock does not show:
 5. The empty result names the first search word that is not a service ID, a vehicle, a node, or a station. With no search word, it says that no service runs in the time range.
 6. The filter row shows only when the schedule has services. An empty schedule keeps the empty state of D-27.
 7. Escape in the search field clears it only while no drawer is open.
+8. If From is after To, both time fields show the error "From must not be after To.", and the empty result says so.
 
 The build of Block Configuration made these choices that the mock does not show:
 
