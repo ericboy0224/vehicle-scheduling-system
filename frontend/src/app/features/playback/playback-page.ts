@@ -23,6 +23,23 @@ import { plural } from '../../shared/plural';
 import { TrackMap } from '../../shared/track-map/track-map';
 import { PlaybackStore } from './playback-store';
 
+const openOverlay = '.cdk-overlay-pane:not(:empty), dialog[open], [aria-modal="true"]';
+const keyControl = [
+  'button',
+  'a[href]',
+  'select',
+  'textarea',
+  'input:not([type="range"])',
+  '[contenteditable]:not([contenteditable="false"])',
+  '[role="combobox"]',
+  '[role="listbox"]',
+  '[role="option"]',
+  '[role="tab"]',
+  '[role="menuitem"]',
+  '[role="menuitemcheckbox"]',
+  '[role="menuitemradio"]',
+].join(', ');
+
 export function activityText(vehicle: VehicleState): string {
   switch (vehicle.activity) {
     case 'service':
@@ -100,11 +117,21 @@ export class PlaybackPage {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (event.key !== ' ' || event.repeat || !this.ready()) {
+    if (
+      event.key !== ' ' ||
+      event.repeat ||
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      !this.ready() ||
+      document.querySelector(openOverlay) !== null
+    ) {
       return;
     }
     const target = event.target as HTMLElement | null;
-    if (target?.closest('button, a[href], textarea, input:not([type="range"])')) {
+    if (target?.closest(keyControl)) {
       return;
     }
     event.preventDefault();

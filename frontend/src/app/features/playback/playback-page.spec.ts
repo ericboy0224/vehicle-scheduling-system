@@ -250,6 +250,84 @@ describe('PlaybackPage', () => {
     expect(text(button('Play'))).toBe('▶ Play');
   });
 
+  function pressSpace(target: Element, init: KeyboardEventInit = {}) {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, ...init }));
+  }
+
+  it('should not play with the Space key on a speed toggle', async () => {
+    await start(7, 0, 0);
+    await answer();
+    const toggle = element.querySelector('mat-button-toggle button');
+    if (!toggle) {
+      throw new Error('No speed toggle');
+    }
+    pressSpace(toggle);
+    await settle();
+    expect(text(button('Play'))).toBe('▶ Play');
+  });
+
+  it('should play with the Space key on the slider thumb', async () => {
+    await start(7, 0, 0);
+    await answer();
+    const thumb = element.querySelector('input[matSliderThumb]');
+    if (!thumb) {
+      throw new Error('No slider');
+    }
+    pressSpace(thumb);
+    await settle();
+    expect(text(button('Pause'))).toBe('❚❚ Pause');
+  });
+
+  it('should not play with the Space key and a modifier key', async () => {
+    await start(7, 0, 0);
+    await answer();
+    for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey']) {
+      pressSpace(document.body, { [modifier]: true });
+      await settle();
+      expect(text(button('Play'))).toBe('▶ Play');
+    }
+  });
+
+  it('should not play with the Space key while a dialog or an overlay is open', async () => {
+    await start(7, 0, 0);
+    await answer();
+    const pane = document.createElement('div');
+    pane.className = 'cdk-overlay-pane';
+    pane.append(document.createElement('div'));
+    document.body.append(pane);
+    pressSpace(document.body);
+    pane.remove();
+    await settle();
+    expect(text(button('Play'))).toBe('▶ Play');
+    const dialog = document.createElement('div');
+    dialog.setAttribute('aria-modal', 'true');
+    document.body.append(dialog);
+    pressSpace(document.body);
+    dialog.remove();
+    await settle();
+    expect(text(button('Play'))).toBe('▶ Play');
+  });
+
+  it('should not play with the Space key on a select, a tab, a menu item, or an editable element', async () => {
+    await start(7, 0, 0);
+    await answer();
+    const targets: HTMLElement[] = ['combobox', 'tab', 'menuitem'].map((role) => {
+      const target = document.createElement('div');
+      target.setAttribute('role', role);
+      return target;
+    });
+    const editable = document.createElement('div');
+    editable.setAttribute('contenteditable', 'true');
+    targets.push(editable, document.createElement('select'));
+    for (const target of targets) {
+      document.body.append(target);
+      pressSpace(target);
+      target.remove();
+      await settle();
+      expect(text(button('Play'))).toBe('▶ Play');
+    }
+  });
+
   it('should show a conflict banner and mark its node while the time is inside it', async () => {
     await start(8, 3, 30);
     await answer();
