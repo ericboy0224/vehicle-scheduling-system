@@ -206,6 +206,31 @@ describe('ScheduleViewerStore', () => {
     expect(store.conflictServiceIds().size).toBe(0);
   });
 
+  it('should mark the bars only when the conflicts have the version of the services', async () => {
+    await answer();
+    conflicts.reads[0].resolve([occupancy]);
+    await wait();
+    expect([...store.conflictServiceIds()]).toEqual([103, 201]);
+    gateway.version = 'a-1';
+    conflicts.version = 'a-2';
+    version.set('a-1');
+    await wait();
+    await answer([...services]);
+    expect(store.conflictList()).toEqual([occupancy]);
+    expect(store.conflictServiceIds().size).toBe(0);
+    conflicts.reads[1].resolve([lowBattery]);
+    await wait();
+    expect(store.conflictList()).toEqual([lowBattery]);
+    expect(store.conflictServiceIds().size).toBe(0);
+    gateway.version = 'a-2';
+    version.set('a-2');
+    await wait();
+    await answer([...services]);
+    conflicts.reads[2].resolve([lowBattery]);
+    await wait();
+    expect([...store.conflictServiceIds()]).toEqual([103]);
+  });
+
   it('should not read the conflicts again for an event with the version on the screen', async () => {
     await answer();
     version.set('a-0');

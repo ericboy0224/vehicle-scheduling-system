@@ -66,10 +66,14 @@ export const lowBattery: Conflict = {
 };
 
 export class FakeConflictsGateway {
+  version = 'a-0';
   readonly reads: { resolve: (conflicts: Conflict[]) => void; reject: (error: unknown) => void }[] =
     [];
 
-  list(): Promise<Conflict[]> {
-    return new Promise((resolve, reject) => this.reads.push({ resolve, reject }));
+  list(): Promise<{ conflicts: Conflict[]; version: string }> {
+    const version = this.version;
+    return new Promise((resolve, reject) =>
+      this.reads.push({ resolve: (conflicts) => resolve({ conflicts, version }), reject }),
+    );
   }
 }

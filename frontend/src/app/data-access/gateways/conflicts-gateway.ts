@@ -1,8 +1,14 @@
 import { Injectable } from '@angular/core';
 import { type Conflict, listConflicts } from '../generated';
 import { rejectWithErrorResponse } from './error-response';
+import { scheduleVersionHeader } from './services-gateway';
 
 export type { Conflict } from '../generated';
+
+export interface VersionedConflicts {
+  conflicts: Conflict[];
+  version: string | null;
+}
 
 export const conflictTitles: Record<Conflict['kind'], string> = {
   overlap: 'Overlap conflict',
@@ -14,7 +20,13 @@ export const conflictTitles: Record<Conflict['kind'], string> = {
 
 @Injectable({ providedIn: 'root' })
 export class ConflictsGateway {
-  list(): Promise<Conflict[]> {
-    return listConflicts({ throwOnError: true }).then(({ data }) => data, rejectWithErrorResponse);
+  list(): Promise<VersionedConflicts> {
+    return listConflicts({ throwOnError: true }).then(
+      ({ data, response }) => ({
+        conflicts: data,
+        version: response.headers.get(scheduleVersionHeader),
+      }),
+      rejectWithErrorResponse,
+    );
   }
 }

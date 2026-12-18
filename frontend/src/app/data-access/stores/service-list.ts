@@ -16,7 +16,7 @@ export function serviceListResource(gateway: ServicesGateway, events: ScheduleEv
     computation: ({ event, shown, reading }, previous) =>
       event === undefined || reading || event === shown ? (previous?.value ?? null) : event,
   });
-  return resource({
+  const services = resource({
     params: () => ({ version: readVersion() }),
     loader: async ({ abortSignal }) => {
       reading.set(true);
@@ -33,4 +33,5 @@ export function serviceListResource(gateway: ServicesGateway, events: ScheduleEv
       }
     },
   });
+  return Object.assign(services, { version: shownVersion.asReadonly() });
 }

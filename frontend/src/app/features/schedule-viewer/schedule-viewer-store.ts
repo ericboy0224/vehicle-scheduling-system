@@ -1,7 +1,10 @@
 import { computed, inject, Injectable, linkedSignal, resource, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map, timer } from 'rxjs';
-import { type Conflict, ConflictsGateway } from '../../data-access/gateways/conflicts-gateway';
+import {
+  ConflictsGateway,
+  type VersionedConflicts,
+} from '../../data-access/gateways/conflicts-gateway';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
 import { serviceListResource } from '../../data-access/stores/service-list';
 import { type Service, ServicesGateway } from '../../data-access/gateways/services-gateway';
@@ -119,7 +122,10 @@ export class ScheduleViewerStore {
     params: () => this.shownServices(),
     loader: () => this.conflictsGateway.list(),
   });
-  readonly conflictList = linkedSignal<Conflict[] | null | undefined, Conflict[]>({
+  private readonly shownConflicts = linkedSignal<
+    VersionedConflicts | null | undefined,
+    VersionedConflicts | null
+  >({
     source: () =>
       this.conflicts.error()
         ? null
@@ -127,11 +133,14 @@ export class ScheduleViewerStore {
           ? this.conflicts.value()
           : undefined,
     computation: (conflicts, previous) =>
-      conflicts === undefined ? (previous?.value ?? []) : (conflicts ?? []),
+      conflicts === undefined ? (previous?.value ?? null) : conflicts,
   });
-  readonly conflictServiceIds = computed(
-    () => new Set(this.conflictList().flatMap((conflict) => conflict.service_ids)),
-  );
+  readonly conflictList = computed(() => this.shownConflicts()?.conflicts ?? []);
+  readonly conflictServiceIds = computed(() => {
+    const shown = this.shownConflicts();
+    const conflicts = shown?.version === this.services.version() ? shown.conflicts : [];
+    return new Set(conflicts.flatMap((conflict) => conflict.service_ids));
+  });
 
   readonly view = signal<View>('vehicle');
   readonly openServiceIds = signal<ReadonlySet<number>>(new Set());

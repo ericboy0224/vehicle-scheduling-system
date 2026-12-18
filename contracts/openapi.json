@@ -580,6 +580,14 @@
         "responses": {
           "200": {
             "description": "Successful Response",
+            "headers": {
+              "Schedule-Version": {
+                "description": "The schedule version before the read.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {

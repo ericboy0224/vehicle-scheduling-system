@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Response, status
 
@@ -14,21 +14,19 @@ router = APIRouter(prefix="/services", tags=["services"], responses=SERVER_ERROR
 
 CurrentUnitOfWork = Annotated[UnitOfWork, Depends(deps.unit_of_work)]
 SCHEDULE_VERSION_HEADER = "Schedule-Version"
-
-
-@router.get(
-    "",
-    responses={
-        200: {
-            "headers": {
-                SCHEDULE_VERSION_HEADER: {
-                    "description": "The schedule version before the read.",
-                    "schema": {"type": "string"},
-                }
+SCHEDULE_VERSION_RESPONSES: dict[int | str, dict[str, Any]] = {
+    200: {
+        "headers": {
+            SCHEDULE_VERSION_HEADER: {
+                "description": "The schedule version before the read.",
+                "schema": {"type": "string"},
             }
         }
-    },
-)
+    }
+}
+
+
+@router.get("", responses=SCHEDULE_VERSION_RESPONSES)
 def list_services(
     unit_of_work: CurrentUnitOfWork,
     events: Annotated[ScheduleEvents, Depends(deps.schedule_events)],

@@ -17,7 +17,8 @@ from sqlalchemy.orm import sessionmaker
 from scheduler.api import deps
 from scheduler.api.routers.events import stream_schedule_events
 from scheduler.app.ports import UnitOfWork
-from scheduler.app.use_cases import services
+from scheduler.app.use_cases import conflicts, services
+from scheduler.domain.conflicts.conflict import Conflict
 from scheduler.domain.schedule.service import TimedService
 from scheduler.domain.track.block import Block
 from scheduler.infra.schedule_events import InProcessScheduleEvents
@@ -273,5 +274,25 @@ def test_service_list_reads_the_version_before_the_services(
     monkeypatch.setattr(services, "list_services", commit_during_read)
 
     response = TestClient(app).get("/services")
+
+    assert response.headers["schedule-version"] == before != events.version()
+
+
+def test_conflict_list_names_the_version_that_it_read_before_the_conflicts(
+    monkeypatch: pytest.MonkeyPatch, app: FastAPI
+) -> None:
+    events = _schedule_events(app)
+    client = TestClient(app)
+    client.post("/services", json=OUTBOUND).raise_for_status()
+    before = events.version()
+    list_conflicts = conflicts.list_conflicts
+
+    def commit_during_read(unit_of_work: UnitOfWork) -> list[Conflict]:
+        events.publish()
+        return list_conflicts(unit_of_work)
+
+    monkeypatch.setattr(conflicts, "list_conflicts", commit_during_read)
+
+    response = client.get("/conflicts")
 
     assert response.headers["schedule-version"] == before != events.version()
