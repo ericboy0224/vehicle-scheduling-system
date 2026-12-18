@@ -1,20 +1,33 @@
 # Vehicle Scheduling System
 
+## AI-first: try it with one command
+
+1. Install Docker and start it.
+2. Open this repository in Claude Code.
+3. Type `/walk-through`.
+
+The agent starts the app with Docker Compose, opens it in your browser, and lists each page. Then it offers a tour. The tour plays each feature live in a browser window, with a short card for each step. The tour changes the schedule. If your schedule is not empty, the agent asks first. It can run the tour in a separate copy of the app, so your data stays untouched.
+
+If you do not use an agent, follow [Setup and run](#setup-and-run).
+
+## About the system
+
 This system plans services for vehicles on a fixed track map. A service is one scheduled run of one vehicle along one path. A user builds the schedule, sets the traversal time of each block, and watches the schedule play on the track map. The backend checks every change and blocks each change that adds a conflict.
 
 The stack is Angular, FastAPI, PostgreSQL, and Docker Compose. The source assignment and our requirement IDs are in [docs/requirements.md](docs/requirements.md). Each term in this file has one meaning, given in [docs/Glossary.md](docs/Glossary.md).
 
 ## Contents
 
-1. [Pages and features](#pages-and-features)
-2. [Setup and run](#setup-and-run)
-3. [Data model](#data-model)
-4. [API design](#api-design)
-5. [Assumptions](#assumptions)
-6. [Design trade-offs](#design-trade-offs)
-7. [Architecture](#architecture)
-8. [Harness](#harness)
-9. [More documents](#more-documents)
+1. [AI-first: try it with one command](#ai-first-try-it-with-one-command)
+2. [Pages and features](#pages-and-features)
+3. [Setup and run](#setup-and-run)
+4. [Data model](#data-model)
+5. [API design](#api-design)
+6. [Assumptions](#assumptions)
+7. [Design trade-offs](#design-trade-offs)
+8. [Architecture](#architecture)
+9. [Harness](#harness)
+10. [More documents](#more-documents)
 
 ## Pages and features
 
@@ -61,6 +74,8 @@ Open the pages at these URLs:
 2. Schedule Editor: http://localhost:8080/schedule-editor
 3. Block Configuration: http://localhost:8080/block-config
 4. Playback: http://localhost:8080/playback
+
+To publish the app on another port, set `FRONTEND_PORT`, for example `FRONTEND_PORT=8090 docker compose up`.
 
 The URL http://localhost:8080 opens the Schedule Viewer. nginx in the frontend container sends each path under `/api` to the backend and removes the prefix. For example, the health check is at http://localhost:8080/api/health.
 
