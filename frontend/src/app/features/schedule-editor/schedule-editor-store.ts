@@ -40,6 +40,8 @@ export interface VehicleGroup {
 
 export interface Drawer {
   replaces: Service | null;
+  vehicleText: string;
+  startS: number | null;
 }
 
 export type WriteState = { state: 'writing' } | { state: 'failed'; error: ErrorResponse } | null;
@@ -127,6 +129,16 @@ export class ScheduleEditorStore {
   readonly canRemoveLastNode = computed(() => pathHistory.canRemoveLastNode(this.history()));
   readonly canUndo = computed(() => pathHistory.canUndo(this.history()));
   readonly canReset = computed(() => pathHistory.canReset(this.history()));
+  readonly hasChange = computed(() => {
+    const drawer = this.drawer();
+    const startTime = this.startTime();
+    return (
+      drawer !== null &&
+      (this.canReset() ||
+        this.vehicleText() !== drawer.vehicleText ||
+        (startTime === null ? drawer.startS !== null : secondsOfDay(startTime) !== drawer.startS))
+    );
+  });
 
   readonly startS = computed(() => {
     const seconds = secondsOfDay(this.startTime());
@@ -259,8 +271,9 @@ export class ScheduleEditorStore {
     if (this.saving()) {
       return;
     }
-    this.drawer.set({ replaces: null });
-    this.vehicleText.set(String(this.nextVehicleNumber()));
+    const vehicleText = String(this.nextVehicleNumber());
+    this.drawer.set({ replaces: null, vehicleText, startS: null });
+    this.vehicleText.set(vehicleText);
     this.startTime.set(null);
     this.history.set(pathHistory.startPathHistory([]));
   }
@@ -269,8 +282,9 @@ export class ScheduleEditorStore {
     if (this.saving()) {
       return;
     }
-    this.drawer.set({ replaces: service });
-    this.vehicleText.set(service.vehicle_id.slice(1));
+    const vehicleText = service.vehicle_id.slice(1);
+    this.drawer.set({ replaces: service, vehicleText, startS: service.start_s });
+    this.vehicleText.set(vehicleText);
     this.startTime.set(timeOfDay(service.start_s));
     this.history.set(
       pathHistory.startPathHistory(

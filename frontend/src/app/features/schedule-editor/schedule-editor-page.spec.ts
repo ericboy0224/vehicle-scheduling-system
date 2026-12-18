@@ -409,12 +409,72 @@ describe('ScheduleEditorPage', () => {
     expect(drawer()).not.toBeNull();
   });
 
-  it('03 should close the drawer on Escape', async () => {
+  it('03 should close the drawer on Escape when the form has no change', async () => {
     await load();
     await click('+ New service');
     pressEscape(drawer());
     await settle();
     expect(element.querySelector('app-service-drawer')).toBeNull();
+    await click('Edit service 101');
+    pressEscape(drawer());
+    await settle();
+    expect(element.querySelector('app-service-drawer')).toBeNull();
+  });
+
+  it('03 should keep the drawer and its values on Escape after a change', async () => {
+    await load();
+    await click('Edit service 101');
+    await typeVehicle('7');
+    pressEscape(drawer());
+    await settle();
+    expect((drawer().querySelector('#vehicle') as HTMLInputElement).value).toBe('7');
+    await typeVehicle('1');
+    await typeStartTime('09:00:00');
+    pressEscape(drawer());
+    await settle();
+    expect((drawer().querySelector('#start-time') as HTMLInputElement).value).toBe('09:00:00');
+    await click('Cancel', drawer());
+    await click('+ New service');
+    await addNode('Y');
+    pressEscape(drawer());
+    await settle();
+    expect(Array.from(drawer().querySelectorAll('.path-card .chip')).map(text)).toEqual(['Y']);
+  });
+
+  it('03 should close only the select panel on Escape, with or without a change', async () => {
+    await load();
+    await click('+ New service');
+    for (const change of [false, true]) {
+      if (change) {
+        await addNode('Y');
+      }
+      await nextNodeOptions();
+      const select = drawer().querySelector('mat-select') as HTMLElement;
+      select.focus();
+      pressEscape(select);
+      await settle();
+      expect(drawer()).not.toBeNull();
+      expect(document.querySelector('.mat-mdc-select-panel')).toBeNull();
+    }
+  });
+
+  it('03 should close only the time picker on Escape, with or without a change', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    await load();
+    await click('+ New service');
+    for (const change of [false, true]) {
+      if (change) {
+        await typeStartTime('08:00:00');
+      }
+      await click('Open timepicker options', drawer());
+      const field = drawer().querySelector('#start-time') as HTMLInputElement;
+      field.focus();
+      expect(document.querySelector('.mat-timepicker-panel')).not.toBeNull();
+      pressEscape(field);
+      await settle();
+      expect(drawer()).not.toBeNull();
+      expect(document.querySelector('.mat-timepicker-panel')).toBeNull();
+    }
   });
 
   it('03 should show an error when the traversal times cannot load', async () => {

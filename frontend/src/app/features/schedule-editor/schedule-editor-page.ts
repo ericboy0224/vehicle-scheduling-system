@@ -95,7 +95,8 @@ export class ScheduleEditorPage {
   };
 
   protected closeOnEscape(event: Event): void {
-    if (!event.defaultPrevented) {
+    const popupOpen = (event.target as Element).closest('[aria-expanded="true"]') !== null;
+    if (!event.defaultPrevented && !popupOpen && !this.store.hasChange()) {
       this.store.closeDrawer();
     }
   }

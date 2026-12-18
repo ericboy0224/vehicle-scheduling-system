@@ -369,7 +369,7 @@ Trade-off: Codegen adds one more generated file, but the frontend and the backen
 
 ## D-31 A drawer floats over the page
 
-A drawer opens from the right over the page and never pushes the page content. The list under it keeps its width and its columns. This replaces D-27 item 2. The Schedule Editor drawer always shows the track map (D-32), so it is 780 px wide. It takes the full width on a screen narrower than 600 px. A light backdrop covers the page. A click on the backdrop does not close the drawer, so no typed value is lost. Escape, Cancel, and the close button still close it.
+A drawer opens from the right over the page and never pushes the page content. The list under it keeps its width and its columns. This replaces D-27 item 2. The Schedule Editor drawer always shows the track map (D-32), so it is 780 px wide. It takes the full width on a screen narrower than 600 px. A light backdrop covers the page. A click on the backdrop never closes the drawer. Escape closes the drawer only when the form has no change from the saved service, or from the start values of a new service. Otherwise Escape does nothing. If a popup is open, such as a select panel or the time picker, Escape closes only the popup. So a backdrop click and Escape never drop a changed value. Cancel and the close button still close the drawer with no confirmation, because a discard confirmation waits for a mock.
 
 A new platform in a path gets a stop time of 60 seconds. The user can change it.
 
