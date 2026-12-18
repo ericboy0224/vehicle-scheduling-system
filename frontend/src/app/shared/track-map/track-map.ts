@@ -67,8 +67,8 @@ const kindNames: Record<NodeData['kind'], string> = {
           nodeDescription: (node: Node) => trackMap.describe(node.id),
           edgeLabel: ({ edge }) => `Block ${edge.id}`,
           edgeDescription: (edge) => trackMap.describe(edge.id),
-          nodeInstructions: '',
-          edgeInstructions: '',
+          nodeInstructions: ({ select }) => `If you can add it, press ${select}.`,
+          edgeInstructions: ({ select }) => `If you can add it, press ${select}.`,
           selected: '',
           selectionUnavailable: '',
           movementUnavailable: '',
@@ -150,9 +150,7 @@ export class TrackMap {
     } else if (this.inPath().has(id)) {
       parts.push('In the path.');
     }
-    parts.push(
-      this.clickableIds().has(id) ? 'Press Enter to add it to the path.' : 'You cannot add it now.',
-    );
+    parts.push(this.clickableIds().has(id) ? 'You can add it now.' : 'You cannot add it now.');
     return parts.join(' ');
   }
 

@@ -91,10 +91,16 @@ describe('TrackMap', () => {
     expect(named('Yard Y')).not.toBeNull();
     expect(named('Platform P2B')).not.toBeNull();
     const description = (name: string) =>
-      document.getElementById(named(name)?.getAttribute('aria-describedby') ?? '')?.textContent;
-    expect(description('Block B1')).toBe('Press Enter to add it to the path.');
-    expect(description('Yard Y')).toBe('Last node of the path. You cannot add it now.');
-    expect(description('Platform P2B')).toBe('You cannot add it now.');
+      (named(name)?.getAttribute('aria-describedby') ?? '')
+        .split(' ')
+        .map((id) => document.getElementById(id)?.textContent)
+        .join(' ');
+    const instruction = 'If you can add it, press Enter or Space.';
+    expect(description('Block B1')).toBe(`You can add it now. ${instruction}`);
+    expect(description('Yard Y')).toBe(
+      `Last node of the path. You cannot add it now. ${instruction}`,
+    );
+    expect(description('Platform P2B')).toBe(`You cannot add it now. ${instruction}`);
     const block = named('Block B1');
     expect(block?.getAttribute('tabindex')).toBe('0');
     expect(named('Junction point J1')?.getAttribute('tabindex')).not.toBe('0');

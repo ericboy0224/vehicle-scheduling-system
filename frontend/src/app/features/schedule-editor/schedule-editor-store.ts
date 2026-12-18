@@ -17,6 +17,7 @@ import {
   vehicleIdPattern,
 } from '../../data-access/gateways/services-gateway';
 import * as pathHistory from '../../domain/path-history';
+import { plural } from '../../shared/plural';
 import { isBlock, isPlatform, isYard, type NodeId, nextNodeIds } from '../../domain/track-graph';
 
 export { maxStartS, maxStopTimeS, minStopTimeS };
@@ -124,6 +125,7 @@ export class ScheduleEditorStore {
   readonly vehicleText = signal('');
   readonly startTime = signal<Date | null>(null);
   private readonly history = signal(pathHistory.startPathHistory([]));
+  readonly pathAnnouncement = signal('');
   readonly path = computed(() => pathHistory.currentPath(this.history()));
   readonly pathNodeIds = computed(() => this.path().map((node) => node.nodeId));
   readonly canRemoveLastNode = computed(() => pathHistory.canRemoveLastNode(this.history()));
@@ -276,6 +278,7 @@ export class ScheduleEditorStore {
     this.vehicleText.set(vehicleText);
     this.startTime.set(null);
     this.history.set(pathHistory.startPathHistory([]));
+    this.pathAnnouncement.set('');
   }
 
   openEdit(service: Service): void {
@@ -291,6 +294,7 @@ export class ScheduleEditorStore {
         service.path.map((node) => ({ nodeId: node.node_id, stopTimeS: node.stop_time_s })),
       ),
     );
+    this.pathAnnouncement.set('');
   }
 
   closeDrawer(): void {
@@ -303,6 +307,7 @@ export class ScheduleEditorStore {
   private endDrawer(): void {
     this.drawer.set(null);
     this.history.set(pathHistory.startPathHistory([]));
+    this.pathAnnouncement.set('');
   }
 
   addNode(nodeId: string): void {
@@ -314,6 +319,9 @@ export class ScheduleEditorStore {
         nodeId,
         stopTimeS: isPlatform(nodeId) ? defaultStopTimeS : null,
       }),
+    );
+    this.pathAnnouncement.set(
+      `Added ${nodeId}. The path has ${plural(this.path().length, 'node')}.`,
     );
   }
 
@@ -332,6 +340,7 @@ export class ScheduleEditorStore {
   private changePath(change: (history: pathHistory.PathHistory) => pathHistory.PathHistory): void {
     if (!this.saving()) {
       this.history.update(change);
+      this.pathAnnouncement.set('');
     }
   }
 

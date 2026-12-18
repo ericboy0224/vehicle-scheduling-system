@@ -401,6 +401,23 @@ describe('ScheduleEditorPage', () => {
     expect(mapNode('Platform P1B').querySelector('.box')?.classList).toContain('clickable');
   });
 
+  it('03 should add a focused map node on Enter and announce it', async () => {
+    await load();
+    await click('+ New service');
+    const live = () => text(drawer().querySelector('.hidden-label[aria-live="polite"]'));
+    expect(live()).toBe('');
+    const yard = drawer().querySelector('app-track-map [aria-label="Yard Y"]') as HTMLElement;
+    yard.focus();
+    yard.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await settle();
+    expect(Array.from(drawer().querySelectorAll('.path-card .chip')).map(text)).toEqual(['Y']);
+    expect(live()).toBe('Added Y. The path has 1 node.');
+    await addNode('B1');
+    expect(live()).toBe('Added B1. The path has 2 nodes.');
+    await click('Undo', drawer());
+    expect(live()).toBe('');
+  });
+
   it('03 should keep the drawer open on a click on the backdrop', async () => {
     await load();
     await click('+ New service');

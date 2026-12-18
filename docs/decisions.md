@@ -381,7 +381,7 @@ The user accepted the design of T-6.
 
 1. The map follows the source image. A platform and the yard are boxes. A block is a line that a user can click. A junction point is a small circle that a user cannot click.
 2. The map sits above the path list in the Schedule Editor drawer. The Add next node select stays for keyboard and screen reader users. The drawer always shows the map, so it is 780 px wide, and it takes the full width on a screen narrower than 600 px (D-31).
-3. A click on the map adds a valid next node to the end of the path and does nothing else. When the path is empty, a click on any node starts it.
+3. A click on the map adds a valid next node to the end of the path and does nothing else. When the path is empty, a click on any node starts it. A user can also focus a node and press Enter. After the map or the select adds a node, a live region tells a screen reader, for example "Added B6. The path has 7 nodes."
 4. Remove last removes the last node. Undo goes back one step. Reset goes back to the saved path, or to an empty path for a new service. The steps live in the frontend store and end when the drawer closes or a save succeeds. A stop time that a user types goes into every step, so Undo never changes it back. Reset restores the saved stop times.
 5. The Schedule Editor and Playback (T-7) show the map. The Schedule Viewer does not.
 

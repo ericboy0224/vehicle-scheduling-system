@@ -85,6 +85,7 @@
   [clickable]="mapClickable()"
   (nodeClick)="store.addNode($event)"
 />
+<p class="hidden-label" aria-live="polite">{{ store.pathAnnouncement() }}</p>
 
 <div class="path-card">
   <div class="add">
