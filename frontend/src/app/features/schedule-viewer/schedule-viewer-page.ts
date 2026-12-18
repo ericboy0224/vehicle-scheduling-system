@@ -18,6 +18,7 @@ import { conflictTitles } from '../../data-access/gateways/conflicts-gateway';
 import { isBlock } from '../../domain/track-graph';
 import { clock } from '../../shared/clock';
 import { plural } from '../../shared/plural';
+import { GanttChart } from './gantt-chart';
 import {
   duration,
   nodeKind,
@@ -61,6 +62,7 @@ type StationRow = GroupRow | StopRow;
 
 @Component({
   imports: [
+    GanttChart,
     MatButton,
     MatButtonToggle,
     MatButtonToggleGroup,
@@ -107,12 +109,6 @@ export class ScheduleViewerPage {
     () => this.store.shownServices() === undefined && this.store.services.isLoading(),
   );
   protected readonly isEmpty = computed(() => this.store.shownServices()?.length === 0);
-  protected readonly rangeText = computed(() => {
-    const range = this.store.range();
-    return range ? `${clock(range.startS).slice(0, 5)} – ${clock(range.endS).slice(0, 5)}` : '';
-  });
-  protected readonly nowTransform = computed(() => `translateX(${this.store.nowOffset()}%)`);
-  protected readonly nowLabel = computed(() => `Now ${clock(this.store.now()).slice(0, 5)}`);
 
   protected readonly vehicleRows = computed<VehicleRow[]>(() =>
     this.store.lanes().flatMap((lane) => [
@@ -175,13 +171,5 @@ export class ScheduleViewerPage {
       return `Stop ${node.stop_time_s} s`;
     }
     return kind === 'block' ? `Block · ${node.departure_s - node.arrival_s} s` : 'Yard';
-  }
-
-  protected barLabel(service: Service): string {
-    const state = this.store.isOpen(service.service_id) ? 'open' : 'closed';
-    const conflict = this.store.conflictServiceIds().has(service.service_id)
-      ? ', has a conflict'
-      : '';
-    return `Service ${service.service_id} of ${service.vehicle_id}, ${clock(service.start_s)} to ${clock(service.end_s)}${conflict}, stops ${state}`;
   }
 }

@@ -159,11 +159,7 @@ vflow {
   stroke-dasharray: 8 5;
 }
 
-.block.in-path .label {
-  font-weight: 600;
-  fill: #fff;
-}
-
+.block.in-path .label,
 .block.last .pill {
   fill: #001b3f;
   stroke: #001b3f;
@@ -285,16 +281,21 @@ vflow {
   background: #fff;
 }
 
+.legend,
+.hint {
+  font-size: 12px;
+  color: #5b6168;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
   margin-top: 6px;
-  font-size: 12px;
-  color: #5b6168;
 }
 
 .swatch {
+  box-sizing: border-box;
   display: inline-block;
   width: 18px;
   height: 10px;
@@ -308,7 +309,6 @@ vflow {
 }
 
 .swatch.last {
-  box-sizing: border-box;
   border: 3px solid #001b3f;
   background: #fff;
 }
@@ -319,27 +319,22 @@ vflow {
 }
 
 .swatch.held {
-  box-sizing: border-box;
   border: 2px solid #d9480f;
   background: #fde7dc;
 }
 
 .swatch.in-conflict {
-  box-sizing: border-box;
   border: 2px solid #c62828;
   background: #fdecea;
 }
 
 .swatch.clickable {
-  box-sizing: border-box;
   border: 2px dashed #1e6b3a;
   background: #e7f3ec;
 }
 
 .hint {
   margin: 4px 0 0;
-  font-size: 12px;
-  color: #5b6168;
 }
 
 @media (max-width: 599px) {

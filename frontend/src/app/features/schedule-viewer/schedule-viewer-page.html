@@ -89,73 +89,7 @@
       </mat-button-toggle-group>
     </div>
 
-    <div class="card gantt">
-      <div class="gantt-head">
-        <b>Services by vehicle (read-only)</b>
-        <span>{{ rangeText() }} · {{ store.nowNote() ?? 'click a bar to inspect stops' }}</span>
-      </div>
-      <div class="chart">
-        <div class="axis">
-          <span></span>
-          <div class="ticks">
-            @for (
-              tick of store.range()?.ticks;
-              track tick.label;
-              let first = $first, last = $last
-            ) {
-              <span
-                class="tick"
-                [class.first]="first"
-                [class.last]="last"
-                [style.left.%]="tick.left"
-                >{{ tick.label }}</span
-              >
-            }
-          </div>
-        </div>
-        @for (lane of store.lanes(); track lane.vehicleId) {
-          <div class="lane">
-            <span class="lane-label"
-              >{{ lane.vehicleId }} <small>({{ lane.services.length }})</small></span
-            >
-            <div class="track">
-              @for (gap of lane.gaps; track gap.key) {
-                <span class="yard-gap" [style.left.%]="gap.left" [style.width.%]="gap.width">{{
-                  gap.label
-                }}</span>
-              }
-              @for (bar of lane.bars; track bar.service.service_id) {
-                <button
-                  matButton
-                  type="button"
-                  class="bar"
-                  [class.open]="store.isOpen(bar.service.service_id)"
-                  [class.conflict]="store.conflictServiceIds().has(bar.service.service_id)"
-                  [style.left.%]="bar.left"
-                  [style.width.%]="bar.width"
-                  [attr.aria-label]="barLabel(bar.service)"
-                  [attr.aria-pressed]="store.isOpen(bar.service.service_id)"
-                  (click)="store.toggle(bar.service.service_id)"
-                >
-                  @if (store.conflictServiceIds().has(bar.service.service_id)) {
-                    <span aria-hidden="true">⚠&nbsp;</span>
-                  }
-                  <span class="bar-id">#{{ bar.service.service_id }}</span
-                  >{{ bar.label }}
-                </button>
-              }
-            </div>
-          </div>
-        }
-        @if (store.nowOffset() !== null) {
-          <div class="now-layer" aria-hidden="true">
-            <div class="now" [style.transform]="nowTransform()">
-              <span class="now-tag">{{ nowLabel() }}</span>
-            </div>
-          </div>
-        }
-      </div>
-    </div>
+    <app-gantt-chart class="card gantt" />
 
     @if (store.view() === 'vehicle') {
       <div class="card">
