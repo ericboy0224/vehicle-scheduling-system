@@ -94,3 +94,19 @@ def test_timeline_has_one_entry_for_each_vehicle_in_vehicle_order() -> None:
     ]
 
     assert [timeline.vehicle_id for timeline in compute_timeline(services)] == ["V1", "V2"]
+
+
+def test_idle_hold_lasts_to_the_latest_end_time_after_the_end_of_the_day() -> None:
+    services = [
+        _timed(1, 86300, "Y", "B1", ("P1A", 0)),
+        _timed(2, 86380, "Y", "B2", ("P1B", 30), "B4", "B5", ("P2A", 0), vehicle_id="V2"),
+    ]
+
+    first, second = compute_timeline(services)
+
+    assert (first.occupancy_intervals[-1].node_id, first.occupancy_intervals[-1].end_s) == (
+        "P1A",
+        86500,
+    )
+    assert second.occupancy_intervals[-1].end_s == 86500
+    assert not second.occupancy_intervals[-1].idle

@@ -393,6 +393,6 @@ The user chose where a vehicle waits when it runs no service (option A).
 
 1. The first service of each vehicle in the day starts in the yard. Each vehicle is in the yard before its first service. A first service that starts at another node is a continuity conflict.
 2. A path starts and ends at the yard or a platform, never at a block. A path that breaks this rule gets HTTP 422 like any other path error.
-3. A vehicle that waits at a platform between two of its services holds that platform from the end of the first service to the start of the next one. After its last service, it holds the platform to the end of the day (86400). The occupancy conflict covers these idle holds (D-10).
+3. A vehicle that waits at a platform between two of its services holds that platform from the end of the first service to the start of the next one. After its last service, it holds the platform to the end of the day. The end of the day is 86400, or the latest end time in the schedule if that is later. The occupancy conflict covers these idle holds (D-10).
 
 Trade-off: A user cannot park a vehicle on a block, and a parked vehicle blocks a platform. The gain is that the system sees every place that holds a vehicle.

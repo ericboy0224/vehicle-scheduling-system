@@ -34,7 +34,7 @@ class VehicleTimeline(BaseModel):
     battery_levels: list[BatteryLevel]
 
 
-def _vehicle_timeline(run: list[TimedService]) -> VehicleTimeline:
+def _vehicle_timeline(run: list[TimedService], end_of_day_s: int) -> VehicleTimeline:
     level = START_BATTERY_LEVEL
     levels = [BatteryLevel(time_s=0, level=level)]
     intervals: list[OccupancyInterval] = []
@@ -82,11 +82,12 @@ def _vehicle_timeline(run: list[TimedService]) -> VehicleTimeline:
                     battery_level=level,
                 )
             )
-    hold(run[-1].last_node_id, run[-1].end_s, END_OF_DAY_S, run[-1].service_id)
+    hold(run[-1].last_node_id, run[-1].end_s, end_of_day_s, run[-1].service_id)
     return VehicleTimeline(
         vehicle_id=run[0].vehicle_id, occupancy_intervals=intervals, battery_levels=levels
     )
 
 
 def compute_timeline(services: Sequence[TimedService]) -> list[VehicleTimeline]:
-    return [_vehicle_timeline(run) for run in runs_by_vehicle(services)]
+    end_of_day_s = max([END_OF_DAY_S, *(service.end_s for service in services)])
+    return [_vehicle_timeline(run, end_of_day_s) for run in runs_by_vehicle(services)]
