@@ -98,6 +98,7 @@ The bonus requirements are independent. We plan to build all of them.
 2. A README.md. It covers setup and run steps, the data model and its reason, the API design, and the assumptions. It also covers at least one design trade-off and the reason for the choice.
 3. A Dockerfile and a docker-compose.yml. The whole application must start with the single command `docker compose up`.
 4. The repository link goes to the reviewers within two weeks of the assignment.
+5. D-36 changes item 4: the submission sends nothing. A demo video in a private Google Drive folder replaces it.
 
 ## Points that the source leaves open
 

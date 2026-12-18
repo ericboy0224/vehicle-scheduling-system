@@ -452,3 +452,16 @@ The schedule generator of T-8 uses these rules.
 Reason: The margin of 5 units absorbs a small traversal time change without a low-battery conflict. The search with the real detectors finds every case that a formula misses, such as the interlock group of B7 and B10. Q-33 asks for the smallest fleet. A long shift drains the battery, so the vehicle waits longer in the yard and the schedule needs a spare vehicle. In the example case, shifts of 5 loops need 4 vehicles, but shifts of 1 to 3 loops need only 3. With the same fleet size, a longer shift needs fewer yard services.
 
 Trade-off: Shorter shifts mean more yard services. The example case has 200 services, of which 80 are yard services. The case of 06:00 to 23:00 at the minimum interval uses 5 vehicles with shifts of 1 loop. The search costs about 0.7 seconds for that case and about 0.5 seconds for each new set of traversal times. The minimum interval search still uses the longest shift. The fleet size is the smallest for this method, not for every possible schedule.
+
+## D-36 The last stage of T-9 is a demo video
+
+On 2026-12-18 the user decided that the submission sends nothing to the reviewers. The last stage of T-9 changes from Delivery to Demo video. It makes one video of the running application.
+
+1. The video is a real screen recording of the application, which runs from a fresh clone with `docker compose up`. It is not built from screenshots.
+2. Each scene has a caption with the requirement IDs, for example "R-3 · B-2.1".
+3. Each feature shows its full lifecycle: the start state, the create step, the change, the safety check, the error case, and the end state.
+4. The file goes to a private folder in Google Drive. Nobody else gets access to it.
+
+Reason: The user wants to show the finished work in one place, and the user decides when and to whom to give it. A real recording shows that the system works. A reader of the captions can find the requirement behind each scene.
+
+Trade-off: The reviewers get no repository link and no video from the submission. The user must send them later. A private folder keeps control with the user, but it adds one manual step. A recording takes more work than screenshots, and it shows a past state that does not change when the code changes.
