@@ -172,7 +172,9 @@ vflow {
 }
 
 .block.clickable .hit,
-.block.clickable .tag {
+.block.clickable .tag,
+.block.selectable .hit,
+.block.selectable .tag {
   cursor: pointer;
 }
 
@@ -408,6 +410,39 @@ vflow {
 .swatch.in-conflict {
   border: 3px solid #b3261e;
   background: #fdecea;
+}
+
+.swatch.lit {
+  border-color: #005cbb;
+  background: #dbe8ff;
+}
+
+.swatch.unsaved {
+  border-color: #8a6100;
+  background: #ffe08a;
+}
+
+.swatch.invalid {
+  border: 2px dashed #b3261e;
+  background: #fdecea;
+}
+
+.swatch.group {
+  height: 10px;
+  border: 0;
+  border-radius: 5px;
+}
+
+.swatch.group-0 {
+  background: rgb(159 138 216 / 35%);
+}
+
+.swatch.group-1 {
+  background: rgb(79 179 166 / 35%);
+}
+
+.swatch.group-2 {
+  background: rgb(240 164 58 / 40%);
 }
 
 .hint {

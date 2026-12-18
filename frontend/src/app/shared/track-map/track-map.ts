@@ -24,6 +24,7 @@ import {
   withAccessibility,
 } from 'ngx-vflow';
 import { map } from 'rxjs';
+import { interlockGroups } from '../../domain/generated/track-map';
 import { isBlock, isYard } from '../../domain/track-graph';
 import {
   areas,
@@ -46,7 +47,7 @@ export interface Mark {
   fraction?: number;
 }
 
-export type TrackMapLegend = 'path' | 'vehicles';
+export type TrackMapLegend = 'path' | 'vehicles' | 'blocks';
 
 interface MarkGroup {
   nodeId: string;
@@ -82,8 +83,8 @@ const kindNames: Record<NodeData['kind'], string> = {
           nodeDescription: (node: Node) => trackMap.describe(node.id),
           edgeLabel: ({ edge }) => `Block ${edge.id}`,
           edgeDescription: (edge) => trackMap.describe(edge.id),
-          nodeInstructions: ({ select }) => `If you can add it, press ${select}.`,
-          edgeInstructions: ({ select }) => `If you can add it, press ${select}.`,
+          nodeInstructions: ({ select }) => trackMap.instructions(select),
+          edgeInstructions: ({ select }) => trackMap.instructions(select),
           selected: '',
           selectionUnavailable: '',
           movementUnavailable: '',
@@ -98,6 +99,7 @@ const kindNames: Record<NodeData['kind'], string> = {
 export class TrackMap {
   readonly path = input<readonly string[]>([]);
   readonly clickable = input<readonly string[]>([]);
+  readonly selectable = input<readonly string[]>([]);
   readonly marks = input<readonly Mark[]>([]);
   readonly held = input<readonly string[]>([]);
   readonly inConflict = input<readonly string[]>([]);
@@ -110,6 +112,7 @@ export class TrackMap {
   readonly nodeClick = output<string>();
 
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
+  private readonly flow = viewChild<MapFlow>('flow');
   protected readonly narrow = toSignal(
     inject(BreakpointObserver)
       .observe(narrowQuery)
@@ -129,7 +132,7 @@ export class TrackMap {
         width: box.width,
         height: box.height,
         draggable: false,
-        focusable: this.interactive(),
+        focusable: this.isFocusable(box.nodeId),
         data: { kind: box.kind },
       })),
       ...junctions.map((junction) => ({
@@ -151,7 +154,7 @@ export class TrackMap {
         source: block.from,
         target: block.to,
         interactionWidth: 0,
-        focusable: this.interactive(),
+        focusable: this.isFocusable(block.blockId),
         data: block,
       })),
     ),
@@ -166,6 +169,8 @@ export class TrackMap {
 
   protected readonly inPath = computed(() => new Set(this.path()));
   protected readonly clickableIds = computed(() => new Set(this.clickable()));
+  protected readonly selectableIds = computed(() => new Set(this.selectable()));
+  protected readonly groupNames = interlockGroups.map((_, index) => `Group ${index + 1}`);
   protected readonly lastNodeId = computed(() => this.path().at(-1) ?? null);
   protected readonly heldIds = computed(() => new Set(this.held()));
   protected readonly conflictIds = computed(() => new Set(this.inConflict()));
@@ -194,6 +199,14 @@ export class TrackMap {
   protected readonly isJunction = (data: NodeData) => data.kind === 'junction';
 
   describe(id: string): string {
+    if (this.legend() === 'blocks') {
+      return [
+        this.unsavedIds().has(id) ? 'Unsaved change.' : '',
+        this.invalidIds().has(id) ? 'Not valid.' : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+    }
     const parts = [];
     if (this.lastNodeId() === id) {
       parts.push('Last node of the path.');
@@ -202,6 +215,31 @@ export class TrackMap {
     }
     parts.push(this.clickableIds().has(id) ? 'You can add it now.' : 'You cannot add it now.');
     return parts.join(' ');
+  }
+
+  instructions(select: string): string {
+    return this.legend() === 'blocks'
+      ? `Press ${select} to edit its row.`
+      : `If you can add it, press ${select}.`;
+  }
+
+  reveal(blockId: string): void {
+    const flow = this.flow();
+    const tag = blocks.find((block) => block.blockId === blockId)?.tag;
+    if (!this.narrow() || !flow || !tag) {
+      return;
+    }
+    const { clientWidth: width, clientHeight: height } = this.canvas().nativeElement;
+    const { zoom } = narrowView;
+    void flow.setViewport({
+      x: width / 2 - (tag.x + tag.width / 2) * zoom,
+      y: (height - mapHeight * zoom) / 2,
+      zoom,
+    });
+  }
+
+  private isFocusable(id: string): boolean {
+    return this.interactive() && (this.selectable().length === 0 || this.selectableIds().has(id));
   }
 
   protected place(flow: MapFlow): void {
@@ -231,7 +269,7 @@ export class TrackMap {
         continue;
       }
       this.entities().get(change.id)?.selected.set(false);
-      if (this.clickableIds().has(change.id)) {
+      if (this.clickableIds().has(change.id) || this.selectableIds().has(change.id)) {
         this.nodeClick.emit(change.id);
       }
     }

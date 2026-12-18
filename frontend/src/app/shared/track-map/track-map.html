@@ -75,6 +75,7 @@
       class="block"
       [class.in-path]="inPath().has(ctx.edge.id)"
       [class.clickable]="clickableIds().has(ctx.edge.id)"
+      [class.selectable]="selectableIds().has(ctx.edge.id)"
       [class.last]="lastNodeId() === ctx.edge.id"
       [class.held]="heldIds().has(ctx.edge.id)"
       [class.in-conflict]="conflictIds().has(ctx.edge.id)"
@@ -156,7 +157,24 @@
 </div>
 
 @if (narrow()) {
-  <p class="hint">Drag to move the map. Pinch to zoom.</p>
+  <p class="hint">
+    Drag to move the map. Pinch to zoom.
+    @if (legend() === 'blocks') {
+      A row in focus moves its block to the center.
+    }
+  </p>
+} @else if (legend() === 'blocks') {
+  <div class="legend" aria-hidden="true">
+    <span><i class="swatch lit"></i>Row in focus</span>
+    <span><i class="swatch unsaved"></i>Unsaved change</span>
+    <span><i class="swatch invalid"></i>Not valid</span>
+    @if (interlockOverlay()) {
+      @for (name of groupNames; track $index) {
+        <span><i class="swatch group" [class]="'group-' + $index"></i>{{ name }}</span>
+      }
+    }
+    <span>Click a block to edit its row</span>
+  </div>
 } @else if (legend() === 'vehicles') {
   <div class="legend" aria-hidden="true">
     <span><i class="swatch vehicle"></i>Vehicle</span>

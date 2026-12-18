@@ -8,6 +8,7 @@ import { areas, blocks, markRow } from './track-map-drawing';
   template: `<app-track-map
     [path]="path()"
     [clickable]="clickable()"
+    [selectable]="selectable()"
     [marks]="marks()"
     [held]="held()"
     [inConflict]="inConflict()"
@@ -23,6 +24,7 @@ import { areas, blocks, markRow } from './track-map-drawing';
 class Host {
   readonly path = signal<readonly string[]>([]);
   readonly clickable = signal<readonly string[]>([]);
+  readonly selectable = signal<readonly string[]>([]);
   readonly marks = signal<readonly Mark[]>([]);
   readonly held = signal<readonly string[]>([]);
   readonly inConflict = signal<readonly string[]>([]);
@@ -253,5 +255,56 @@ describe('TrackMap', () => {
       '0',
     );
     expect(element.querySelector('.legend')?.textContent).toContain('Held node');
+  });
+
+  it('should send a click for a selectable block with no clickable style', async () => {
+    const { host, update, block, element } = await render();
+    host.selectable.set(['B3', 'B12']);
+    host.legend.set('blocks');
+    await update();
+    expect(block('B3').classList).toContain('selectable');
+    expect(block('B3').classList).not.toContain('clickable');
+    expect(element.querySelector('[aria-label="Platform P1A"]')?.getAttribute('tabindex')).not.toBe(
+      '0',
+    );
+    const target = element.querySelector('[aria-label="Block B12"]') as HTMLElement;
+    expect(target.getAttribute('tabindex')).toBe('0');
+    target.focus();
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await update();
+    expect(host.clicks).toEqual(['B12']);
+  });
+
+  it('should describe the block states and show the block legend', async () => {
+    const { host, update, element } = await render();
+    host.selectable.set(['B9', 'B11']);
+    host.unsaved.set(['B9']);
+    host.invalid.set(['B11']);
+    host.interlockOverlay.set(true);
+    host.legend.set('blocks');
+    await update();
+    const description = (name: string) =>
+      (element.querySelector(`[aria-label="${name}"]`)?.getAttribute('aria-describedby') ?? '')
+        .split(' ')
+        .map((id) => document.getElementById(id)?.textContent)
+        .join(' ');
+    const instruction = 'Press Enter or Space to edit its row.';
+    expect(description('Block B9')).toBe(`Unsaved change. ${instruction}`);
+    expect(description('Block B11')).toBe(`Not valid. ${instruction}`);
+    const legend = [...element.querySelectorAll('.legend > span')].map((item) =>
+      item.textContent?.trim(),
+    );
+    expect(legend).toEqual([
+      'Row in focus',
+      'Unsaved change',
+      'Not valid',
+      'Group 1',
+      'Group 2',
+      'Group 3',
+      'Click a block to edit its row',
+    ]);
+    host.interlockOverlay.set(false);
+    await update();
+    expect(element.querySelector('.legend')?.textContent).not.toContain('Group 1');
   });
 });
