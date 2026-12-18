@@ -70,6 +70,7 @@ This file is the single source of names for documents and code. One concept has 
 | Insufficient-charge conflict | A vehicle leaves the yard with a battery level below the departure minimum. | `undercharge` |
 | New conflict | A conflict after a change with no equal conflict before the change. Equal means the same kind, services, place, and times (D-29). | |
 | Occupancy interval | The time span in which a vehicle holds a block or a platform. On a block it lasts one traversal time. On a platform it lasts one stop time. | `occupation`, `block hold` |
+| Idle hold | The occupancy interval of a vehicle that waits at a platform or in the yard between two of its services, or after its last service (D-33). | |
 | Timeline | The backend result that lists occupancy intervals and battery levels for each vehicle over time. | `trace` |
 
 ## Page and interface terms
