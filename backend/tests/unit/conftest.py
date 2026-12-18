@@ -46,6 +46,9 @@ class FakeServiceRepo:
     def delete(self, service_id: int) -> None:
         del self.services[service_id]
 
+    def delete_all(self) -> None:
+        self.services.clear()
+
 
 class FakeUnitOfWork:
     def __init__(self) -> None:

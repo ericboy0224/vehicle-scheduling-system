@@ -103,6 +103,58 @@ export type FieldError = {
 };
 
 /**
+ * GenerationInput
+ */
+export type GenerationInput = {
+    /**
+     * Interval S
+     */
+    interval_s: number;
+    /**
+     * Start S
+     */
+    start_s: number;
+    /**
+     * End S
+     */
+    end_s: number;
+};
+
+/**
+ * GenerationPreview
+ */
+export type GenerationPreview = {
+    /**
+     * Interval S
+     */
+    interval_s: number;
+    /**
+     * Spacing S
+     */
+    spacing_s: number;
+    /**
+     * Fleet Size
+     */
+    fleet_size: number;
+    /**
+     * Services
+     */
+    services: Array<TimedService>;
+    /**
+     * Station Waits
+     */
+    station_waits: Array<StationWait>;
+    /**
+     * Conflicts
+     */
+    conflicts: Array<Conflict>;
+    /**
+     * Removed Service Count
+     */
+    removed_service_count: number;
+};
+
+/**
  * Health
  */
 export type Health = {
@@ -128,6 +180,16 @@ export type Impact = {
      * Services
      */
     services: Array<ServiceTimeChange>;
+};
+
+/**
+ * MinimumInterval
+ */
+export type MinimumInterval = {
+    /**
+     * Minimum Interval S
+     */
+    minimum_interval_s: number;
 };
 
 /**
@@ -164,6 +226,28 @@ export type PathNode = {
      * Stop Time S
      */
     stop_time_s?: number | null;
+};
+
+/**
+ * ScheduleGeneration
+ */
+export type ScheduleGeneration = {
+    /**
+     * Interval S
+     */
+    interval_s: number;
+    /**
+     * Start S
+     */
+    start_s: number;
+    /**
+     * End S
+     */
+    end_s: number;
+    /**
+     * Schedule Version
+     */
+    schedule_version: string;
 };
 
 /**
@@ -238,6 +322,24 @@ export type ServiceInput = {
 export type ServiceTimeChange = {
     before: Service;
     after: Service;
+};
+
+/**
+ * StationWait
+ */
+export type StationWait = {
+    /**
+     * Station Id
+     */
+    station_id: string;
+    /**
+     * First Departure S
+     */
+    first_departure_s: number | null;
+    /**
+     * Maximum Wait S
+     */
+    maximum_wait_s: number;
 };
 
 /**
@@ -734,3 +836,92 @@ export type ReadTimelineResponses = {
 };
 
 export type ReadTimelineResponse = ReadTimelineResponses[keyof ReadTimelineResponses];
+
+export type ReadMinimumIntervalData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/schedule-generations/minimum-interval';
+};
+
+export type ReadMinimumIntervalErrors = {
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type ReadMinimumIntervalError = ReadMinimumIntervalErrors[keyof ReadMinimumIntervalErrors];
+
+export type ReadMinimumIntervalResponses = {
+    /**
+     * Successful Response
+     */
+    200: MinimumInterval;
+};
+
+export type ReadMinimumIntervalResponse = ReadMinimumIntervalResponses[keyof ReadMinimumIntervalResponses];
+
+export type DryRunScheduleGenerationData = {
+    body: GenerationInput;
+    path?: never;
+    query?: never;
+    url: '/schedule-generations/dry-run';
+};
+
+export type DryRunScheduleGenerationErrors = {
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type DryRunScheduleGenerationError = DryRunScheduleGenerationErrors[keyof DryRunScheduleGenerationErrors];
+
+export type DryRunScheduleGenerationResponses = {
+    /**
+     * Successful Response
+     */
+    200: GenerationPreview;
+};
+
+export type DryRunScheduleGenerationResponse = DryRunScheduleGenerationResponses[keyof DryRunScheduleGenerationResponses];
+
+export type ApplyScheduleGenerationData = {
+    body: ScheduleGeneration;
+    path?: never;
+    query?: never;
+    url: '/schedule-generations';
+};
+
+export type ApplyScheduleGenerationErrors = {
+    /**
+     * Conflict
+     */
+    409: ErrorResponse;
+    /**
+     * Unprocessable Content
+     */
+    422: ErrorResponse;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorResponse;
+};
+
+export type ApplyScheduleGenerationError = ApplyScheduleGenerationErrors[keyof ApplyScheduleGenerationErrors];
+
+export type ApplyScheduleGenerationResponses = {
+    /**
+     * Response Apply Schedule Generation
+     *
+     * Successful Response
+     */
+    201: Array<Service>;
+};
+
+export type ApplyScheduleGenerationResponse = ApplyScheduleGenerationResponses[keyof ApplyScheduleGenerationResponses];

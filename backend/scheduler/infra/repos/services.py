@@ -39,6 +39,9 @@ class SqlServiceRepo:
     def delete(self, service_id: int) -> None:
         self._session.execute(delete(ServiceRecord).where(ServiceRecord.service_id == service_id))
 
+    def delete_all(self) -> None:
+        self._session.execute(delete(ServiceRecord))
+
     def _add_path(self, service_id: int, path: list[PathNode]) -> None:
         self._session.add_all(
             PathNodeRecord(service_id=service_id, seq=seq, **node.model_dump())

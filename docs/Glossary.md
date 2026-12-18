@@ -55,7 +55,7 @@ This file is the single source of names for documents and code. One concept has 
 | Generation input | The departure interval and the generation window that a user enters for schedule generation. | |
 | Lane | One of the fixed sets of loops that schedule generation gives in turn to each shift (D-35). | |
 | Station wait | The maximum wait and the first departure of one station in a generation preview. | |
-| Generation preview | The dry run result of schedule generation: the timed services, the fleet size, the maximum wait of each station, and any conflicts. | |
+| Generation preview | The dry run result of schedule generation: the timed services, the spacing, the fleet size, each station wait, the removed services count, and any conflicts. | |
 | Maximum wait | The longest time that a passenger waits at a station. It must not exceed the departure interval. | `passenger waiting` |
 
 ## Battery terms

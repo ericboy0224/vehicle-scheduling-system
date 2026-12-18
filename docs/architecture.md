@@ -68,6 +68,7 @@ backend/
       use_cases/
         blocks.py
         conflicts.py
+        generation.py
         services.py
         timeline.py
     api/
@@ -75,12 +76,14 @@ backend/
         blocks.py
         conflicts.py
         events.py
+        generation.py
         health.py
         services.py
         timeline.py
       schemas/
         blocks.py
         errors.py
+        generation.py
         health.py
         services.py
         timeline.py

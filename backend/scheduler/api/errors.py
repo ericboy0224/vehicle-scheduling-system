@@ -7,7 +7,9 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from scheduler.api.schemas.errors import ErrorResponse, FieldError
+from scheduler.app.use_cases.generation import ScheduleChangedError
 from scheduler.domain.conflicts.conflict import NewConflictError
+from scheduler.domain.generation.generation import GenerationError, GenerationFieldError
 from scheduler.domain.schedule.service import UnknownServiceError
 from scheduler.domain.track.adjacency import PathError
 from scheduler.domain.track.block import (
@@ -93,6 +95,18 @@ async def _new_conflict(request: Request, exc: NewConflictError) -> JSONResponse
     return _error(409, ErrorResponse(code="new_conflict", message=str(exc), field_errors=[]))
 
 
+async def _generation_field_error(request: Request, exc: GenerationFieldError) -> JSONResponse:
+    return _change_error(422, "validation_error", exc.field, exc)
+
+
+async def _generation_error(request: Request, exc: GenerationError) -> JSONResponse:
+    return _error(422, ErrorResponse(code="generation_failed", message=str(exc), field_errors=[]))
+
+
+async def _schedule_changed(request: Request, exc: ScheduleChangedError) -> JSONResponse:
+    return _error(409, ErrorResponse(code="schedule_changed", message=str(exc), field_errors=[]))
+
+
 async def _http_error(request: Request, exc: HTTPException) -> JSONResponse:
     return _error(
         exc.status_code,
@@ -119,4 +133,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(EmptyChangesError, _empty_changes)
     app.add_exception_handler(ServiceFieldError, _service_field_error)
     app.add_exception_handler(NewConflictError, _new_conflict)
+    app.add_exception_handler(GenerationFieldError, _generation_field_error)
+    app.add_exception_handler(GenerationError, _generation_error)
+    app.add_exception_handler(ScheduleChangedError, _schedule_changed)
     app.add_exception_handler(HTTPException, _http_error)

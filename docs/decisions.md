@@ -427,10 +427,12 @@ The user accepted the seven questions of T-8 (Schedule generation) with the reco
 8. The minimum interval is the smallest spacing at which the generator builds a schedule with shift changes and no conflict. Two vehicles alone allow a smaller spacing, but then P1A is never free, so no vehicle can go to the yard to charge.
 9. If the generator cannot use the departure interval itself, it uses the largest spacing below it that works. The measured maximum wait then stays at or below the interval. The preview shows the real spacing next to the requested interval, so the change is never silent.
 10. The system measures each station, with both of its platforms, from the start to the end of the generation window. If needed, the first loop starts before the window, so that each station has a departure within one interval of the window start. The preview lists the first departure at each station.
+11. `GET /schedule-generations/minimum-interval` returns the minimum interval for the current traversal times, with the `Schedule-Version` header. The page reads it again on each schedule event, because a traversal time change moves the minimum. The drawer shows it before a preview, as the mock asks (Q-37). A dry run and an apply below the minimum still answer 422.
+12. `POST /schedule-generations/dry-run` returns the generation preview and the `Schedule-Version` header. `POST /schedule-generations` sends the same input and that version. If the version changed after the preview, the apply answers 409, and the user must preview again. The generator gives equal results for equal input, so an equal version gives the schedule that the user saw (D-26).
 
 Reason: A passenger at any station must wait at most one interval during the whole window (B-3). The preview lets the user see the result and the removed services before the schedule changes.
 
-Trade-off: Generation deletes each service that a user made by hand, and the system keeps no change history (D-26). The replace dialog and the count of removed services are the only protection. The fixed loop leaves P1B and P3B unused. The user cannot set the fleet size, the stop time, or the platforms.
+Trade-off: Generation deletes each service that a user made by hand, and the system keeps no change history (D-26). The replace dialog and the count of removed services are the only protection. The fixed loop leaves P1B and P3B unused. The user cannot set the fleet size, the stop time, or the platforms. A write between the preview and the apply makes the user preview again.
 
 ## D-35 The schedule generator method
 

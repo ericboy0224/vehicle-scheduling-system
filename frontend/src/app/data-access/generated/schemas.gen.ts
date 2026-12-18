@@ -161,6 +161,89 @@ export const FieldErrorSchema = {
     title: 'FieldError'
 } as const;
 
+export const GenerationInputSchema = {
+    properties: {
+        interval_s: {
+            type: 'integer',
+            maximum: 86399,
+            minimum: 1,
+            title: 'Interval S'
+        },
+        start_s: {
+            type: 'integer',
+            maximum: 86399,
+            minimum: 0,
+            title: 'Start S'
+        },
+        end_s: {
+            type: 'integer',
+            maximum: 86399,
+            minimum: 0,
+            title: 'End S'
+        }
+    },
+    type: 'object',
+    required: [
+        'interval_s',
+        'start_s',
+        'end_s'
+    ],
+    title: 'GenerationInput'
+} as const;
+
+export const GenerationPreviewSchema = {
+    properties: {
+        interval_s: {
+            type: 'integer',
+            title: 'Interval S'
+        },
+        spacing_s: {
+            type: 'integer',
+            title: 'Spacing S'
+        },
+        fleet_size: {
+            type: 'integer',
+            title: 'Fleet Size'
+        },
+        services: {
+            items: {
+                $ref: '#/components/schemas/TimedService'
+            },
+            type: 'array',
+            title: 'Services'
+        },
+        station_waits: {
+            items: {
+                $ref: '#/components/schemas/StationWait'
+            },
+            type: 'array',
+            title: 'Station Waits'
+        },
+        conflicts: {
+            items: {
+                $ref: '#/components/schemas/Conflict'
+            },
+            type: 'array',
+            title: 'Conflicts'
+        },
+        removed_service_count: {
+            type: 'integer',
+            title: 'Removed Service Count'
+        }
+    },
+    type: 'object',
+    required: [
+        'interval_s',
+        'spacing_s',
+        'fleet_size',
+        'services',
+        'station_waits',
+        'conflicts',
+        'removed_service_count'
+    ],
+    title: 'GenerationPreview'
+} as const;
+
 export const HealthSchema = {
     properties: {
         status: {
@@ -207,6 +290,20 @@ export const ImpactSchema = {
         'services'
     ],
     title: 'Impact'
+} as const;
+
+export const MinimumIntervalSchema = {
+    properties: {
+        minimum_interval_s: {
+            type: 'integer',
+            title: 'Minimum Interval S'
+        }
+    },
+    type: 'object',
+    required: [
+        'minimum_interval_s'
+    ],
+    title: 'MinimumInterval'
 } as const;
 
 export const OccupancyIntervalSchema = {
@@ -270,6 +367,41 @@ export const PathNodeSchema = {
         'node_id'
     ],
     title: 'PathNode'
+} as const;
+
+export const ScheduleGenerationSchema = {
+    properties: {
+        interval_s: {
+            type: 'integer',
+            maximum: 86399,
+            minimum: 1,
+            title: 'Interval S'
+        },
+        start_s: {
+            type: 'integer',
+            maximum: 86399,
+            minimum: 0,
+            title: 'Start S'
+        },
+        end_s: {
+            type: 'integer',
+            maximum: 86399,
+            minimum: 0,
+            title: 'End S'
+        },
+        schedule_version: {
+            type: 'string',
+            title: 'Schedule Version'
+        }
+    },
+    type: 'object',
+    required: [
+        'interval_s',
+        'start_s',
+        'end_s',
+        'schedule_version'
+    ],
+    title: 'ScheduleGeneration'
 } as const;
 
 export const ServiceSchema = {
@@ -411,6 +543,37 @@ export const ServiceTimeChangeSchema = {
         'after'
     ],
     title: 'ServiceTimeChange'
+} as const;
+
+export const StationWaitSchema = {
+    properties: {
+        station_id: {
+            type: 'string',
+            title: 'Station Id'
+        },
+        first_departure_s: {
+            anyOf: [
+                {
+                    type: 'integer'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'First Departure S'
+        },
+        maximum_wait_s: {
+            type: 'integer',
+            title: 'Maximum Wait S'
+        }
+    },
+    type: 'object',
+    required: [
+        'station_id',
+        'first_departure_s',
+        'maximum_wait_s'
+    ],
+    title: 'StationWait'
 } as const;
 
 export const TimedPathNodeSchema = {

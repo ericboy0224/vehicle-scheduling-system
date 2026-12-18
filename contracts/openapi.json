@@ -651,6 +651,169 @@
           }
         }
       }
+    },
+    "/schedule-generations/minimum-interval": {
+      "get": {
+        "tags": [
+          "schedule-generations"
+        ],
+        "summary": "Read Minimum Interval",
+        "operationId": "read_minimum_interval",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "headers": {
+              "Schedule-Version": {
+                "description": "The schedule version before the read.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinimumInterval"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/schedule-generations/dry-run": {
+      "post": {
+        "tags": [
+          "schedule-generations"
+        ],
+        "summary": "Dry Run Schedule Generation",
+        "operationId": "dry_run_schedule_generation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerationInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "headers": {
+              "Schedule-Version": {
+                "description": "The schedule version before the read.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationPreview"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/schedule-generations": {
+      "post": {
+        "tags": [
+          "schedule-generations"
+        ],
+        "summary": "Apply Schedule Generation",
+        "operationId": "apply_schedule_generation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleGeneration"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Service"
+                  },
+                  "type": "array",
+                  "title": "Response Apply Schedule Generation"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -811,6 +974,87 @@
         ],
         "title": "FieldError"
       },
+      "GenerationInput": {
+        "properties": {
+          "interval_s": {
+            "type": "integer",
+            "maximum": 86399.0,
+            "minimum": 1.0,
+            "title": "Interval S"
+          },
+          "start_s": {
+            "type": "integer",
+            "maximum": 86399.0,
+            "minimum": 0.0,
+            "title": "Start S"
+          },
+          "end_s": {
+            "type": "integer",
+            "maximum": 86399.0,
+            "minimum": 0.0,
+            "title": "End S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "interval_s",
+          "start_s",
+          "end_s"
+        ],
+        "title": "GenerationInput"
+      },
+      "GenerationPreview": {
+        "properties": {
+          "interval_s": {
+            "type": "integer",
+            "title": "Interval S"
+          },
+          "spacing_s": {
+            "type": "integer",
+            "title": "Spacing S"
+          },
+          "fleet_size": {
+            "type": "integer",
+            "title": "Fleet Size"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/TimedService"
+            },
+            "type": "array",
+            "title": "Services"
+          },
+          "station_waits": {
+            "items": {
+              "$ref": "#/components/schemas/StationWait"
+            },
+            "type": "array",
+            "title": "Station Waits"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/Conflict"
+            },
+            "type": "array",
+            "title": "Conflicts"
+          },
+          "removed_service_count": {
+            "type": "integer",
+            "title": "Removed Service Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "interval_s",
+          "spacing_s",
+          "fleet_size",
+          "services",
+          "station_waits",
+          "conflicts",
+          "removed_service_count"
+        ],
+        "title": "GenerationPreview"
+      },
       "Health": {
         "properties": {
           "status": {
@@ -856,6 +1100,19 @@
           "services"
         ],
         "title": "Impact"
+      },
+      "MinimumInterval": {
+        "properties": {
+          "minimum_interval_s": {
+            "type": "integer",
+            "title": "Minimum Interval S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "minimum_interval_s"
+        ],
+        "title": "MinimumInterval"
       },
       "OccupancyInterval": {
         "properties": {
@@ -917,6 +1174,40 @@
           "node_id"
         ],
         "title": "PathNode"
+      },
+      "ScheduleGeneration": {
+        "properties": {
+          "interval_s": {
+            "type": "integer",
+            "maximum": 86399.0,
+            "minimum": 1.0,
+            "title": "Interval S"
+          },
+          "start_s": {
+            "type": "integer",
+            "maximum": 86399.0,
+            "minimum": 0.0,
+            "title": "Start S"
+          },
+          "end_s": {
+            "type": "integer",
+            "maximum": 86399.0,
+            "minimum": 0.0,
+            "title": "End S"
+          },
+          "schedule_version": {
+            "type": "string",
+            "title": "Schedule Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "interval_s",
+          "start_s",
+          "end_s",
+          "schedule_version"
+        ],
+        "title": "ScheduleGeneration"
       },
       "Service": {
         "properties": {
@@ -1053,6 +1344,36 @@
           "after"
         ],
         "title": "ServiceTimeChange"
+      },
+      "StationWait": {
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "title": "Station Id"
+          },
+          "first_departure_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Departure S"
+          },
+          "maximum_wait_s": {
+            "type": "integer",
+            "title": "Maximum Wait S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "first_departure_s",
+          "maximum_wait_s"
+        ],
+        "title": "StationWait"
       },
       "TimedPathNode": {
         "properties": {

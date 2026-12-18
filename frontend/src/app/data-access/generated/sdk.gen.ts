@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ChangeTraversalTimesData, ChangeTraversalTimesErrors, ChangeTraversalTimesResponses, CreateServiceData, CreateServiceErrors, CreateServiceResponses, DeleteServiceData, DeleteServiceErrors, DeleteServiceResponses, DryRunServiceChangeData, DryRunServiceChangeErrors, DryRunServiceChangeResponses, DryRunTraversalTimesData, DryRunTraversalTimesErrors, DryRunTraversalTimesResponses, GetServiceData, GetServiceErrors, GetServiceResponses, ListBlocksData, ListBlocksErrors, ListBlocksResponses, ListConflictsData, ListConflictsErrors, ListConflictsResponses, ListServicesData, ListServicesErrors, ListServicesResponses, ReadHealthData, ReadHealthErrors, ReadHealthResponses, ReadTimelineData, ReadTimelineErrors, ReadTimelineResponses, UpdateServiceData, UpdateServiceErrors, UpdateServiceResponses } from './types.gen';
+import type { ApplyScheduleGenerationData, ApplyScheduleGenerationErrors, ApplyScheduleGenerationResponses, ChangeTraversalTimesData, ChangeTraversalTimesErrors, ChangeTraversalTimesResponses, CreateServiceData, CreateServiceErrors, CreateServiceResponses, DeleteServiceData, DeleteServiceErrors, DeleteServiceResponses, DryRunScheduleGenerationData, DryRunScheduleGenerationErrors, DryRunScheduleGenerationResponses, DryRunServiceChangeData, DryRunServiceChangeErrors, DryRunServiceChangeResponses, DryRunTraversalTimesData, DryRunTraversalTimesErrors, DryRunTraversalTimesResponses, GetServiceData, GetServiceErrors, GetServiceResponses, ListBlocksData, ListBlocksErrors, ListBlocksResponses, ListConflictsData, ListConflictsErrors, ListConflictsResponses, ListServicesData, ListServicesErrors, ListServicesResponses, ReadHealthData, ReadHealthErrors, ReadHealthResponses, ReadMinimumIntervalData, ReadMinimumIntervalErrors, ReadMinimumIntervalResponses, ReadTimelineData, ReadTimelineErrors, ReadTimelineResponses, UpdateServiceData, UpdateServiceErrors, UpdateServiceResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -112,3 +112,32 @@ export const listConflicts = <ThrowOnError extends boolean = false>(options?: Op
  * Read Timeline
  */
 export const readTimeline = <ThrowOnError extends boolean = false>(options?: Options<ReadTimelineData, ThrowOnError>): RequestResult<ReadTimelineResponses, ReadTimelineErrors, ThrowOnError> => (options?.client ?? client).get<ReadTimelineResponses, ReadTimelineErrors, ThrowOnError>({ url: '/timeline', ...options });
+
+/**
+ * Read Minimum Interval
+ */
+export const readMinimumInterval = <ThrowOnError extends boolean = false>(options?: Options<ReadMinimumIntervalData, ThrowOnError>): RequestResult<ReadMinimumIntervalResponses, ReadMinimumIntervalErrors, ThrowOnError> => (options?.client ?? client).get<ReadMinimumIntervalResponses, ReadMinimumIntervalErrors, ThrowOnError>({ url: '/schedule-generations/minimum-interval', ...options });
+
+/**
+ * Dry Run Schedule Generation
+ */
+export const dryRunScheduleGeneration = <ThrowOnError extends boolean = false>(options: Options<DryRunScheduleGenerationData, ThrowOnError>): RequestResult<DryRunScheduleGenerationResponses, DryRunScheduleGenerationErrors, ThrowOnError> => (options.client ?? client).post<DryRunScheduleGenerationResponses, DryRunScheduleGenerationErrors, ThrowOnError>({
+    url: '/schedule-generations/dry-run',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Apply Schedule Generation
+ */
+export const applyScheduleGeneration = <ThrowOnError extends boolean = false>(options: Options<ApplyScheduleGenerationData, ThrowOnError>): RequestResult<ApplyScheduleGenerationResponses, ApplyScheduleGenerationErrors, ThrowOnError> => (options.client ?? client).post<ApplyScheduleGenerationResponses, ApplyScheduleGenerationErrors, ThrowOnError>({
+    url: '/schedule-generations',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
