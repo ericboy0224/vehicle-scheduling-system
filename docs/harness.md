@@ -14,7 +14,9 @@ The harness is the set of files that keep agents and humans on the same rules. I
 | Guard | tools/hygiene/guard.py | Runs before a tool call. Blocks an edit of a generated file and a dev or build command. |
 | Hygiene check | tools/hygiene/check.py | Rejects non-English text, comments, avoided words, full names in paths, banned calls, native controls, missing paths in docs, decision IDs without a heading, and wrong ticket rows. |
 | Layer check, backend | backend/.importlinter | Rejects imports that break a backend layer, and an import from one router into another. |
-| Layer check, frontend | frontend/.dependency-cruiser.cjs | Rejects imports that break a frontend layer. |
+| Layer check, frontend | frontend/.dependency-cruiser.cjs | Rejects imports that break a frontend layer, an import from one feature into another, and an import from shared into data-access or a feature. |
+| Duplication check | tools/hygiene/jscpd.json | Runs jscpd on the frontend and backend source. Fails when the copied lines go above the threshold (D-38). |
+| Wiring test | tools/hygiene/test_harness_wiring.py | Fails when `make check` or the CI workflow drops the duplication check, or when a layer rule of this table disappears. |
 | Commit check | tools/hygiene/commit_msg.py, .githooks/commit-msg | Rejects a commit message that breaks the format below. |
 | Codegen | Makefile, frontend/openapi-ts.config.ts, backend/scheduler/track_codegen.py | Makes the API contract, the generated client, and the track map file. |
 | Make check | Makefile | Runs the checks of the CI workflow on your computer. |
@@ -124,7 +126,8 @@ The command `make check` runs the checks of the CI workflow on your computer. Do
 
 | Command | Checks |
 |---|---|
-| make check | `make hygiene`, `make hygiene-test`, `make check-backend`, and `make check-frontend`. |
+| make check | `make hygiene`, `make hygiene-test`, `make dup`, `make check-backend`, and `make check-frontend`. |
+| make dup | The duplication check. |
 | make check-backend | `make check-backend-fast`, pytest, and `alembic upgrade head --sql`. |
 | make check-backend-fast | Ruff, Ruff format, and the backend layer check. |
 | make check-frontend | `make check-frontend-fast` and the unit tests. |
@@ -146,7 +149,8 @@ Before a ticket is Done, three review workers do a light review (D-25). The coor
 3. Each worker reads at most 10 files and reports at most 10 findings.
 4. Each finding names the file and line, the broken rule, the severity, and whether a check caught it.
 5. Each finding becomes a check, a rule, or an open question on the ticket board. A finding that a check can catch becomes a check.
-6. The workers do not change files. The review reports go on the ticket board.
+6. Each worker checks reuse and coupling. Look for a piece that two features copy, a piece that a second feature needs but that one feature still owns, a shared component that knows a feature, and a constant that the frontend copies from the backend. Use the rules in .claude/rules/reuse.md and the shared pieces table of docs/architecture.md.
+7. The workers do not change files. The review reports go on the ticket board.
 
 ## Backend tests
 
@@ -167,7 +171,7 @@ GitHub Actions runs .github/workflows/ci.yml on each push and each pull request.
 |---|---|
 | hygiene | `make hygiene`, `make hygiene-test`, and the commit check on each commit of a pull request or a push. |
 | backend | Ruff, pytest, the backend layer check, and `alembic upgrade head --sql`. |
-| frontend | Prettier, lint, the frontend layer check, the unit tests, and the production build. |
+| frontend | Prettier, lint, the frontend layer check, the duplication check, the unit tests, and the production build. |
 | codegen | `make codegen`, then `git diff --exit-code` on the API contract, the generated client, and the track map file. |
 | compose | `docker compose build`. |
 

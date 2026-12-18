@@ -479,3 +479,18 @@ Reason: The user said that the Gantt chart was not readable. At 1440 px it had 1
 
 Trade-off: The Gantt chart never shows the whole day at a readable size, so a user scrolls or uses the overview strip. The new map drawing changes the screenshots of three pages. The service filter adds one row of controls. At 1280 by 800, Block Configuration scrolls 52 px.
 
+## D-38 Reuse rules and a duplication check
+
+On 2026-12-19 the user asked for stronger checks for reuse and decoupling, and delegated the choices. The coordinator and a worker made these choices.
+
+1. A piece that a second feature needs moves to its layer in the same change. Pure TypeScript goes to domain, format helpers and presentational components go to shared, and shared state goes to data-access stores. The rule file is .claude/rules/reuse.md.
+2. The architecture document lists each shared piece.
+3. `make dup` runs jscpd on the frontend source and the backend source. Spec files, tests, generated files, and migrations are out of scope. The threshold is 1.9% of lines. After the T-12 refactors the value is 1.84%.
+4. A new import-linter contract rejects an import from one router into another.
+5. Each light review checks reuse and coupling.
+6. A copy whose look differs from page to page stays until a mock decides one look, because a merge changes what the user sees.
+
+Reason: The review found the same helpers copied in three or four features, and T-12 adds more pages that use them. A copy of 50 tokens adds about 0.1% of lines, so the threshold fails on one new copy. jscpd reads TypeScript, HTML, CSS, and Python with one configuration.
+
+Trade-off: The threshold is a total, so a removed copy gives room for a new one until the threshold goes down. CSS and template copies of the load failure box and the placeholder rows stay, because their spacing differs between pages.
+

@@ -169,6 +169,8 @@ This file is the single source of names for documents and code. One concept has 
 | Hook | A command that the agent tool runs on an event, such as after a file edit. | |
 | Hygiene check | The script tools/hygiene/check.py. It rejects non-English text, comments, avoided words, and native controls. | `lint script` |
 | Native control | An HTML table, input, textarea, select, or button in a template that does not use its Angular Material form. | |
+| Duplication check | The jscpd run of `make dup`. It fails when copied lines in the source go above the threshold of tools/hygiene/jscpd.json. | `copy check` |
+| Shared piece | A component, helper, or store that two or more features use. The architecture document lists each one. | |
 | Commit check | The script tools/hygiene/commit_msg.py. The git commit-msg hook runs it on each commit message. | |
 | CI workflow | The GitHub Actions file .github/workflows/ci.yml. It runs every check of the harness on each push and pull request. | |
 | Kept comment | A comment that starts with `keep:`. Only a human notice can ask for it. | |

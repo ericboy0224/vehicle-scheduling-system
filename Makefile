@@ -1,4 +1,4 @@
-.PHONY: hooks hygiene hygiene-test contract client track-map codegen arch check check-fast check-backend check-backend-fast check-frontend check-frontend-fast
+.PHONY: hooks hygiene hygiene-test dup contract client track-map codegen arch check check-fast check-backend check-backend-fast check-frontend check-frontend-fast
 
 hooks:
 	git config core.hooksPath .githooks
@@ -8,6 +8,9 @@ hygiene:
 
 hygiene-test:
 	python3 -m unittest discover -s tools/hygiene
+
+dup:
+	frontend/node_modules/.bin/jscpd --config tools/hygiene/jscpd.json
 
 contract:
 	cd backend && poetry run python -m scheduler.contract ../contracts/openapi.json
@@ -24,7 +27,7 @@ arch:
 	cd backend && poetry run lint-imports
 	cd frontend && pnpm exec depcruise src --config .dependency-cruiser.cjs
 
-check: hygiene hygiene-test check-backend check-frontend
+check: hygiene hygiene-test dup check-backend check-frontend
 
 check-fast: check-backend-fast check-frontend-fast
 

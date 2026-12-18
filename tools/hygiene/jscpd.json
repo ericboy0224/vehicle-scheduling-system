@@ -1,0 +1,7 @@
+{
+  "path": ["../../frontend/src/app", "../../backend/scheduler"],
+  "ignore": ["**/generated/**", "**/*.spec.ts", "**/migrations/**"],
+  "format": ["typescript", "markup", "css", "python"],
+  "reporters": ["console"],
+  "threshold": 1.9
+}

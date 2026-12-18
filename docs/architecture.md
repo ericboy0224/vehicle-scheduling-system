@@ -145,6 +145,7 @@ frontend/
       track-graph.ts
       path-history.ts
       playback.ts
+      vehicle.ts
     core/
       api-base-url.ts
     data-access/
@@ -154,6 +155,8 @@ frontend/
       stores/
         service-list.ts
     shared/
+      clock.ts
+      plural.ts
       track-map/
         track-map.ts
         track-map-drawing.ts
@@ -181,6 +184,23 @@ frontend/
         playback-page.ts
         playback-store.ts
 ```
+
+## Shared pieces
+
+Two or more features use each piece in this table. Look here before you write a new piece. The reuse rule file .claude/rules/reuse.md says when to move a piece (D-38).
+
+| Piece | Lives in | Used by |
+|---|---|---|
+| Track map, its marks, and its node states | `frontend/src/app/shared/track-map` | Playback and the path builder of the Schedule Editor. Block Configuration in T-12. |
+| Clock time, hours and minutes, duration, interval text, and the current time signal | `frontend/src/app/shared/clock.ts` | Playback, Schedule Viewer, Schedule Editor |
+| Count with a plural word | `frontend/src/app/shared/plural.ts` | Every feature |
+| Vehicle order and the grouping of items by vehicle | `frontend/src/app/domain/vehicle.ts` | Playback, Schedule Viewer, Schedule Editor |
+| Node kinds, stations, and the next nodes of a path | `frontend/src/app/domain/track-graph.ts` | Playback, Schedule Viewer, Schedule Editor |
+| Service list that reads again after a schedule event and keeps the shown list | `frontend/src/app/data-access/stores/service-list.ts` | Schedule Viewer, Schedule Editor |
+| Schedule events | `frontend/src/app/data-access/gateways/schedule-events-gateway.ts` | Playback, Schedule Viewer, Schedule Editor |
+| Conflict titles | `frontend/src/app/data-access/gateways/conflicts-gateway.ts` | Every feature |
+| Traversal time of each block as a map | `backend/scheduler/domain/track/block.py` | The use cases of services, blocks, conflicts, and generation |
+| Schedule version header of a read | `backend/scheduler/api/schedule_version.py` | The routers of services, conflicts, timeline, and generation |
 
 ## Root files
 

@@ -78,6 +78,7 @@ jobs:
       - run: pnpm exec prettier --check src
       - run: pnpm exec ng lint
       - run: pnpm exec depcruise src --config .dependency-cruiser.cjs
+      - run: make -C .. dup
       - run: pnpm exec ng test --watch=false
       - run: pnpm exec ng build
 
