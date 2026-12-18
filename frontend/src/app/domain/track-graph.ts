@@ -19,9 +19,10 @@ export const isBlock = (nodeId: string): boolean => blockIdSet.has(nodeId);
 export const stationOf = (platformId: string): string => `S${platformId.charAt(1)}`;
 export const stationIds: readonly string[] = [...new Set(platformIds.map(stationOf))];
 
-export function nextNodeIds(nodeId: string | null): readonly NodeId[] {
-  if (nodeId === null) {
+export function nextNodeIds(path: readonly string[]): readonly NodeId[] {
+  const lastNodeId = path.at(-1);
+  if (lastNodeId === undefined) {
     return nodeIds;
   }
-  return adjacencyList.filter(([start]) => start === nodeId).map(([, end]) => end);
+  return adjacencyList.filter(([start]) => start === lastNodeId).map(([, end]) => end);
 }

@@ -112,7 +112,7 @@ The import direction goes down the table. A layer can import only from the layer
 | Shared | src/app/shared | Presentational components, such as the track map. | Domain |
 | Data-access | src/app/data-access | Generated client, gateways, and shared stores. | Core, domain |
 | Core | src/app/core | Configuration, error handling, interceptors. | Domain |
-| Domain | src/app/domain | Pure TypeScript: track graph, path builder rules, playback engine. | Nothing |
+| Domain | src/app/domain | Pure TypeScript: track graph, path history, playback engine. | Nothing |
 
 One feature never imports another feature. State that two features use moves to `data-access/stores`.
 
@@ -132,6 +132,7 @@ frontend/
       generated/
         track-map.ts
       track-graph.ts
+      path-history.ts
     core/
       api-base-url.ts
     data-access/

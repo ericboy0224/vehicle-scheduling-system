@@ -10,20 +10,24 @@ import {
 
 describe('track graph', () => {
   it('should offer every node for the first node of a path', () => {
-    expect(nextNodeIds(null)).toEqual(nodeIds);
+    expect(nextNodeIds([])).toEqual(nodeIds);
     expect(nodeIds).toHaveLength(21);
   });
 
   it('should offer only the links of the adjacency list', () => {
-    expect(nextNodeIds('Y')).toEqual(['B1', 'B2']);
-    expect(nextNodeIds('B1')).toEqual(['P1A', 'Y']);
-    expect(nextNodeIds('P2B')).toEqual(['B12']);
-    expect(nextNodeIds('B12')).toEqual(['B13', 'B14']);
+    expect(nextNodeIds(['Y'])).toEqual(['B1', 'B2']);
+    expect(nextNodeIds(['Y', 'B1'])).toEqual(['P1A', 'Y']);
+    expect(nextNodeIds(['P2B'])).toEqual(['B12']);
+    expect(nextNodeIds(['P2B', 'B12'])).toEqual(['B13', 'B14']);
+  });
+
+  it('should read only the last node of a path', () => {
+    expect(nextNodeIds(['Y', 'B1', 'P1A', 'B1'])).toEqual(nextNodeIds(['B1']));
   });
 
   it('should not offer a one-way link backwards', () => {
-    expect(nextNodeIds('B5')).toEqual(['P2A']);
-    expect(nextNodeIds('B3')).not.toContain('P1A');
+    expect(nextNodeIds(['B5'])).toEqual(['P2A']);
+    expect(nextNodeIds(['P1A', 'B3'])).not.toContain('P1A');
   });
 
   it('should name the kind of each node', () => {

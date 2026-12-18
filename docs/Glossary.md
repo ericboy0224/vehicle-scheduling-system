@@ -34,6 +34,7 @@ This file is the single source of names for documents and code. One concept has 
 | Vehicle | A unit that moves on the track and has a battery. Its ID looks like V1. | `train`, `tram` |
 | Path | The ordered list of nodes that a service uses. | `itinerary`, `trajectory`, `track path` |
 | Path node | One place in a path: a node and its position. A path node at a platform holds a stop. | |
+| Path history | The steps of a path in the Service drawer. Undo goes back one step, and Reset goes back to the saved path. | `undo stack` |
 | Stop | The arrival time and the departure time of a service at one platform. | `halt`, `dwell` |
 | Start time | The time when a service is at its first node. The user enters it. | |
 | Stop time | The seconds that a service stays at one platform. The user enters it. | `dwell time` |

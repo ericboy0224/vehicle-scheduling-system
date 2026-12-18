@@ -136,7 +136,7 @@ export class ScheduleEditorStore {
     return vehicleIdPattern.test(vehicleId) ? vehicleId : null;
   });
   readonly nextNodeIds = computed<readonly NodeId[]>(() =>
-    nextNodeIds(this.path().at(-1)?.nodeId ?? null),
+    nextNodeIds(this.path().map((step) => step.nodeId)),
   );
   readonly serviceInput = computed<ServiceInput | null>(() => {
     const vehicleId = this.vehicleId();
