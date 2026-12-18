@@ -493,7 +493,7 @@ The build of the Schedule Viewer made these choices that the mock does not show:
 The build of the Schedule Editor made these choices that the mock does not show:
 
 1. The matcher lives in `frontend/src/app/domain/filter.ts`, so the Schedule Viewer list can use it later. The file name is not service-filter, because that path holds an Avoid phrase of the Glossary.
-2. The page reads the URL query once when it opens. Each change writes the URL with replaceUrl.
+2. The URL query is the source of the filter. The page follows each new query, also a link to the same page. Each change writes the URL with replaceUrl. A search text that differs from the URL only in spaces stays as the user typed it.
 3. The count shows also with no filter, for example "Showing 200 of 200 services".
 4. A service matches the time range when it ends at or after From and starts at or before To.
 5. The empty result names the first search word that is not a service ID, a vehicle, a node, or a station. With no search word, it says that no service runs in the time range.

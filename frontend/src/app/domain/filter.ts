@@ -103,3 +103,8 @@ export function filterFromQuery(query: Partial<FilterQuery>): ServiceFilter {
     toS: hourMinuteSeconds(query.to ?? null),
   };
 }
+
+export function isSameFilter(first: ServiceFilter, second: ServiceFilter): boolean {
+  const [a, b] = [filterToQuery(first), filterToQuery(second)];
+  return a.q === b.q && a.vehicle === b.vehicle && a.from === b.from && a.to === b.to;
+}

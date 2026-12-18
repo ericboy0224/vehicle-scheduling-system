@@ -1,4 +1,12 @@
-import { computed, inject, Injectable, linkedSignal, resource, signal } from '@angular/core';
+import {
+  computed,
+  inject,
+  Injectable,
+  linkedSignal,
+  resource,
+  type Signal,
+  signal,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { switchMap, timer } from 'rxjs';
 import { BlocksGateway } from '../../data-access/gateways/blocks-gateway';
@@ -17,7 +25,13 @@ import {
   vehicleIdPattern,
 } from '../../data-access/gateways/services-gateway';
 import * as pathHistory from '../../domain/path-history';
-import { isFilterActive, matchesService, noFilter, type ServiceFilter } from '../../domain/filter';
+import {
+  isFilterActive,
+  isSameFilter,
+  matchesService,
+  noFilter,
+  type ServiceFilter,
+} from '../../domain/filter';
 import { secondsOfDay, timeOfDay } from '../../domain/time-of-day';
 import { groupByVehicle, vehicleNumber } from '../../domain/vehicle';
 import { plural } from '../../shared/plural';
@@ -90,7 +104,12 @@ export class ScheduleEditorStore {
   });
   readonly vehicleIds = computed(() => this.vehicleGroups().map((group) => group.vehicleId));
 
-  readonly filter = signal<ServiceFilter>(noFilter);
+  private readonly filterSource = signal<Signal<ServiceFilter>>(signal(noFilter));
+  readonly filter = linkedSignal<ServiceFilter, ServiceFilter>({
+    source: () => this.filterSource()(),
+    computation: (next, previous) =>
+      previous && isSameFilter(previous.value, next) ? previous.value : next,
+  });
   readonly filterActive = computed(() => isFilterActive(this.filter()));
   readonly filteredGroups = computed<FilteredGroup[]>(() =>
     this.vehicleGroups()
@@ -272,6 +291,10 @@ export class ScheduleEditorStore {
 
   reload(): void {
     this.services.reload();
+  }
+
+  followFilter(source: Signal<ServiceFilter>): void {
+    this.filterSource.set(source);
   }
 
   setFilter(filter: ServiceFilter): void {

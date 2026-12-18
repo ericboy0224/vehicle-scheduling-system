@@ -23,6 +23,7 @@ import {
   MatTimepickerInput,
   MatTimepickerToggle,
 } from '@angular/material/timepicker';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -170,14 +171,18 @@ export class ScheduleEditorPage {
       : `${search} A service matches when its ID starts with the number, or its path holds the node or a platform of the station.`;
   });
 
+  private readonly queryParams = toSignal(this.route.queryParamMap, { requireSync: true });
+
   constructor() {
-    const params = this.route.snapshot.queryParamMap;
-    this.store.setFilter(
-      filterFromQuery({
-        q: params.get('q'),
-        vehicle: params.get('vehicle'),
-        from: params.get('from'),
-        to: params.get('to'),
+    this.store.followFilter(
+      computed(() => {
+        const params = this.queryParams();
+        return filterFromQuery({
+          q: params.get('q'),
+          vehicle: params.get('vehicle'),
+          from: params.get('from'),
+          to: params.get('to'),
+        });
       }),
     );
   }

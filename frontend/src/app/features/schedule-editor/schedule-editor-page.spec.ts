@@ -748,6 +748,27 @@ describe('ScheduleEditorPage', () => {
     expect([filterValue('filter-from'), filterValue('filter-to')]).toEqual(['', '']);
   });
 
+  it('07 should follow a new URL query on the same route', async () => {
+    await load();
+    await typeFilter('filter-search', '10');
+    await TestBed.inject(Router).navigateByUrl('/?vehicle=V2');
+    await settle();
+    expect(filterValue('filter-search')).toBe('');
+    expect(chips()).toEqual(['V1 2', 'V2 1 on']);
+    expect(count()).toBe('Showing 1 of 3 services');
+    await TestBed.inject(Router).navigateByUrl('/');
+    await settle();
+    expect(chips()).toEqual(['V1 2', 'V2 1']);
+    expect(count()).toBe('Showing 3 of 3 services');
+  });
+
+  it('07 should keep a trailing space in the search field while the URL drops it', async () => {
+    await load();
+    await typeFilter('filter-search', '10 ');
+    expect(url()).toBe('/?q=10');
+    expect(filterValue('filter-search')).toBe('10 ');
+  });
+
   it('07 should read the filter from the URL after a reload', async () => {
     await load();
     fixture.destroy();

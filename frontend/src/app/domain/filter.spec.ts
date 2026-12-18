@@ -3,6 +3,7 @@ import {
   filterFromQuery,
   filterToQuery,
   isFilterActive,
+  isSameFilter,
   matchesService,
   noFilter,
   type ServiceFilter,
@@ -103,5 +104,12 @@ describe('service filter', () => {
       ...noFilter,
       vehicleIds: ['V1', 'V3'],
     });
+  });
+
+  it('should treat two filters with one URL query as the same filter', () => {
+    const filter = { ...noFilter, query: '10 ', vehicleIds: ['V1'] };
+    expect(isSameFilter(filter, { ...filter, query: '10' })).toBe(true);
+    expect(isSameFilter(filter, { ...filter, vehicleIds: ['V2'] })).toBe(false);
+    expect(isSameFilter(filter, { ...filter, fromS: 0 })).toBe(false);
   });
 });
