@@ -35,7 +35,20 @@ h2 {
 }
 
 .service-id ::ng-deep .mdc-notched-outline > * {
-  border-style: dashed !important;
+  border-top-style: dashed !important;
+  border-bottom-style: dashed !important;
+}
+
+.service-id ::ng-deep .mdc-notched-outline__leading {
+  border-left-style: dashed !important;
+}
+
+.service-id ::ng-deep .mdc-notched-outline__trailing {
+  border-right-style: dashed !important;
+}
+
+.service-id ::ng-deep .mdc-notched-outline--notched .mdc-notched-outline__notch {
+  border-top-style: none !important;
 }
 
 .arrow {
