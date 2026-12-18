@@ -218,19 +218,37 @@ describe('PlaybackPage', () => {
     expect(looping()).toBe(false);
   });
 
-  it('should cap a long frame, stop at the end, and stop the loop when destroyed', async () => {
+  it('should move at most 0.25 real seconds in one long frame', async () => {
     await start(8, 4, 0);
     await answer();
     await press(button('Play'));
     await runFrame(1250);
+    expect(playbackTime()).toBe('08:04:15');
     await runFrame(5000);
-    await runFrame(9000);
+    expect(playbackTime()).toBe('08:04:30');
+  });
+
+  it('should stop at the end of the range and play again from the start', async () => {
+    await start(8, 4, 0);
+    await answer();
+    await press(button('Play'));
+    await runFrame(1250);
+    await runFrame(1500);
+    await runFrame(1750);
     expect(playbackTime()).toBe('08:04:45');
-    await runFrame(9250);
+    await runFrame(2000);
     expect(playbackTime()).toBe('08:04:50');
     expect(text(button('Play'))).toBe('▶ Play');
+    expect(looping()).toBe(false);
     await press(button('Play'));
     expect(playbackTime()).toBe('08:00:00');
+    expect(looping()).toBe(true);
+  });
+
+  it('should stop the animation frame loop when the page is destroyed', async () => {
+    await start(8, 0, 0);
+    await answer();
+    await press(button('Play'));
     expect(looping()).toBe(true);
     fixture.destroy();
     expect(looping()).toBe(false);
@@ -424,6 +442,77 @@ describe('PlaybackPage', () => {
     expect(button('Jump to now').disabled).toBe(true);
     expect(playbackTime()).toBe('--:--:--');
     expect(element.querySelector('.vehicles')).toBeNull();
+  });
+
+  const charging: Timeline = {
+    vehicles: [
+      {
+        vehicle_id: 'V1',
+        occupancy_intervals: [
+          { node_id: 'Y', start_s: 0, end_s: 28800, service_id: null },
+          { node_id: 'B1', start_s: 28800, end_s: 28830, service_id: 101 },
+          { node_id: 'P1A', start_s: 28830, end_s: 28860, service_id: 101 },
+          { node_id: 'B1', start_s: 28860, end_s: 28890, service_id: 101 },
+          { node_id: 'Y', start_s: 28890, end_s: 29000, service_id: null },
+          { node_id: 'B1', start_s: 29000, end_s: 29030, service_id: 102 },
+          { node_id: 'P1A', start_s: 29030, end_s: 29090, service_id: 102 },
+          { node_id: 'P1A', start_s: 29090, end_s: 86400, service_id: null },
+        ],
+        battery_levels: [
+          { time_s: 0, level: 80 },
+          { time_s: 28800, level: 79 },
+          { time_s: 28860, level: 78 },
+          { time_s: 28902, level: 79 },
+          { time_s: 28914, level: 80 },
+          { time_s: 29000, level: 79 },
+        ],
+      },
+    ],
+    conflicts: [],
+  };
+
+  it('should show In yard, charging while a vehicle gains battery level in the yard', async () => {
+    await start(7, 0, 0);
+    await answer(charging);
+    await seekTo(28895);
+    expect(rows()).toEqual(['V1 In yard, charging Y 78']);
+    await seekTo(28950);
+    expect(rows()).toEqual(['V1 In yard Y 80']);
+  });
+
+  it('should show the battery level of the next interval at an interval end', async () => {
+    await start(7, 0, 0);
+    await answer(charging);
+    await seekTo(28830);
+    expect(rows()).toEqual(['V1 Service #101 P1A 79']);
+    await seekTo(28914);
+    expect(rows()).toEqual(['V1 In yard Y 80']);
+    await seekTo(29000);
+    expect(rows()).toEqual(['V1 Service #102 B1 79']);
+  });
+
+  it('should show the error and load again when a Reload fails', async () => {
+    await start(8, 0, 15);
+    await answer();
+    await seekTo(28920);
+    version.set('a-1');
+    await settle();
+    button('Reload').click();
+    await settle();
+    gateway.reads[1].reject(new Error('down'));
+    await settle();
+    expect(text(element.querySelector('.load-failure'))).toBe(
+      'The backend does not answer. The timeline cannot load. Try again',
+    );
+    gateway.version = 'a-1';
+    button('Try again').click();
+    await settle();
+    expect(gateway.reads).toHaveLength(3);
+    await answer();
+    expect(element.querySelector('.load-failure')).toBeNull();
+    expect(element.querySelector('.banner.changed')).toBeNull();
+    expect(rows()).toHaveLength(2);
+    expect(playbackTime()).toBe('08:02:00');
   });
 
   it('should show an error with Try again when the timeline cannot load', async () => {

@@ -92,7 +92,9 @@ export class PlaybackPage {
   protected readonly playbackText = computed(() =>
     this.timeText(this.ready() ? this.store.playbackTimeS() : undefined),
   );
-  protected readonly sliderValue = computed(() => Math.floor(this.store.playbackTimeS()));
+  protected readonly sliderValue = computed(() =>
+    this.ready() ? Math.floor(this.store.playbackTimeS()) : 0,
+  );
   protected readonly conflictCount = computed(() =>
     plural(this.store.conflicts().length, 'conflict'),
   );

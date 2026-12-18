@@ -77,10 +77,11 @@ export class PlaybackStore implements OnDestroy {
   readonly playbackTimeS = linkedSignal<PlaybackRange | null, number>({
     source: () => this.range(),
     computation: (range, previous) => {
+      const keptS = previous?.value ?? Number.NaN;
       if (range === null) {
-        return 0;
+        return keptS;
       }
-      return previous?.source ? clampTime(range, previous.value) : openingTime(range, secondsNow());
+      return Number.isNaN(keptS) ? openingTime(range, secondsNow()) : clampTime(range, keptS);
     },
   });
 
