@@ -278,7 +278,7 @@ describe('ScheduleEditorPage', () => {
       'Vehicle: V3 is the next free number. Pick V1 or V2 to reuse a vehicle, or type another number.',
     );
 
-    expect(await nextNodeOptions()).toHaveLength(21);
+    expect(await nextNodeOptions()).toHaveLength(7);
     await closeOptions();
     await addNode('Y');
     expect((await nextNodeOptions()).map(text)).toEqual(['B1', 'B2']);

@@ -32,7 +32,7 @@ export const stationIds: readonly string[] = [...new Set(platformIds.map(station
 export function nextNodeIds(path: readonly string[]): readonly NodeId[] {
   const lastNodeId = path.at(-1);
   if (lastNodeId === undefined) {
-    return nodeIds;
+    return nodeIds.filter((nodeId) => !isBlock(nodeId));
   }
   return adjacencyList.filter(([start]) => start === lastNodeId).map(([, end]) => end);
 }

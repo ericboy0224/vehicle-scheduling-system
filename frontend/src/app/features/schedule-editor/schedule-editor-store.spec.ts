@@ -227,7 +227,7 @@ describe('ScheduleEditorStore', () => {
 
   it('should offer only the valid next nodes', () => {
     store.openNew();
-    expect(store.nextNodeIds()).toHaveLength(21);
+    expect(store.nextNodeIds()).toHaveLength(7);
     store.addNode('Y');
     expect(store.nextNodeIds()).toEqual(['B1', 'B2']);
     store.addNode('B1');

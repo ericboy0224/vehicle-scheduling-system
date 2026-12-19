@@ -17,8 +17,8 @@ describe('track graph', () => {
     expect(['Y', 'P1A', 'B7'].map(nodeKind)).toEqual(['yard', 'platform', 'block']);
   });
 
-  it('should offer every node for the first node of a path', () => {
-    expect(nextNodeIds([])).toEqual(nodeIds);
+  it('should offer only the yard and the platforms for the first node of a path', () => {
+    expect(nextNodeIds([])).toEqual(['Y', 'P1A', 'P1B', 'P2A', 'P2B', 'P3A', 'P3B']);
     expect(nodeIds).toHaveLength(21);
   });
 
