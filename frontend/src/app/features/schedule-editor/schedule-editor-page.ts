@@ -48,6 +48,7 @@ import {
   filterQueryOf,
   filterToQuery,
   isReversedRange,
+  matchesService,
   maxQueryLength,
   noFilter,
   type ServiceFilter,
@@ -198,6 +199,13 @@ export class ScheduleEditorPage {
       return vehicleIds.length > 0
         ? 'No service of the chosen vehicles runs in this time range.'
         : 'No service runs in this time range.';
+    }
+    const searchOnly = { ...noFilter, query };
+    const found = this.store
+      .serviceList()
+      .filter((service) => matchesService(service, searchOnly)).length;
+    if (found > 0) {
+      return `Search “${query.trim()}” finds ${plural(found, 'service')}, but the vehicle chips or the time range hide ${found === 1 ? 'it' : 'them'}.`;
     }
     const [unknownToken] = unknownTokens(query);
     const search = `Search “${query.trim()}” finds no service.`;

@@ -972,6 +972,15 @@ describe('ScheduleEditorPage', () => {
     expect(rows()).toHaveLength(5);
   });
 
+  it('07 should name the other filters when the search alone finds a service', async () => {
+    await load();
+    await typeFilter('filter-search', 'P1A');
+    await toggleChip('V2');
+    expect(text(element.querySelector('.empty'))).toContain(
+      'Search “P1A” finds 2 services, but the vehicle chips or the time range hide them.',
+    );
+  });
+
   it('07 should keep the filter on a schedule event and count the new list', async () => {
     await load();
     await typeFilter('filter-search', '10');
