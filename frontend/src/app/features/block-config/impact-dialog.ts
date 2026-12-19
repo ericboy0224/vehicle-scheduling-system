@@ -20,7 +20,11 @@ import {
   MatTable,
 } from '@angular/material/table';
 import { conflictTitles } from '../../data-access/gateways/conflicts-gateway';
-import { ConflictList } from '../../shared/conflict-list/conflict-list';
+import {
+  ConflictList,
+  conflictCount,
+  hasBlockingConflict,
+} from '../../shared/conflict-list/conflict-list';
 import { clock } from '../../shared/clock';
 import { plural } from '../../shared/plural';
 import { BlockConfigStore } from './block-config-store';
@@ -64,6 +68,8 @@ export class ImpactDialog {
   protected readonly store = inject(BlockConfigStore);
   protected readonly plural = plural;
   protected readonly conflictTitles = conflictTitles;
+  protected readonly conflictCount = conflictCount;
+  protected readonly hasBlockingConflict = hasBlockingConflict;
   protected readonly listLimit = listLimit;
   protected readonly columns = ['block', 'now', 'next', 'difference'];
   protected readonly serviceColumns = ['service', 'vehicle', 'start', 'end'];
@@ -101,7 +107,7 @@ export class ImpactDialog {
     if (impact.state === 'checking') {
       return 'Nothing was saved. The schedule changed after the check, so the impact is checked again.';
     }
-    return impact.dryRun.conflicts.length > 0
+    return hasBlockingConflict(impact.dryRun.conflicts)
       ? 'Nothing was saved. The schedule changed after the check, and the changes now add new conflicts.'
       : 'Nothing was saved. The schedule changed after the check. Read the new impact, then apply again.';
   });

@@ -193,8 +193,19 @@
   } @else if (store.impact(); as impact) {
     @if (impact.conflicts.length > 0) {
       <app-conflict-list [conflicts]="impact.conflicts" [conflictTitles]="conflictTitles" />
-    } @else if (end(); as end) {
-      <p class="ok">✓ No new conflicts · ends {{ end.time }} at {{ end.nodeId }}</p>
+    }
+    @if (!hasBlockingConflict(impact.conflicts)) {
+      @if (end(); as end) {
+        <p class="ok">
+          ✓
+          {{
+            impact.conflicts.length > 0
+              ? 'No blocking conflicts · You can save'
+              : 'No new conflicts'
+          }}
+          · ends {{ end.time }} at {{ end.nodeId }}
+        </p>
+      }
     }
   }
   @if (store.saveState(); as saveState) {

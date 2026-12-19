@@ -38,7 +38,7 @@ import { conflictTitles } from '../../data-access/gateways/conflicts-gateway';
 import { clock } from '../../shared/clock';
 import { plural } from '../../shared/plural';
 import { TrackMap } from '../../shared/track-map/track-map';
-import { ConflictList } from '../../shared/conflict-list/conflict-list';
+import { ConflictList, hasBlockingConflict } from '../../shared/conflict-list/conflict-list';
 import {
   maxStartS,
   maxStopTimeS,
@@ -135,6 +135,7 @@ export class ServiceDrawer {
   protected readonly clock = clock;
   protected readonly plural = plural;
   protected readonly conflictTitles = conflictTitles;
+  protected readonly hasBlockingConflict = hasBlockingConflict;
   protected readonly minStopTimeS = minStopTimeS;
   protected readonly maxStopTimeS = maxStopTimeS;
   protected readonly lastStartTime = clock(maxStartS);

@@ -28,6 +28,7 @@ import {
   type View,
 } from './schedule-viewer-store';
 import { LoadFailure } from '../../shared/load-failure/load-failure';
+import { conflictCount, isBlocking } from '../../shared/conflict-list/conflict-list';
 
 interface GroupRow {
   kind: 'group';
@@ -98,6 +99,22 @@ export class ScheduleViewerPage {
   protected readonly conflictTitles = conflictTitles;
   protected readonly duration = duration;
   protected readonly plural = plural;
+  protected readonly isBlocking = isBlocking;
+  protected readonly bannerCount = computed(() => conflictCount(this.store.conflictList()));
+  protected readonly bannerErrorCount = computed(
+    () => this.store.conflictList().filter(isBlocking).length,
+  );
+  protected readonly bannerHint = computed(() => {
+    const errors = this.bannerErrorCount();
+    if (errors === this.store.conflictList().length) {
+      return 'Fix them in the Schedule Editor.';
+    }
+    if (errors === 0) {
+      return 'A warning does not block a save. Check it in the Schedule Editor.';
+    }
+    const fix = errors === 1 ? 'the conflict' : 'the conflicts';
+    return `Fix ${fix} in the Schedule Editor. A warning does not block a save.`;
+  });
   protected readonly nodeKind = nodeKind;
   protected readonly placeholders = [30, 45, 38, 50];
 

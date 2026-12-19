@@ -38,6 +38,7 @@ import {
 import { secondsOfDay, timeOfDay } from '../../domain/time-of-day';
 import { groupByVehicle, vehicleNumber } from '../../domain/vehicle';
 import { plural } from '../../shared/plural';
+import { hasBlockingConflict } from '../../shared/conflict-list/conflict-list';
 import {
   isBlock,
   isPlatform,
@@ -277,7 +278,8 @@ export class ScheduleEditorStore {
   readonly canSave = computed(
     () =>
       this.serviceChange() !== undefined &&
-      this.impact()?.conflicts.length === 0 &&
+      this.impact() != null &&
+      !hasBlockingConflict(this.impact()?.conflicts ?? []) &&
       !this.saving() &&
       this.missingServiceError() === null,
   );
@@ -327,7 +329,10 @@ export class ScheduleEditorStore {
   });
   readonly deleting = computed(() => this.deleteState()?.state === 'writing');
   readonly canDelete = computed(
-    () => this.deleteImpact()?.conflicts.length === 0 && !this.deleting(),
+    () =>
+      this.deleteImpact() != null &&
+      !hasBlockingConflict(this.deleteImpact()?.conflicts ?? []) &&
+      !this.deleting(),
   );
 
   reload(): void {

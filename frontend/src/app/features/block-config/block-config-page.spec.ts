@@ -325,12 +325,14 @@ describe('BlockConfigPage', () => {
           message: 'Service 101 and service 102 hold B3 at the same time.',
           service_ids: [101, 102],
           block_ids: ['B3'],
+          level: 'error',
         },
         {
           kind: 'overlap',
           message: 'Services 101 and 102 meet in interlock group 2.',
           service_ids: [101, 102],
           block_ids: ['B3', 'B5'],
+          level: 'error',
         },
       ],
     });

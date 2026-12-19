@@ -56,6 +56,17 @@ const continuity = {
   block_ids: [],
   level: 'error' as const,
 };
+const yardReturn = {
+  kind: 'yard_return' as const,
+  message: 'V1 ends the day at P1A at 08:01:30, not in the yard. Add a service back to the yard.',
+  service_ids: [101],
+  vehicle_ids: ['V1'],
+  node_ids: ['P1A'],
+  start_s: 28890,
+  end_s: 28890,
+  block_ids: [],
+  level: 'warning' as const,
+};
 const conflictError = {
   code: 'new_conflict',
   message: 'The change adds a new conflict.',
@@ -687,6 +698,34 @@ describe('ScheduleEditorPage', () => {
     expect(button('Save', drawer()).disabled).toBe(true);
     await dryRun({ service: timed(101, 'V1', 28830, ['Y', 'B1', 'P1A']), conflicts: [] });
     expect(button('Save', drawer()).disabled).toBe(false);
+  });
+
+  it('05 should list a new warning in yellow and keep Save enabled', async () => {
+    await load();
+    await click('Edit service 101');
+    await dryRun({ service: services[2], conflicts: [yardReturn] });
+    const row = drawer().querySelector('app-conflict-list .failure');
+    expect(row?.classList).toContain('warning');
+    expect(row?.getAttribute('role')).toBe('status');
+    expect(row?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      `⚠ Yard return warning: ${yardReturn.message}`,
+    );
+    expect(text(drawer())).toContain(
+      '✓ No blocking conflicts · You can save · ends 08:01:30 at P1A',
+    );
+    expect(button('Save', drawer()).disabled).toBe(false);
+  });
+
+  it('06 should allow a delete that adds only a warning', async () => {
+    await load();
+    await click('Delete service 101');
+    const dialog = await deleteDialog();
+    await dryRun({ service: null, conflicts: [yardReturn] });
+    fixture.detectChanges();
+    expect(dialog.querySelector('app-conflict-list .failure.warning')).not.toBeNull();
+    expect(text(dialog)).not.toContain('Change or delete the other services');
+    expect(button('Delete', dialog).disabled).toBe(false);
+    await click('Cancel', dialog);
   });
 
   it('06 should block a delete that causes a new conflict', async () => {

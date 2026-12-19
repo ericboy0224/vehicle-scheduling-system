@@ -14,8 +14,18 @@
   }
 
   @for (conflict of store.activeConflicts(); track conflict) {
-    <div class="banner conflict" role="alert">
-      <b>{{ conflictTitles[conflict.kind] }}</b>
+    @let blocking = isBlocking(conflict);
+    <div
+      class="banner conflict"
+      [class.warning]="!blocking"
+      [attr.role]="blocking ? 'alert' : 'status'"
+    >
+      <b>
+        @if (!blocking) {
+          <span aria-hidden="true">⚠ </span>
+        }
+        {{ conflictTitles[conflict.kind] }}</b
+      >
       <span class="grow">{{ conflict.message }}</span>
       <span class="when">{{ clock(conflict.start_s) }} – {{ clock(conflict.end_s) }}</span>
     </div>

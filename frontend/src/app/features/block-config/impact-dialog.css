@@ -140,6 +140,11 @@ th {
   font-weight: 500;
 }
 
+.conflict-count.warning {
+  background: #fff8e1;
+  color: #4a3600;
+}
+
 mat-dialog-actions {
   gap: 8px;
   padding: 12px 24px 20px;

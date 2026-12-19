@@ -1,8 +1,31 @@
 import { Component, computed, input } from '@angular/core';
+import { plural } from '../plural';
 
 export interface ListedConflict {
   readonly kind: string;
   readonly message: string;
+  readonly level: string;
+}
+
+export function isBlocking(conflict: { readonly level: string }): boolean {
+  return conflict.level === 'error';
+}
+
+export function hasBlockingConflict(conflicts: readonly { readonly level: string }[]): boolean {
+  return conflicts.some(isBlocking);
+}
+
+export function conflictCount(
+  conflicts: readonly { readonly level: string }[],
+  prefix = '',
+): string {
+  const errors = conflicts.filter(isBlocking).length;
+  const warnings = conflicts.length - errors;
+  const counts = [
+    errors > 0 || warnings === 0 ? plural(errors, `${prefix}conflict`) : '',
+    warnings > 0 ? plural(warnings, `${prefix}warning`) : '',
+  ];
+  return counts.filter((count) => count !== '').join(' and ');
 }
 
 export interface ListedError {
@@ -26,6 +49,13 @@ export interface ListedError {
       color: #ba1a1a;
       font-weight: 600;
     }
+    .failure.warning {
+      background: #fff8e1;
+      border-color: #e6c35c;
+    }
+    .warning .title {
+      color: #7a5900;
+    }
     .more {
       margin: 0 0 12px;
       color: #44474e;
@@ -34,8 +64,14 @@ export interface ListedError {
   `,
   template: `
     @for (conflict of shownConflicts(); track $index) {
-      <div class="failure" role="alert">
-        <span class="title">{{ conflictTitles()[conflict.kind] ?? conflict.kind }}</span>:
+      @let blocking = isBlocking(conflict);
+      <div class="failure" [class.warning]="!blocking" [attr.role]="blocking ? 'alert' : 'status'">
+        <span class="title">
+          @if (!blocking) {
+            <span aria-hidden="true">⚠ </span>
+          }
+          {{ conflictTitles()[conflict.kind] ?? conflict.kind }}</span
+        >:
         {{ conflict.message }}
       </div>
     }
@@ -58,6 +94,7 @@ export class ConflictList {
   readonly limit = input(Number.POSITIVE_INFINITY);
   readonly error = input<ListedError | null>(null);
   readonly errorTitle = input('Error');
+  protected readonly isBlocking = isBlocking;
   protected readonly shownConflicts = computed(() => this.conflicts().slice(0, this.limit()));
   protected readonly otherFieldErrors = computed(() => {
     const error = this.error();

@@ -210,6 +210,27 @@ describe('BlockConfigStore', () => {
     expect(store.changes()).toHaveLength(1);
   });
 
+  it('should allow an apply when the impact has only a warning', async () => {
+    gateway.conflicts = [
+      {
+        kind: 'yard_return',
+        message:
+          'V1 ends the day at P1A at 08:01:45, not in the yard. Add a service back to the yard.',
+        service_ids: [1],
+        vehicle_ids: ['V1'],
+        node_ids: ['P1A'],
+        start_s: 28905,
+        end_s: 28905,
+        block_ids: ['B1'],
+        level: 'warning',
+      },
+    ];
+    store.setDraft('B1', 45);
+    await store.submit();
+    expect(store.impact()?.state).toBe('checked');
+    expect(store.canApply()).toBe(true);
+  });
+
   it('should apply all changes and keep the saved blocks', async () => {
     store.setDraft('B1', 45);
     store.setDraft('B3', 20);

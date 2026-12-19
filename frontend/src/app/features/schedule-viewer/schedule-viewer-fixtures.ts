@@ -47,6 +47,18 @@ export const lowBattery: Conflict = {
   level: 'error',
 };
 
+export const yardReturn: Conflict = {
+  kind: 'yard_return',
+  message: 'V2 ends the day at P3B at 08:07:30, not in the yard. Add a service back to the yard.',
+  service_ids: [201],
+  vehicle_ids: ['V2'],
+  node_ids: ['P3B'],
+  start_s: eight + 450,
+  end_s: eight + 450,
+  block_ids: [],
+  level: 'warning',
+};
+
 export class FakeConflictsGateway {
   version = 'a-0';
   readonly reads: { resolve: (conflicts: Conflict[]) => void; reject: (error: unknown) => void }[] =

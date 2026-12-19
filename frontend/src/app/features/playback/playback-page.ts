@@ -23,6 +23,7 @@ import { plural } from '../../shared/plural';
 import { type LegendItem, TrackMap } from '../../shared/track-map/track-map';
 import { PlaybackStore } from './playback-store';
 import { LoadFailure } from '../../shared/load-failure/load-failure';
+import { conflictCount, isBlocking } from '../../shared/conflict-list/conflict-list';
 
 const openOverlay = '.cdk-overlay-pane:not(:empty), dialog[open], [aria-modal="true"]';
 const keyControl = [
@@ -104,9 +105,8 @@ export class PlaybackPage {
   protected readonly sliderValue = computed(() =>
     this.ready() ? Math.floor(this.store.playbackTimeS()) : 0,
   );
-  protected readonly conflictCount = computed(() =>
-    plural(this.store.conflicts().length, 'conflict'),
-  );
+  protected readonly conflictCount = computed(() => conflictCount(this.store.conflicts()));
+  protected readonly isBlocking = isBlocking;
   protected readonly vehicleCount = computed(() => plural(this.store.vehicles().length, 'vehicle'));
   protected readonly conflictNodes = computed(() => new Set(this.store.conflictNodeIds()));
   protected readonly trackVehicle = (_index: number, vehicle: VehicleState) => vehicle.vehicleId;

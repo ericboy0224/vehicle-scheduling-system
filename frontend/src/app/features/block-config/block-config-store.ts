@@ -11,6 +11,7 @@ import {
 } from '../../data-access/gateways/blocks-gateway';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
 import { reloadOnReconnect } from '../../data-access/stores/reload-on-reconnect';
+import { hasBlockingConflict } from '../../shared/conflict-list/conflict-list';
 
 export { maxTraversalTimeS, minTraversalTimeS };
 
@@ -130,7 +131,7 @@ export class BlockConfigStore {
 
   readonly canApply = computed(() => {
     const impact = this.impact();
-    return impact?.state === 'checked' && impact.dryRun.conflicts.length === 0;
+    return impact?.state === 'checked' && !hasBlockingConflict(impact.dryRun.conflicts);
   });
 
   reload(): void {

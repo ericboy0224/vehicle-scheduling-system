@@ -13,6 +13,7 @@ import {
   occupancy,
   services,
   timed,
+  yardReturn,
 } from './schedule-viewer-fixtures';
 import { ScheduleViewerPage } from './schedule-viewer-page';
 import { nowIntervalMs } from '../../shared/gantt-chart/gantt-chart-state';
@@ -600,6 +601,40 @@ describe('ScheduleViewerPage', () => {
     expect(element.querySelector('button.bar.conflict')?.getAttribute('aria-label')).toBe(
       '#103 Y → P2A, V1, 08:20:00 to 08:23:30, has a conflict',
     );
+  });
+
+  it('should show a yellow banner when the schedule has only a warning', async () => {
+    await answer();
+    conflicts.reads[0].resolve([yardReturn]);
+    await settle();
+    const banner = element.querySelector('.conflict-banner');
+    expect(banner?.classList).toContain('warning');
+    expect(banner?.getAttribute('role')).toBe('status');
+    expect(
+      Array.from(banner?.children ?? []).map((row) => row.textContent?.replace(/\s+/g, ' ').trim()),
+    ).toEqual([
+      '1 warning in the schedule',
+      `⚠ Yard return warning: ${yardReturn.message}`,
+      'A warning does not block a save. Check it in the Schedule Editor.',
+    ]);
+  });
+
+  it('should count conflicts and warnings apart in a red banner', async () => {
+    await answer();
+    conflicts.reads[0].resolve([occupancy, yardReturn]);
+    await settle();
+    const banner = element.querySelector('.conflict-banner');
+    expect(banner?.classList).not.toContain('warning');
+    expect(banner?.getAttribute('role')).toBe('alert');
+    expect(
+      Array.from(banner?.children ?? []).map((row) => row.textContent?.replace(/\s+/g, ' ').trim()),
+    ).toEqual([
+      '1 conflict and 1 warning in the schedule',
+      `Occupancy conflict: ${occupancy.message}`,
+      `⚠ Yard return warning: ${yardReturn.message}`,
+      'Fix the conflict in the Schedule Editor. A warning does not block a save.',
+    ]);
+    expect(banner?.querySelectorAll('.warning-row')).toHaveLength(1);
   });
 
   it('should read the conflicts again on a schedule event', async () => {

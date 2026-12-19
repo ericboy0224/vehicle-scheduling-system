@@ -70,6 +70,12 @@
   font-size: 12px;
 }
 
+.banner.warning {
+  border-color: #b7791f;
+  background: #fff8e1;
+  color: #4a3600;
+}
+
 .banner.changed {
   order: -1;
   border-color: #0b57d0;

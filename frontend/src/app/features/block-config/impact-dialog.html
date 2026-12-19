@@ -122,8 +122,11 @@
         </div>
       } @else {
         <div class="conflicts">
-          <div class="conflict-count">
-            {{ plural(impact.dryRun.conflicts.length, 'new conflict') }}
+          <div
+            class="conflict-count"
+            [class.warning]="!hasBlockingConflict(impact.dryRun.conflicts)"
+          >
+            {{ conflictCount(impact.dryRun.conflicts, 'new ') }}
           </div>
           <app-conflict-list
             [conflicts]="impact.dryRun.conflicts"
@@ -144,7 +147,7 @@
     {{ cell.after }}
   }
 </ng-template>
-@if (impact?.state === 'checked' && impact.dryRun.conflicts.length > 0) {
+@if (impact?.state === 'checked' && hasBlockingConflict(impact.dryRun.conflicts)) {
   <p class="blocked">
     You cannot apply, because the changes add new conflicts. Change the drafts, then submit again.
   </p>

@@ -22,14 +22,24 @@
   }
 
   @if (store.conflictList().length > 0) {
-    <div class="conflict-banner" role="alert">
-      <b class="conflict-count"
-        >{{ plural(store.conflictList().length, 'conflict') }} in the schedule</b
-      >
+    @let warningOnly = bannerErrorCount() === 0;
+    <div
+      class="conflict-banner"
+      [class.warning]="warningOnly"
+      [attr.role]="warningOnly ? 'status' : 'alert'"
+    >
+      <b class="conflict-count">{{ bannerCount() }} in the schedule</b>
       @for (conflict of store.conflictList(); track $index) {
-        <span>{{ conflictTitles[conflict.kind] }}: {{ conflict.message }}</span>
+        @if (isBlocking(conflict)) {
+          <span>{{ conflictTitles[conflict.kind] }}: {{ conflict.message }}</span>
+        } @else {
+          <span class="warning-row"
+            ><b><span aria-hidden="true">⚠ </span>{{ conflictTitles[conflict.kind] }}</b
+            >: {{ conflict.message }}</span
+          >
+        }
       }
-      <span class="conflict-hint">Fix them in the Schedule Editor.</span>
+      <span class="conflict-hint">{{ bannerHint() }}</span>
     </div>
   }
 
