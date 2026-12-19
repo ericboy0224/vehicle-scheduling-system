@@ -231,11 +231,11 @@ describe('ScheduleViewerPage', () => {
       'Service 101 · V1 · 9 path nodes (5 blocks, 3 platforms) Computed from start time 08:00:00',
     );
     expect(rows('tr.detail-row tbody tr').slice(0, 3)).toEqual([
-      '0 Y Yard — 08:00:00',
-      '1 B1 Block · 30 s 08:00:00 08:00:30',
-      '2 P1A Stop 60 s 08:00:30 08:01:30',
+      '1 Y Yard — 08:00:00',
+      '2 B1 Block · 30 s 08:00:00 08:00:30',
+      '3 P1A Stop 60 s 08:00:30 08:01:30',
     ]);
-    expect(rows('tr.detail-row tbody tr')[8]).toBe('8 P3A Stop 60 s 08:04:30 08:05:30');
+    expect(rows('tr.detail-row tbody tr')[8]).toBe('9 P3A Stop 60 s 08:04:30 08:05:30');
     expect(text(details[1].querySelector('.detail-head b'))).toContain('Service 201');
     expect(element.querySelectorAll('tr.service.selected')).toHaveLength(1);
     expect(serviceRow(101).classList).toContain('selected');

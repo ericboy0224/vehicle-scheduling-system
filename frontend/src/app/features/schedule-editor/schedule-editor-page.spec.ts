@@ -302,7 +302,15 @@ describe('ScheduleEditorPage', () => {
     });
     fixture.detectChanges();
     expect(text(drawer())).toContain('dep 08:10:15');
-    expect(text(drawer())).toContain('08:10:15–10:45');
+    expect(
+      Array.from(drawer().querySelectorAll('tbody tr')).map((row) =>
+        Array.from(row.querySelectorAll('td')).map(text).join(' | '),
+      ),
+    ).toEqual([
+      '1 | Y | yard | dep 08:10:15',
+      '2 | B1 | block · 30 s | 08:10:15 – 08:10:45',
+      '3 | P1A | s | 08:10:45 – 08:11:45',
+    ]);
     expect(text(drawer())).toContain('✓ No new conflicts · ends 08:11:45 at P1A');
     expect(button('Save', drawer()).disabled).toBe(false);
 

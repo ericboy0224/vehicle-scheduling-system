@@ -85,16 +85,13 @@ function computedTime(row: PathRow, index: number, last: number): string {
   }
   const arrival = clock(row.timed.arrival_s);
   const departure = clock(row.timed.departure_s);
-  if (row.kind === 'block') {
-    return `${arrival}–${departure.slice(3)}`;
-  }
   if (row.kind === 'yard' && index === 0) {
     return `dep ${departure}`;
   }
   if (row.kind === 'yard' && index === last) {
     return `arr ${arrival}`;
   }
-  return `${arrival} → ${departure.slice(3)}`;
+  return `${arrival} – ${departure}`;
 }
 
 @Component({

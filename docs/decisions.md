@@ -597,6 +597,7 @@ On 2026-12-19 a full QA pass found 34 findings. The coordinator chose a fix for 
 10. QA-17: The edit drawer shows no service ID hint and no vehicle hint, because the service has its ID and its vehicle.
 11. QA-09: The path builder offers only the yard and the platforms as the first node (D-33 item 2). The backend check stays.
 12. QA-13: An error box does not repeat a field error with the same message as the error.
+13. QA-14, QA-15: The # column of a path table counts from 1. The Computed column of the service drawer shows each time in full, as "08:10:15 – 08:10:45", like the bar card.
 
 Reason: A user must not lose the typed input of a service with no question (D-22). A page must not wait for Try again after the backend comes back (Q-31). A preview must not disappear with no reason. Every new conflict blocks a save, so a button that always fails must not be offered. The Impact holds the service time changes, so the user must see them before an apply.
 
