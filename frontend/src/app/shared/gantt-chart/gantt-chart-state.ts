@@ -48,6 +48,8 @@ export const outsideFont = "500 11px 'Roboto Mono', monospace";
 export const outsidePaddingPx = 4;
 export const outsideBorderPx = 1;
 export const outsideMarginPx = 3;
+export const minBarSpacePx = 2;
+export const minFillPx = 3;
 export const zoomFillShare = 0.8;
 const overviewLabelSteps = [3600, 7200, 10800, 21600];
 const maxOverviewLabels = 8;
@@ -75,6 +77,7 @@ export interface Bar<T extends ChartService> {
   hitWidth: number;
   outside: OutsideLabel | null;
   readable: boolean;
+  yard: boolean;
 }
 
 export interface YardGap {
@@ -199,7 +202,10 @@ export function hitArea(left: number, width: number, freeBefore: number, freeAft
 
 export function gapLabel(waitS: number, widthPx: number): string {
   const minutes = Math.floor(waitS / 60);
-  const texts = [`Yard ${duration(waitS)}`, ...(minutes > 0 ? [`${minutes}m`] : [])];
+  const texts = [
+    `Yard ${duration(waitS)}`,
+    ...(minutes > 0 ? [`Yard ${minutes}m`, `${minutes}m`] : []),
+  ];
   return texts.find((text) => fits(text, gapFont, gapPaddingPx + gapBorderPx, widthPx)) ?? '';
 }
 
@@ -243,6 +249,59 @@ function outsideWidth(text: string): number {
   return textWidth(text, outsideFont) + 2 * (outsidePaddingPx + outsideBorderPx);
 }
 
+interface Place {
+  left: number;
+  width: number;
+}
+
+interface FreeSpace {
+  left: number;
+  right: number;
+  insetLeft: number;
+  insetRight: number;
+}
+
+export function spacedPlaces(places: readonly Place[], trackWidth: number): Place[] {
+  const drawn = places.map((place) => ({ ...place }));
+  drawn.slice(1).forEach((next, index) => {
+    const previous = drawn[index];
+    const space = next.left - previous.left - previous.width;
+    if (space < 0 || space >= minBarSpacePx) {
+      return;
+    }
+    const need = minBarSpacePx - space;
+    if (previous.width < next.width) {
+      const before = index === 0 ? 0 : drawn[index - 1].left + drawn[index - 1].width;
+      const room = Math.max(previous.left - before - (index === 0 ? 0 : minBarSpacePx), 0);
+      const shift = Math.min(Math.max(minFillPx - (previous.width - need), 0), room);
+      previous.left -= shift;
+      previous.width += shift - need;
+    } else {
+      const after = drawn[index + 2]?.left ?? trackWidth;
+      const end = next.left + next.width;
+      const room = Math.max(after - end - (index + 2 < drawn.length ? minBarSpacePx : 0), 0);
+      const shift = Math.min(Math.max(minFillPx - (next.width - need), 0), room);
+      next.left += need;
+      next.width += shift - need;
+    }
+  });
+  return drawn;
+}
+
+function placePill(space: FreeSpace, width: number, side: 'start' | 'end'): number | null {
+  const room = space.right - space.left - space.insetLeft - space.insetRight;
+  if (room < width + 2 * outsideMarginPx) {
+    return null;
+  }
+  if (side === 'start') {
+    const left = space.left + space.insetLeft + outsideMarginPx;
+    space.insetLeft += width + outsideMarginPx;
+    return left;
+  }
+  space.insetRight += width + outsideMarginPx;
+  return space.right - space.insetRight;
+}
+
 function buildLane<T extends ChartService>(
   vehicleId: string,
   services: T[],
@@ -250,74 +309,72 @@ function buildLane<T extends ChartService>(
   trackWidth: number,
   pxPerS: number,
 ): Lane<T> {
-  const position = (fromS: number, toS: number) => ({
-    left: (fromS - range.startS) * pxPerS,
-    width: (toS - fromS) * pxPerS,
-  });
-  const places = services.map((service) => position(service.start_s, service.end_s));
-  const gaps: (YardGap | null)[] = services.slice(1).map((next, index) => {
-    const previous = services[index];
-    const waitS = next.start_s - previous.end_s;
-    const inYard = isYard(previous.path[previous.path.length - 1].node_id);
-    if (!inYard || !isYard(next.path[0].node_id) || waitS <= 0) {
+  const places = spacedPlaces(
+    services.map((service) => ({
+      left: (service.start_s - range.startS) * pxPerS,
+      width: (service.end_s - service.start_s) * pxPerS,
+    })),
+    trackWidth,
+  );
+  const spaces: FreeSpace[] = [...places, null].map((place, index) => ({
+    left: index === 0 ? 0 : places[index - 1].left + places[index - 1].width,
+    right: place?.left ?? trackWidth,
+    insetLeft: 0,
+    insetRight: 0,
+  }));
+  const labels = services.map((service, index) => barLabel(service, places[index].width));
+  const outsides = services.map((service, index): OutsideLabel | null => {
+    if (labels[index] !== '') {
       return null;
     }
-    const place = position(previous.end_s, next.start_s);
-    return {
-      key: `${barKey(previous)}-${barKey(next)}`,
-      waitS,
-      label: '',
-      ...place,
-      insetLeft: 0,
-      insetRight: 0,
-    };
+    const text = shortLabel(service);
+    const width = outsideWidth(text);
+    const left =
+      placePill(spaces[index], width, 'end') ?? placePill(spaces[index + 1], width, 'start');
+    return left === null ? null : { text, width, left };
+  });
+  const gaps = services.slice(1).flatMap((next, index): YardGap[] => {
+    const previous = services[index];
+    const space = spaces[index + 1];
+    const waitS = next.start_s - previous.end_s;
+    const inYard = isYard(previous.path[previous.path.length - 1].node_id);
+    if (!inYard || !isYard(next.path[0].node_id) || waitS <= 0 || space.right <= space.left) {
+      return [];
+    }
+    const width = space.right - space.left;
+    return [
+      {
+        key: `${barKey(previous)}-${barKey(next)}`,
+        waitS,
+        label: gapLabel(waitS, width - space.insetLeft - space.insetRight),
+        left: space.left,
+        width,
+        insetLeft: space.insetLeft,
+        insetRight: space.insetRight,
+      },
+    ];
   });
   const bars = services.map((service, index): Bar<T> => {
     const place = places[index];
-    const label = barLabel(service, place.width);
     const end = place.left + place.width;
-    const previousEnd = index === 0 ? 0 : places[index - 1].left + places[index - 1].width;
-    const nextStart = index === services.length - 1 ? trackWidth : places[index + 1].left;
-    const freeBefore = Math.max(index === 0 ? place.left : (place.left - previousEnd) / 2, 0);
+    const before = spaces[index];
+    const after = spaces[index + 1];
+    const freeBefore = Math.max(index === 0 ? place.left : (place.left - before.left) / 2, 0);
     const freeAfter = Math.max(
-      index === services.length - 1 ? nextStart - end : (nextStart - end) / 2,
+      index === services.length - 1 ? trackWidth - end : (after.right - end) / 2,
       0,
     );
-    let outside: OutsideLabel | null = null;
-    if (label === '') {
-      const text = shortLabel(service);
-      const width = outsideWidth(text);
-      const gapBefore = index > 0 ? gaps[index - 1] : null;
-      const gapAfter = gaps[index] ?? null;
-      const room = (gap: YardGap) => gap.width - gap.insetLeft - gap.insetRight - outsideMarginPx;
-      if (gapBefore && room(gapBefore) >= width + outsideMarginPx) {
-        gapBefore.insetRight += width + outsideMarginPx;
-        outside = { text, width, left: place.left - outsideMarginPx - width };
-      } else if (gapAfter && room(gapAfter) >= width + outsideMarginPx) {
-        gapAfter.insetLeft += width + outsideMarginPx;
-        outside = { text, width, left: end + outsideMarginPx };
-      }
-    }
-    const bar = { label, ...place, outside };
+    const bar = { label: labels[index], ...place, outside: outsides[index] };
     return {
       key: barKey(service),
       service,
       ...bar,
       ...hitArea(place.left, place.width, freeBefore, freeAfter),
       readable: isReadable(bar),
+      yard: kindWord(service) !== 'Loop',
     };
   });
-  return {
-    vehicleId,
-    services,
-    bars,
-    gaps: gaps
-      .filter((gap) => gap !== null)
-      .map((gap) => ({
-        ...gap,
-        label: gapLabel(gap.waitS, gap.width - gap.insetLeft - gap.insetRight),
-      })),
-  };
+  return { vehicleId, services, bars, gaps };
 }
 
 export function buildLanes<T extends ChartService>(

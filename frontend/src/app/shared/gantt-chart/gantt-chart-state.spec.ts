@@ -152,8 +152,8 @@ describe('GanttChartState', () => {
     expect(hitArea(100, 48, 0, 0)).toEqual({ hitLeft: 100, hitWidth: 48 });
     answer(shortServices);
     const [loop, yardIn, yardOut] = chart.lanes()[0].bars;
-    expect(yardIn.hitLeft).toBeCloseTo(loop.left + loop.width);
-    expect(yardIn.hitWidth).toBeCloseTo(21);
+    expect(yardIn.hitLeft).toBeCloseTo(loop.left + loop.width + 1);
+    expect(yardIn.hitWidth).toBeCloseTo(20);
     expect(yardIn.hitLeft + yardIn.hitWidth).toBeLessThanOrEqual(yardOut.hitLeft);
     chart.setZoom(15);
     const [, wideIn, wideOut] = chart.lanes()[0].bars;

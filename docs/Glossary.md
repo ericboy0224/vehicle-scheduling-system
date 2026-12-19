@@ -114,7 +114,7 @@ This file is the single source of names for documents and code. One concept has 
 | Selected bar | The one bar of the Gantt chart that a user picked with a click, a key, or an open table row. It has a dark fill and a blue ring (D-37). | `highlighted bar` |
 | Readable bar | A bar that is at least 12 px wide and shows its label inside it or as an outside label (D-37). | |
 | Bar card | The card beside the selected bar with the service, its path and stop times, its conflicts, and actions. At 400 px it is a bottom sheet (D-37). | `bar popup` |
-| Outside label | The service ID of a short bar in a small white pill in the yard gap beside the bar (D-37). | |
+| Outside label | The service ID of a short bar in a small white pill in the free space beside the bar (D-37, D-40). | |
 | Hit area | The part of the Gantt chart that a click on one bar and its focus ring cover. It is at least 24 px wide (D-37). | |
 | Zoom step | One of the three scales of the Gantt chart, named by the time between ticks: 30 min, 15 min, or 5 min. | `zoom level` |
 | Follow-now | The Gantt chart mode that keeps the current time line at one place and scrolls the chart as time moves. | `auto scroll`, `live mode` |
