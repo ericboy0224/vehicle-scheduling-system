@@ -278,7 +278,7 @@ describe('ScheduleViewerPage', () => {
     expect(text(card()?.querySelector('.no-conflicts') ?? null)).toBe('No conflicts');
     expect(Array.from(card()?.querySelectorAll('.actions button') ?? []).map(text)).toEqual([
       'Show in table',
-      'Open in Schedule Editor',
+      'Edit service',
       'Zoom to service',
     ]);
     await click(bar(103));
@@ -404,7 +404,7 @@ describe('ScheduleViewerPage', () => {
     await answer();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     await click(bar(201));
-    await click(button('Open in Schedule Editor'));
+    await click(button('Edit service'));
     expect(navigate).toHaveBeenCalledWith(['/schedule-editor'], {
       queryParams: { q: 201, edit: 201 },
     });
@@ -454,7 +454,11 @@ describe('ScheduleViewerPage', () => {
     await click(bar(201));
     expect(text(sheet()?.querySelector('.head') ?? null)).toContain('#201');
     const handle = document.querySelector('.bar-card-sheet .sheet-handle') as HTMLElement;
-    handle.dispatchEvent(new PointerEvent('pointerdown', { clientY: 100, bubbles: true }));
+    const capture = vi.spyOn(handle, 'setPointerCapture').mockImplementation(() => undefined);
+    handle.dispatchEvent(
+      new PointerEvent('pointerdown', { clientY: 100, pointerId: 7, bubbles: true }),
+    );
+    expect(capture).toHaveBeenCalledWith(7);
     handle.dispatchEvent(new PointerEvent('pointerup', { clientY: 200, bubbles: true }));
     await settle();
     await settle();

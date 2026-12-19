@@ -92,7 +92,7 @@ export class ScheduleViewerPage {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly cardActions = [
     { name: 'table', label: 'Show in table' },
-    { name: 'editor', label: 'Open in Schedule Editor' },
+    { name: 'editor', label: 'Edit service' },
   ];
   protected readonly clock = clock;
   protected readonly conflictTitles = conflictTitles;

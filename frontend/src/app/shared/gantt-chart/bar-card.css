@@ -164,6 +164,8 @@
 .actions .mat-mdc-button-base {
   height: 32px;
   padding: 0 8px;
+  --mat-button-text-label-text-size: 13.5px;
+  --mat-button-outlined-label-text-size: 13.5px;
 }
 
 .actions .last {

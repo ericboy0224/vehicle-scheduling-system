@@ -271,6 +271,7 @@ export class GanttChart implements OnChanges {
 
   protected startSheetDrag(event: PointerEvent): void {
     this.sheetDragY = event.clientY;
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   }
 
   protected endSheetDrag(event: PointerEvent): void {

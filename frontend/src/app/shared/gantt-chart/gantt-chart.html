@@ -182,6 +182,7 @@
       aria-hidden="true"
       (pointerdown)="startSheetDrag($event)"
       (pointerup)="endSheetDrag($event)"
+      (pointercancel)="endSheetDrag($event)"
     ></div>
     <app-bar-card
       [service]="selectedBar.service"
