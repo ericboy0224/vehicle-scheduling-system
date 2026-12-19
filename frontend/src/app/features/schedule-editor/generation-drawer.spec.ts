@@ -191,6 +191,18 @@ describe('Generation drawer', () => {
     await reply('GET', minimumUrl, { minimum_interval_s: 140 });
   }
 
+  it('should guard a route change and a reload while the generation input has a change', async () => {
+    await openDrawer();
+    const unload = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect([fixture.componentInstance.unsavedCount(), unload()]).toEqual([0, false]);
+    await type('interval-minutes', '6');
+    expect([fixture.componentInstance.unsavedCount(), unload()]).toEqual([1, true]);
+  });
+
   async function previewWith(body: GenerationPreview) {
     await click('Preview', drawer());
     return reply('POST', dryRunUrl, body, 200, 'a-0');

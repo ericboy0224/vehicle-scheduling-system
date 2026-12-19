@@ -139,7 +139,10 @@ export class ScheduleEditorPage {
   private readonly route = inject(ActivatedRoute);
   readonly store = inject(ScheduleEditorStore);
   readonly generation = inject(GenerationStore);
-  readonly unsavedCount = computed(() => (this.store.hasChange() ? 1 : 0));
+  private readonly drawerChanged = computed(
+    () => this.store.hasChange() || (this.generation.open() && this.generation.hasChange()),
+  );
+  readonly unsavedCount = computed(() => (this.drawerChanged() ? 1 : 0));
   protected readonly clock = clock;
   protected readonly plural = plural;
   protected readonly maxQueryLength = maxQueryLength;
@@ -290,7 +293,7 @@ export class ScheduleEditorPage {
   }
 
   protected warnBeforeUnload(event: BeforeUnloadEvent): void {
-    if (this.store.hasChange()) {
+    if (this.drawerChanged()) {
       event.preventDefault();
     }
   }

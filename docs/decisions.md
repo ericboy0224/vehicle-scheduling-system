@@ -612,6 +612,7 @@ On 2026-12-19 a full QA pass found 34 findings. The coordinator chose a fix for 
 25. QA-30: Each Material button and each button toggle shows a 2 px dark focus ring on keyboard focus, like a bar of the Gantt chart.
 26. QA-34: The track map makes no selection announcement of its own. Each page announces the result of a click, such as "Added B1. The path has 2 nodes."
 27. QA-24: When the schedule events connection fails, a status line under the navigation bar says "Live updates stopped. The page shows the last loaded data and connects again by itself." It goes away when the connection opens again. This changes D-24 only for the live updates. The health check stays hidden state. QA-16 did not happen again in the clean run at 1440 x 900: with the vehicle list open, one click on Y added Y. No fix is made for it.
+28. Light review of batches A to C: The leave guard of the Schedule Editor also asks when the Generation drawer has a changed input, as Escape does (D-31).
 
 Reason: A user must not lose the typed input of a service with no question (D-22). A page must not wait for Try again after the backend comes back (Q-31). A preview must not disappear with no reason. Every new conflict blocks a save, so a button that always fails must not be offered. The Impact holds the service time changes, so the user must see them before an apply.
 
