@@ -8,7 +8,7 @@ import {
   MatDialogTitle,
 } from '@angular/material/dialog';
 import { plural } from '../../shared/plural';
-import { ConflictList } from './conflict-list';
+import { ConflictList } from '../../shared/conflict-list/conflict-list';
 import { GenerationStore } from './generation-store';
 
 @Component({

@@ -195,7 +195,7 @@
 
     @if (preview.conflicts.length > 0) {
       <div class="conflicts">
-        <app-conflict-list [conflicts]="preview.conflicts" />
+        <app-conflict-list [conflicts]="preview.conflicts" [conflictTitles]="conflictTitles" />
       </div>
       <p class="hint">
         The result has a conflict, so you cannot apply it. Change the interval or the window, then

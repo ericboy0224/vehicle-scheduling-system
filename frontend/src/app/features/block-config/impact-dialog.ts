@@ -18,27 +18,16 @@ import {
   MatRowDef,
   MatTable,
 } from '@angular/material/table';
-import { type Conflict } from '../../data-access/gateways/blocks-gateway';
+import { conflictTitles } from '../../data-access/gateways/conflicts-gateway';
+import { ConflictList } from '../../shared/conflict-list/conflict-list';
 import { plural } from '../../shared/plural';
 import { BlockConfigStore } from './block-config-store';
 
-const conflictTitles: Record<Conflict['kind'], string> = {
-  overlap: 'Overlap conflict',
-  continuity: 'Continuity conflict',
-  occupancy: 'Occupancy conflict',
-  low_battery: 'Low-battery conflict',
-  insufficient_charge: 'Insufficient-charge conflict',
-};
-
-function listWords(words: string[]): string {
-  if (words.length <= 2) {
-    return words.join(' and ');
-  }
-  return `${words.slice(0, -1).join(', ')}, and ${words[words.length - 1]}`;
-}
+export const listLimit = 8;
 
 @Component({
   imports: [
+    ConflictList,
     MatButton,
     MatCell,
     MatCellDef,
@@ -63,7 +52,24 @@ export class ImpactDialog {
   protected readonly store = inject(BlockConfigStore);
   protected readonly plural = plural;
   protected readonly conflictTitles = conflictTitles;
+  protected readonly listLimit = listLimit;
   protected readonly columns = ['block', 'now', 'next', 'difference'];
+
+  protected readonly lead = computed(() => {
+    const impact = this.store.impact();
+    if (impact === null || impact.state === 'failed') {
+      return null;
+    }
+    if (!impact.applyFailed) {
+      return 'Nothing is saved yet. Apply saves all changes together, or none of them.';
+    }
+    if (impact.state === 'checking') {
+      return 'Nothing was saved. The schedule changed after the check, so the impact is checked again.';
+    }
+    return impact.dryRun.conflicts.length > 0
+      ? 'Nothing was saved. The schedule changed after the check, and the changes now add new conflicts.'
+      : 'Nothing was saved. The schedule changed after the check. Read the new impact, then apply again.';
+  });
 
   protected readonly rows = computed(() => {
     const savedTimes = this.store.savedTimes();
@@ -79,12 +85,6 @@ export class ImpactDialog {
       };
     });
   });
-
-  protected conflictBlocks(conflict: Conflict): string {
-    return conflict.block_ids.length > 1
-      ? `${listWords(conflict.block_ids)} together`
-      : listWords(conflict.block_ids);
-  }
 
   protected async apply(): Promise<void> {
     this.dialogRef.disableClose = true;

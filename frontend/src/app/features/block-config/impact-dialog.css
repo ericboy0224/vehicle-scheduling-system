@@ -65,18 +65,10 @@ mat-dialog-content {
   margin-top: 4px;
 }
 
-.result,
-.conflicts {
+.result {
   display: flex;
   flex-direction: column;
-}
-
-.result {
   gap: 16px;
-}
-
-.conflicts {
-  gap: 8px;
 }
 
 .changes {
@@ -140,45 +132,12 @@ th {
 }
 
 .conflict-count {
+  margin-bottom: 12px;
   background: #ffdad6;
   color: #410002;
   border-radius: 8px;
   padding: 10px 14px;
   font-weight: 500;
-}
-
-.conflict {
-  border: 1px solid #ffb4ab;
-  border-left: 4px solid #ba1a1a;
-  border-radius: 8px;
-  padding: 10px 12px;
-}
-
-.conflict-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  align-items: center;
-}
-
-.conflict-kind {
-  font-size: 12px;
-  font-weight: 700;
-  color: #ba1a1a;
-  text-transform: uppercase;
-}
-
-.conflict-blocks {
-  font-size: 12px;
-  color: #44474e;
-  background: #f0f1f5;
-  border-radius: 4px;
-  padding: 1px 6px;
-}
-
-.conflict-message {
-  font-size: 14px;
-  margin-top: 4px;
 }
 
 mat-dialog-actions {

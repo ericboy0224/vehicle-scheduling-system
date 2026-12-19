@@ -29,7 +29,7 @@ import { isYard } from '../../domain/track-graph';
 import { clock, intervalText } from '../../shared/clock';
 import { GanttChart } from '../../shared/gantt-chart/gantt-chart';
 import { plural } from '../../shared/plural';
-import { ConflictList } from './conflict-list';
+import { ConflictList } from '../../shared/conflict-list/conflict-list';
 import { GenerationStore } from './generation-store';
 import { ReplaceDialog } from './replace-dialog';
 import { provideClockDateAdapter } from './service-drawer';

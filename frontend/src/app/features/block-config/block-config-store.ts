@@ -22,14 +22,21 @@ export interface BlockRow {
 }
 
 export type ImpactState =
-  | { state: 'checking'; changes: TraversalTimeChange[] }
-  | { state: 'checked' | 'applying'; changes: TraversalTimeChange[]; dryRun: Impact }
+  | { state: 'checking'; changes: TraversalTimeChange[]; applyFailed?: true }
+  | {
+      state: 'checked' | 'applying';
+      changes: TraversalTimeChange[];
+      dryRun: Impact;
+      applyFailed?: true;
+    }
   | {
       state: 'failed';
       changes: TraversalTimeChange[];
       step: 'check' | 'apply';
       error: ErrorResponse;
     };
+
+const newConflictCode = 'new_conflict';
 
 export const staleImpactError: ErrorResponse = {
   code: 'stale_impact',
@@ -150,22 +157,9 @@ export class BlockConfigStore {
     if (!this.canSubmit()) {
       return;
     }
-    const changes = this.changes();
-    const checking: ImpactState = { state: 'checking', changes };
     this.savedBlockIds.set([]);
     this.impactBaseline.set(this.savedTimes());
-    this.impactState.set(checking);
-    try {
-      const dryRun = await this.gateway.dryRun(changes);
-      this.replaceImpact(checking, { state: 'checked', changes, dryRun });
-    } catch (error) {
-      this.replaceImpact(checking, {
-        state: 'failed',
-        changes,
-        step: 'check',
-        error: toErrorResponse(error),
-      });
-    }
+    await this.check({ state: 'checking', changes: this.changes() });
   }
 
   async apply(): Promise<void> {
@@ -182,17 +176,37 @@ export class BlockConfigStore {
       this.savedBlockIds.set(checked.changes.map((change) => change.block_id));
       this.replaceImpact(applying, null);
     } catch (error) {
+      const failure = toErrorResponse(error);
+      if (failure.code === newConflictCode && this.impactState() === applying) {
+        await this.check({ state: 'checking', changes: checked.changes, applyFailed: true });
+        return;
+      }
       this.replaceImpact(applying, {
         state: 'failed',
         changes: checked.changes,
         step: 'apply',
-        error: toErrorResponse(error),
+        error: failure,
       });
     }
   }
 
   cancel(): void {
     this.impactState.set(null);
+  }
+
+  private async check(checking: ImpactState & { state: 'checking' }): Promise<void> {
+    this.impactState.set(checking);
+    try {
+      const dryRun = await this.gateway.dryRun(checking.changes);
+      this.replaceImpact(checking, { ...checking, state: 'checked', dryRun });
+    } catch (error) {
+      this.replaceImpact(checking, {
+        state: 'failed',
+        changes: checking.changes,
+        step: 'check',
+        error: toErrorResponse(error),
+      });
+    }
   }
 
   private replaceImpact(expected: ImpactState, next: ImpactState | null): void {

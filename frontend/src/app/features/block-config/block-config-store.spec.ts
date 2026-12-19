@@ -246,6 +246,38 @@ describe('BlockConfigStore', () => {
     expect(store.savedBlockIds()).toEqual([]);
   });
 
+  it('should run the dry run again when the apply finds a new conflict', async () => {
+    store.setDraft('B1', 45);
+    await store.submit();
+    const newConflict = {
+      kind: 'overlap' as const,
+      message: 'Service 1 and service 2 of V1 overlap.',
+      service_ids: [1, 2],
+      vehicle_ids: ['V1'],
+      node_ids: ['B1'],
+      start_s: 28800,
+      end_s: 28810,
+      block_ids: ['B1'],
+    };
+    gateway.change = (changes) => {
+      gateway.changeCalls.push(changes);
+      gateway.conflicts = [newConflict];
+      return Promise.reject({
+        code: 'new_conflict',
+        message: 'The change adds a new conflict. Service 1 and service 2 of V1 overlap.',
+        field_errors: [],
+      });
+    };
+    await store.apply();
+    await vi.waitFor(() => expect(store.impact()?.state).toBe('checked'));
+    const impact = store.impact();
+    expect(impact?.state === 'checked' && impact.applyFailed).toBe(true);
+    expect(impact?.state === 'checked' && impact.dryRun.conflicts).toEqual([newConflict]);
+    expect(gateway.dryRunCalls).toHaveLength(2);
+    expect(store.canApply()).toBe(false);
+    expect(store.changes()).toHaveLength(1);
+  });
+
   it('should load the blocks once for the first schedule event and again for a new version', async () => {
     version.set('a-0');
     TestBed.tick();

@@ -1,9 +1,9 @@
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialogRef } from '@angular/material/dialog';
-import { type TraversalTimeChange } from '../../data-access/gateways/blocks-gateway';
+import { type Conflict, type TraversalTimeChange } from '../../data-access/gateways/blocks-gateway';
 import { BlockConfigStore, type ImpactState } from './block-config-store';
-import { ImpactDialog } from './impact-dialog';
+import { ImpactDialog, listLimit } from './impact-dialog';
 
 const changes: TraversalTimeChange[] = [
   { block_id: 'B3', traversal_time_s: 45 },
@@ -62,49 +62,55 @@ describe('ImpactDialog', () => {
     expect(close).toHaveBeenCalled();
   });
 
-  it('should name each conflict kind and the blocks that cause it', async () => {
+  function conflict(index: number): Conflict {
+    return {
+      kind: index % 2 === 0 ? 'low_battery' : 'insufficient_charge',
+      message: `Conflict ${index}.`,
+      service_ids: [index],
+      vehicle_ids: ['V1'],
+      node_ids: ['B3'],
+      start_s: 28800,
+      end_s: 28830,
+      block_ids: ['B3'],
+    };
+  }
+
+  it('should list each conflict as one row of the shared conflict list, up to the limit', async () => {
+    const conflicts = Array.from({ length: listLimit + 3 }, (_, index) => conflict(index));
     const element = await render({
       state: 'checked',
       changes,
-      dryRun: {
-        changes,
-        services: [],
-        conflicts: [
-          {
-            kind: 'low_battery',
-            message: 'Low.',
-            service_ids: [1],
-            vehicle_ids: ['V1'],
-            node_ids: ['B3'],
-            start_s: 28800,
-            end_s: 28830,
-            block_ids: [],
-          },
-          {
-            kind: 'insufficient_charge',
-            message: 'Short.',
-            service_ids: [2],
-            vehicle_ids: ['V2'],
-            node_ids: ['Y'],
-            start_s: 28800,
-            end_s: 28800,
-            block_ids: ['B3', 'B5', 'B9'],
-          },
-        ],
-      },
+      dryRun: { changes, services: [], conflicts },
     });
-    const conflicts = Array.from(element.querySelectorAll('.conflict'), (conflict) =>
-      Array.from(conflict.querySelectorAll('span, .conflict-message'), text),
-    );
-    expect(conflicts).toEqual([
-      ['Low-battery conflict', 'Low.'],
-      ['Insufficient-charge conflict', 'B3, B5, and B9 together', 'Short.'],
+    expect(text(element.querySelector('.conflict-count') as Element)).toBe('11 new conflicts');
+    const rows = Array.from(element.querySelectorAll('app-conflict-list .failure'), text);
+    expect(rows).toHaveLength(listLimit);
+    expect(rows.slice(0, 2)).toEqual([
+      'Low-battery conflict: Conflict 0.',
+      'Insufficient-charge conflict: Conflict 1.',
     ]);
+    expect(text(element.querySelector('app-conflict-list .more') as Element)).toBe('and 3 more');
     expect(buttons(element).map(text)).toEqual(['Cancel', 'Apply 2 changes']);
     expect(buttons(element)[1].disabled).toBe(true);
     expect(text(element.querySelector('.blocked') as Element)).toBe(
       'You cannot apply, because the changes add new conflicts. Change the drafts, then submit again.',
     );
+  });
+
+  it('should say Apply failed and that nothing was saved after the check ran again', async () => {
+    const element = await render({
+      state: 'checked',
+      changes,
+      applyFailed: true,
+      dryRun: { changes, services: [], conflicts: [conflict(0)] },
+    });
+    expect(text(element.querySelector('h2') as Element)).toBe('Apply failed');
+    expect(text(element.querySelector('.lead') as Element)).toBe(
+      'Nothing was saved. The schedule changed after the check, and the changes now add new conflicts.',
+    );
+    expect(text(element)).not.toContain('Nothing is saved yet');
+    expect(element.querySelectorAll('app-conflict-list .failure')).toHaveLength(1);
+    expect(buttons(element)[1].disabled).toBe(true);
   });
 
   it('should apply and close the dialog', async () => {
@@ -154,6 +160,7 @@ describe('ImpactDialog', () => {
     expect(text(element)).toContain('The request is not valid.');
     expect(text(element)).toContain('changes.0.traversal_time_s: Too large.');
     expect(text(element)).toContain('Nothing was saved. Your changes are still on the page.');
+    expect(text(element)).not.toContain('Nothing is saved yet');
     expect(buttons(element).map(text)).toEqual(['Close']);
   });
 });

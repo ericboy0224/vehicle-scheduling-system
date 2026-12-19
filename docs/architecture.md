@@ -162,6 +162,8 @@ frontend/
       clock.ts
       plural.ts
       text-width.ts
+      conflict-list/
+        conflict-list.ts
       leave-guard/
         leave-guard.ts
         leave-dialog.ts
@@ -176,7 +178,6 @@ frontend/
         schedule-editor-store.ts
         service-drawer.ts
         delete-dialog.ts
-        conflict-list.ts
         generation-store.ts
         generation-drawer.ts
         replace-dialog.ts
@@ -206,6 +207,7 @@ Two or more features use each piece in this table. Look here before you write a 
 | Gantt chart, its overview strip, its zoom steps, its scale floor, its follow-now state, its selected bar, and the bar card | `frontend/src/app/shared/gantt-chart` | Schedule Viewer, the Generation drawer of the Schedule Editor |
 | Reduced motion and narrow screen checks | `frontend/src/app/shared/motion.ts` | The Gantt chart, Schedule Viewer |
 | Load failure box with Try again | `frontend/src/app/shared/load-failure` | Schedule Viewer, Schedule Editor, Block Configuration, Playback |
+| Conflict list, one row for each conflict, with an optional limit | `frontend/src/app/shared/conflict-list` | The service drawer, the delete dialog, and the Generation drawer of the Schedule Editor, the impact dialog of Block Configuration |
 | Leave guard and leave dialog | `frontend/src/app/shared/leave-guard` | Block Configuration, the service drawer of the Schedule Editor |
 | Current time signal | `frontend/src/app/shared/clock.ts` | Playback, Schedule Viewer |
 | Count with a plural word | `frontend/src/app/shared/plural.ts` | Every feature |

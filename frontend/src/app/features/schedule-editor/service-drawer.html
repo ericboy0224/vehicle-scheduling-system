@@ -195,7 +195,7 @@
     <app-conflict-list [error]="error" errorTitle="The check failed" />
   } @else if (store.impact(); as impact) {
     @if (impact.conflicts.length > 0) {
-      <app-conflict-list [conflicts]="impact.conflicts" />
+      <app-conflict-list [conflicts]="impact.conflicts" [conflictTitles]="conflictTitles" />
     } @else if (end(); as end) {
       <p class="ok">✓ No new conflicts · ends {{ end.time }} at {{ end.nodeId }}</p>
     }

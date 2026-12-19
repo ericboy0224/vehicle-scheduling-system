@@ -34,10 +34,11 @@ import {
   MatTimepickerInput,
   MatTimepickerToggle,
 } from '@angular/material/timepicker';
+import { conflictTitles } from '../../data-access/gateways/conflicts-gateway';
 import { clock } from '../../shared/clock';
 import { plural } from '../../shared/plural';
 import { TrackMap } from '../../shared/track-map/track-map';
-import { ConflictList } from './conflict-list';
+import { ConflictList } from '../../shared/conflict-list/conflict-list';
 import {
   maxStartS,
   maxStopTimeS,
@@ -136,6 +137,7 @@ export class ServiceDrawer {
   protected readonly store = inject(ScheduleEditorStore);
   protected readonly clock = clock;
   protected readonly plural = plural;
+  protected readonly conflictTitles = conflictTitles;
   protected readonly minStopTimeS = minStopTimeS;
   protected readonly maxStopTimeS = maxStopTimeS;
   protected readonly lastStartTime = clock(maxStartS);

@@ -7,7 +7,8 @@ import {
   MatDialogRef,
   MatDialogTitle,
 } from '@angular/material/dialog';
-import { ConflictList } from './conflict-list';
+import { conflictTitles } from '../../data-access/gateways/conflicts-gateway';
+import { ConflictList } from '../../shared/conflict-list/conflict-list';
 import { ScheduleEditorStore } from './schedule-editor-store';
 
 @Component({
@@ -51,7 +52,7 @@ import { ScheduleEditorStore } from './schedule-editor-store';
         <app-conflict-list [error]="error" errorTitle="The check failed" />
       } @else if (store.deleteImpact(); as impact) {
         @if (impact.conflicts.length > 0) {
-          <app-conflict-list [conflicts]="impact.conflicts" />
+          <app-conflict-list [conflicts]="impact.conflicts" [conflictTitles]="conflictTitles" />
           <p class="hint">
             Change or delete the other services of the conflict first, then delete service
             {{ target?.service_id }}.
@@ -73,6 +74,7 @@ import { ScheduleEditorStore } from './schedule-editor-store';
   `,
 })
 export class DeleteDialog {
+  protected readonly conflictTitles = conflictTitles;
   private readonly dialogRef = inject(MatDialogRef<DeleteDialog>);
   protected readonly store = inject(ScheduleEditorStore);
 

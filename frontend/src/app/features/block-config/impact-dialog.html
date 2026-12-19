@@ -2,12 +2,16 @@
 <h2 mat-dialog-title id="impact-title">
   @if (impact?.state === 'failed') {
     {{ impact?.step === 'apply' ? 'Apply failed' : 'Impact check failed' }}
+  } @else if (impact?.applyFailed) {
+    Apply failed
   } @else {
     Impact of {{ plural(rows().length, 'change') }}
   }
 </h2>
 <mat-dialog-content>
-  <p class="lead">Nothing is saved yet. Apply saves all changes together, or none of them.</p>
+  @if (lead(); as lead) {
+    <p class="lead">{{ lead }}</p>
+  }
   @if (impact?.state === 'checking') {
     <div class="progress" role="status">
       <span class="spinner" aria-hidden="true"></span>
@@ -81,17 +85,11 @@
           <div class="conflict-count">
             {{ plural(impact.dryRun.conflicts.length, 'new conflict') }}
           </div>
-          @for (conflict of impact.dryRun.conflicts; track $index) {
-            <div class="conflict">
-              <div class="conflict-head">
-                <span class="conflict-kind">{{ conflictTitles[conflict.kind] }}</span>
-                @if (conflict.block_ids.length > 0) {
-                  <span class="conflict-blocks">{{ conflictBlocks(conflict) }}</span>
-                }
-              </div>
-              <div class="conflict-message">{{ conflict.message }}</div>
-            </div>
-          }
+          <app-conflict-list
+            [conflicts]="impact.dryRun.conflicts"
+            [conflictTitles]="conflictTitles"
+            [limit]="listLimit"
+          />
         </div>
       }
     </div>
