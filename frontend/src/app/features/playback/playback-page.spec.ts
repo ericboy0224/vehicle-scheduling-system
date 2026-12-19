@@ -256,6 +256,12 @@ describe('PlaybackPage', () => {
     expect(looping()).toBe(false);
   });
 
+  it('should name the page with a level one heading', async () => {
+    await start(7, 0, 0);
+    await answer();
+    expect(text(element.querySelector('h1'))).toBe('Playback');
+  });
+
   it('should play and pause with the Space key outside a button', async () => {
     await start(7, 0, 0);
     await answer();
