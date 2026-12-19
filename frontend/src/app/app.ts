@@ -2,6 +2,7 @@ import { Component, computed, inject, resource } from '@angular/core';
 import { MatToolbar } from '@angular/material/toolbar';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { HealthGateway } from './data-access/gateways/health-gateway';
+import { ScheduleEventsGateway } from './data-access/gateways/schedule-events-gateway';
 
 @Component({
   imports: [MatToolbar, RouterLink, RouterLinkActive, RouterOutlet],
@@ -12,6 +13,7 @@ import { HealthGateway } from './data-access/gateways/health-gateway';
 export class App {
   private readonly healthGateway = inject(HealthGateway);
   private readonly health = resource({ loader: () => this.healthGateway.read() });
+  protected readonly liveUpdatesStopped = inject(ScheduleEventsGateway).stopped;
   readonly backendStatus = computed(() => {
     if (this.health.hasValue()) {
       return this.health.value().status;

@@ -56,3 +56,12 @@ nav a:focus-visible {
 main {
   display: block;
 }
+
+.live-notice {
+  margin: 0;
+  padding: 8px 24px;
+  background: #fff4e5;
+  color: #4a2800;
+  border-bottom: 1px solid #f3c58b;
+  font-size: 14px;
+}

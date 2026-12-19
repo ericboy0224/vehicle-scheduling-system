@@ -4,12 +4,14 @@ import {
   provideHttpClientTesting,
   TestRequest,
 } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 import { routes } from './app.routes';
 import { provideGeneratedClient } from './data-access/generated-client';
+import { ScheduleEventsGateway } from './data-access/gateways/schedule-events-gateway';
 
 describe('App', () => {
   let lastApp: App;
@@ -60,6 +62,20 @@ describe('App', () => {
     await TestBed.inject(Router).navigateByUrl('');
     await waitForPageTitle(element, 'Schedule Viewer');
     expect(TestBed.inject(Router).url).toBe('/schedule-viewer');
+  });
+
+  it('should say when the live updates stop', async () => {
+    const stopped = signal(true);
+    TestBed.overrideProvider(ScheduleEventsGateway, {
+      useValue: { version: signal(undefined), connections: signal(0), stopped },
+    });
+    const element = await render();
+    expect(element.querySelector('.live-notice')?.textContent?.trim()).toBe(
+      'Live updates stopped. The page shows the last loaded data and connects again by itself.',
+    );
+    stopped.set(false);
+    await TestBed.inject(Router).navigateByUrl('/playback');
+    await vi.waitFor(() => expect(element.querySelector('.live-notice')).toBeNull());
   });
 
   it('should redirect an unknown route to the Schedule Viewer', async () => {

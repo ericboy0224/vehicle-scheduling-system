@@ -98,6 +98,15 @@ describe('ScheduleEventsGateway', () => {
     expect(gateway.connections()).toBe(2);
   });
 
+  it('should say when the live updates stop and when they start again', () => {
+    expect(gateway.stopped()).toBe(false);
+    latest().open();
+    latest().fail(FakeEventSource.CONNECTING);
+    expect(gateway.stopped()).toBe(true);
+    latest().open();
+    expect(gateway.stopped()).toBe(false);
+  });
+
   it('should close the stream when the application ends', () => {
     TestBed.resetTestingModule();
     expect(latest().readyState).toBe(FakeEventSource.CLOSED);

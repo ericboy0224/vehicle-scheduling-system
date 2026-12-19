@@ -9,5 +9,10 @@
   </nav>
 </mat-toolbar>
 <main>
+  @if (liveUpdatesStopped()) {
+    <p class="live-notice" role="status">
+      Live updates stopped. The page shows the last loaded data and connects again by itself.
+    </p>
+  }
   <router-outlet />
 </main>
