@@ -56,6 +56,7 @@ describe('BlockConfigStore', () => {
   let gateway: FakeBlocksGateway;
   let store: BlockConfigStore;
   let version: WritableSignal<string | undefined>;
+  let connections: WritableSignal<number>;
 
   async function event(next: string, blocks: Block[]) {
     gateway.blocks = blocks;
@@ -69,11 +70,12 @@ describe('BlockConfigStore', () => {
   beforeEach(async () => {
     gateway = new FakeBlocksGateway();
     version = signal<string | undefined>(undefined);
+    connections = signal(0);
     TestBed.configureTestingModule({
       providers: [
         BlockConfigStore,
         { provide: BlocksGateway, useValue: gateway },
-        { provide: ScheduleEventsGateway, useValue: { version } },
+        { provide: ScheduleEventsGateway, useValue: { version, connections } },
       ],
     });
     store = TestBed.inject(BlockConfigStore);

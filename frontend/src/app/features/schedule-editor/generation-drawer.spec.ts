@@ -88,9 +88,11 @@ describe('Generation drawer', () => {
   let element: HTMLElement;
   let httpTesting: HttpTestingController;
   let version: WritableSignal<string | undefined>;
+  let connections: WritableSignal<number>;
 
   beforeEach(async () => {
     version = signal<string | undefined>(undefined);
+    connections = signal(0);
     TestBed.configureTestingModule({
       imports: [ScheduleEditorPage],
       providers: [
@@ -98,7 +100,7 @@ describe('Generation drawer', () => {
         provideHttpClientTesting(),
         provideGeneratedClient(),
         provideRouter([]),
-        { provide: ScheduleEventsGateway, useValue: { version } },
+        { provide: ScheduleEventsGateway, useValue: { version, connections } },
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       ],
     });

@@ -586,6 +586,8 @@ On 2026-12-19 a full QA pass found 34 findings. The coordinator chose a fix for 
 
 1. QA-04: The Schedule Editor uses the leave guard of Block Configuration. If the service drawer has a change, the leave dialog asks before the user leaves by the navigation bar or Back. A reload gets the `beforeunload` question. A change of the query on the same page passes. The leave guard and the leave dialog move to `frontend/src/app/shared/leave-guard`. Escape keeps its behavior (D-31).
 
-Reason: A user must not lose the typed input of a service with no question (D-22).
+2. QA-29: Block Configuration, Playback, and the traversal times of the Schedule Editor load again by themselves when the schedule events connect again after a failed read. The schedule events gateway counts each open connection. A read that worked does not run again on a reconnect.
 
-Trade-off: The leave dialog counts the changed drawer as one unsaved change.
+Reason: A user must not lose the typed input of a service with no question (D-22). A page must not wait for Try again after the backend comes back (Q-31).
+
+Trade-off: The leave dialog counts the changed drawer as one unsaved change. A page that loaded before the backend stopped keeps its data until the next schedule event.

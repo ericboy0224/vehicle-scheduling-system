@@ -10,6 +10,7 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { switchMap, timer } from 'rxjs';
 import { BlocksGateway } from '../../data-access/gateways/blocks-gateway';
+import { reloadOnReconnect } from '../../data-access/stores/reload-on-reconnect';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
 import { serviceListResource } from '../../data-access/stores/service-list';
 import { type ErrorResponse, toErrorResponse } from '../../data-access/gateways/error-response';
@@ -92,7 +93,11 @@ export class ScheduleEditorStore {
   private readonly events = inject(ScheduleEventsGateway);
 
   readonly services = serviceListResource(this.gateway, this.events);
-  readonly blocks = resource({ loader: () => this.blocksGateway.list() });
+  private readonly reconnect = reloadOnReconnect(this.events);
+  readonly blocks = resource({
+    params: () => this.reconnect.key(),
+    loader: () => this.reconnect.watch(this.blocksGateway.list()),
+  });
 
   readonly shownServices = this.services.shown;
   readonly serviceList = computed(() => this.shownServices() ?? []);

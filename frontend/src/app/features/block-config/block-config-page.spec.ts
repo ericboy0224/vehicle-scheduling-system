@@ -35,6 +35,7 @@ describe('BlockConfigPage', () => {
   let element: HTMLElement;
   let httpTesting: HttpTestingController;
   let version: WritableSignal<string | undefined>;
+  let connections: WritableSignal<number>;
 
   beforeEach(async () => {
     viewportWidth = 900;
@@ -49,6 +50,7 @@ describe('BlockConfigPage', () => {
       removeListener: () => undefined,
     }));
     version = signal<string | undefined>('a-0');
+    connections = signal(0);
     TestBed.configureTestingModule({
       imports: [BlockConfigPage],
       providers: [
@@ -56,7 +58,7 @@ describe('BlockConfigPage', () => {
         provideHttpClientTesting(),
         provideGeneratedClient(),
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
-        { provide: ScheduleEventsGateway, useValue: { version } },
+        { provide: ScheduleEventsGateway, useValue: { version, connections } },
       ],
     });
     await TestBed.inject(ApplicationInitStatus).donePromise;
@@ -179,6 +181,22 @@ describe('BlockConfigPage', () => {
     await load();
     expect(element.querySelector('[role="alert"]')).toBeNull();
     expect(element.querySelectorAll('tbody tr')).toHaveLength(14);
+  });
+
+  it('02 should load again by itself when the schedule events connect again', async () => {
+    await reply('GET', null, 502);
+    expect(element.querySelector('app-load-failure')).not.toBeNull();
+    connections.set(1);
+    await load();
+    expect(element.querySelector('app-load-failure')).toBeNull();
+    expect(element.querySelectorAll('tbody tr')).toHaveLength(14);
+  });
+
+  it('02 should not read again on a reconnect after a good load', async () => {
+    await load();
+    connections.set(1);
+    await fixture.whenStable();
+    httpTesting.expectNone('/api/blocks');
   });
 
   it('03 should list each block as an input with no changes', async () => {

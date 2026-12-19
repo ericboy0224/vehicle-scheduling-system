@@ -19,6 +19,7 @@ describe('ScheduleViewerStore', () => {
   let gateway: FakeServicesGateway;
   let conflicts: FakeConflictsGateway;
   let version: WritableSignal<string | undefined>;
+  let connections: WritableSignal<number>;
 
   async function wait(ms = 0) {
     TestBed.tick();
@@ -37,12 +38,13 @@ describe('ScheduleViewerStore', () => {
     gateway = new FakeServicesGateway();
     conflicts = new FakeConflictsGateway();
     version = signal<string | undefined>(undefined);
+    connections = signal(0);
     TestBed.configureTestingModule({
       providers: [
         ScheduleViewerStore,
         { provide: ServicesGateway, useValue: gateway },
         { provide: ConflictsGateway, useValue: conflicts },
-        { provide: ScheduleEventsGateway, useValue: { version } },
+        { provide: ScheduleEventsGateway, useValue: { version, connections } },
       ],
     });
     store = TestBed.inject(ScheduleViewerStore);

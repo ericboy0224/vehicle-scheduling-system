@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
 import { TimelineGateway } from '../../data-access/gateways/timeline-gateway';
+import { reloadOnReconnect } from '../../data-access/stores/reload-on-reconnect';
 import {
   activeConflicts,
   defaultSpeed,
@@ -35,7 +36,11 @@ export class PlaybackStore implements OnDestroy {
   private frame: number | null = null;
   private lastFrameMs = 0;
 
-  readonly timeline = resource({ loader: () => this.gateway.read() });
+  private readonly reconnect = reloadOnReconnect(this.events);
+  readonly timeline = resource({
+    params: () => this.reconnect.key(),
+    loader: () => this.reconnect.watch(this.gateway.read()),
+  });
   private readonly shown = computed(() =>
     this.timeline.hasValue() ? this.timeline.value() : undefined,
   );

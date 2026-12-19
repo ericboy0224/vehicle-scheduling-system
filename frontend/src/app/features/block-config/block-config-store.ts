@@ -10,6 +10,7 @@ import {
   type TraversalTimeChange,
 } from '../../data-access/gateways/blocks-gateway';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
+import { reloadOnReconnect } from '../../data-access/stores/reload-on-reconnect';
 
 export { maxTraversalTimeS, minTraversalTimeS };
 
@@ -64,9 +65,10 @@ export class BlockConfigStore {
         ? (version ?? null)
         : (previous?.value ?? null),
   });
+  private readonly reconnect = reloadOnReconnect(this.events);
   readonly blocks = resource({
-    params: () => ({ version: this.readVersion() }),
-    loader: () => this.gateway.list(),
+    params: () => ({ version: this.readVersion(), reconnect: this.reconnect.key() }),
+    loader: () => this.reconnect.watch(this.gateway.list()),
   });
   private readonly shownBlocks = linkedSignal<Block[] | undefined, Block[]>({
     source: () => (this.blocks.hasValue() ? this.blocks.value() : undefined),

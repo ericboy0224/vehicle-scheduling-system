@@ -23,6 +23,7 @@ describe('ScheduleViewerPage', () => {
   let gateway: FakeServicesGateway;
   let conflicts: FakeConflictsGateway;
   let version: WritableSignal<string | undefined>;
+  let connections: WritableSignal<number>;
 
   async function settle() {
     for (let round = 0; round < 3; round += 1) {
@@ -154,13 +155,14 @@ describe('ScheduleViewerPage', () => {
     gateway = new FakeServicesGateway();
     conflicts = new FakeConflictsGateway();
     version = signal<string | undefined>('a-0');
+    connections = signal(0);
     TestBed.configureTestingModule({
       imports: [ScheduleViewerPage],
       providers: [
         provideRouter([]),
         { provide: ServicesGateway, useValue: gateway },
         { provide: ConflictsGateway, useValue: conflicts },
-        { provide: ScheduleEventsGateway, useValue: { version } },
+        { provide: ScheduleEventsGateway, useValue: { version, connections } },
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       ],
     });

@@ -150,6 +150,7 @@ describe('ScheduleEditorStore', () => {
   let gateway: FakeServicesGateway;
   let store: ScheduleEditorStore;
   let version: WritableSignal<string | undefined>;
+  let connections: WritableSignal<number>;
 
   async function wait(ms = 0): Promise<void> {
     TestBed.tick();
@@ -170,12 +171,13 @@ describe('ScheduleEditorStore', () => {
     vi.useFakeTimers();
     gateway = new FakeServicesGateway();
     version = signal<string | undefined>(undefined);
+    connections = signal(0);
     TestBed.configureTestingModule({
       providers: [
         ScheduleEditorStore,
         { provide: ServicesGateway, useValue: gateway },
         { provide: BlocksGateway, useValue: new FakeBlocksGateway() },
-        { provide: ScheduleEventsGateway, useValue: { version } },
+        { provide: ScheduleEventsGateway, useValue: { version, connections } },
       ],
     });
     store = TestBed.inject(ScheduleEditorStore);

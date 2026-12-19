@@ -22,6 +22,10 @@ class FakeEventSource extends EventTarget {
     this.dispatchEvent(new Event('error'));
   }
 
+  open(): void {
+    this.dispatchEvent(new Event('open'));
+  }
+
   close(): void {
     this.readyState = FakeEventSource.CLOSED;
   }
@@ -82,6 +86,16 @@ describe('ScheduleEventsGateway', () => {
     vi.advanceTimersByTime(readIntervalMs);
     latest().send('b-0');
     expect(gateway.version()).toBe('b-0');
+  });
+
+  it('should count each open connection', () => {
+    expect(gateway.connections()).toBe(0);
+    latest().open();
+    expect(gateway.connections()).toBe(1);
+    latest().fail(FakeEventSource.CLOSED);
+    vi.advanceTimersByTime(reconnectDelayMs);
+    latest().open();
+    expect(gateway.connections()).toBe(2);
   });
 
   it('should close the stream when the application ends', () => {

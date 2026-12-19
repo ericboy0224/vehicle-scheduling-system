@@ -70,6 +70,7 @@ describe('PlaybackPage', () => {
   let element: HTMLElement;
   let gateway: FakeTimelineGateway;
   let version: WritableSignal<string | undefined>;
+  let connections: WritableSignal<number>;
   let frames: Map<number, FrameRequestCallback>;
   let nextFrame: number;
   let storeFrame: number | null;
@@ -160,11 +161,12 @@ describe('PlaybackPage', () => {
     vi.spyOn(performance, 'now').mockReturnValue(1000);
     gateway = new FakeTimelineGateway();
     version = signal<string | undefined>('a-0');
+    connections = signal(0);
     TestBed.configureTestingModule({
       imports: [PlaybackPage],
       providers: [
         { provide: TimelineGateway, useValue: gateway },
-        { provide: ScheduleEventsGateway, useValue: { version } },
+        { provide: ScheduleEventsGateway, useValue: { version, connections } },
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       ],
     });
@@ -513,6 +515,19 @@ describe('PlaybackPage', () => {
     expect(element.querySelector('.banner.changed')).toBeNull();
     expect(rows()).toHaveLength(2);
     expect(playbackTime()).toBe('08:02:00');
+  });
+
+  it('should load the timeline again by itself when the schedule events connect again', async () => {
+    await start(8, 0, 0);
+    gateway.reads[0].reject(new Error('down'));
+    await settle();
+    expect(element.querySelector('.load-failure')).not.toBeNull();
+    connections.set(1);
+    await settle();
+    expect(gateway.reads).toHaveLength(2);
+    await answer();
+    expect(element.querySelector('.load-failure')).toBeNull();
+    expect(rows()).toHaveLength(2);
   });
 
   it('should show an error with Try again when the timeline cannot load', async () => {

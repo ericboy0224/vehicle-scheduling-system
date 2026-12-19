@@ -157,6 +157,7 @@ frontend/
       gateways/
       stores/
         service-list.ts
+        reload-on-reconnect.ts
     shared/
       clock.ts
       plural.ts
@@ -212,6 +213,7 @@ Two or more features use each piece in this table. Look here before you write a 
 | Time range check and clamp | `frontend/src/app/domain/time-range.ts` | Playback (Jump to now), Schedule Viewer (Now button) |
 | Node kinds, stations, the next nodes of a path, and the links and the interlock group of a block | `frontend/src/app/domain/track-graph.ts` | Playback, Schedule Viewer, Schedule Editor, Block Configuration, the track map |
 | Service list that reads again after a schedule event and keeps the shown list | `frontend/src/app/data-access/stores/service-list.ts` | Schedule Viewer, Schedule Editor |
+| Read again after the schedule events connect again, when the last read failed | `frontend/src/app/data-access/stores/reload-on-reconnect.ts` | Block Configuration, Playback, Schedule Editor |
 | Schedule events | `frontend/src/app/data-access/gateways/schedule-events-gateway.ts` | Playback, Schedule Viewer, Schedule Editor |
 | Conflict titles | `frontend/src/app/data-access/gateways/conflicts-gateway.ts` | Every feature |
 | Traversal time of each block as a map | `backend/scheduler/domain/track/block.py` | The use cases of services, blocks, conflicts, and generation |

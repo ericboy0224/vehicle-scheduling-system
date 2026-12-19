@@ -62,9 +62,11 @@ describe('ScheduleEditorPage', () => {
   let element: HTMLElement;
   let httpTesting: HttpTestingController;
   let version: WritableSignal<string | undefined>;
+  let connections: WritableSignal<number>;
 
   beforeEach(async () => {
     version = signal<string | undefined>(undefined);
+    connections = signal(0);
     TestBed.configureTestingModule({
       imports: [ScheduleEditorPage],
       providers: [
@@ -72,7 +74,7 @@ describe('ScheduleEditorPage', () => {
         provideHttpClientTesting(),
         provideGeneratedClient(),
         provideRouter([]),
-        { provide: ScheduleEventsGateway, useValue: { version } },
+        { provide: ScheduleEventsGateway, useValue: { version, connections } },
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       ],
     });
@@ -524,6 +526,17 @@ describe('ScheduleEditorPage', () => {
       'The traversal times cannot load.',
     );
     await click('Try again', element.querySelector('[role="alert"]') as Element);
+    await reply('GET', blocksUrl, [{ block_id: 'B1', traversal_time_s: 30 }]);
+    expect(element.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('03 should load the traversal times again by itself when the schedule events connect again', async () => {
+    await reply('GET', blocksUrl, null, 502);
+    await reply('GET', servicesUrl, services);
+    expect(text(element.querySelector('[role="alert"]'))).toContain(
+      'The traversal times cannot load.',
+    );
+    connections.set(1);
     await reply('GET', blocksUrl, [{ block_id: 'B1', traversal_time_s: 30 }]);
     expect(element.querySelector('[role="alert"]')).toBeNull();
   });

@@ -47,17 +47,19 @@ const preview = {
 describe('Schedule generation across pages', () => {
   let httpTesting: HttpTestingController;
   let version: WritableSignal<string | undefined>;
+  let connections: WritableSignal<number>;
   const fixtures: ComponentFixture<unknown>[] = [];
 
   beforeEach(async () => {
     version = signal<string | undefined>('a-0');
+    connections = signal(0);
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideGeneratedClient(),
         provideRouter([]),
-        { provide: ScheduleEventsGateway, useValue: { version } },
+        { provide: ScheduleEventsGateway, useValue: { version, connections } },
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       ],
     });
