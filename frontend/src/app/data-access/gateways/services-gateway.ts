@@ -4,6 +4,7 @@ import { catchError, filter, map, type Observable, throwError } from 'rxjs';
 import {
   createService,
   deleteService,
+  getService,
   listServices,
   type Service,
   type ServiceChange,
@@ -47,6 +48,13 @@ export class ServicesGateway {
         services: data,
         version: response.headers.get(scheduleVersionHeader),
       }),
+      rejectWithErrorResponse,
+    );
+  }
+
+  get(serviceId: number): Promise<Service> {
+    return getService({ path: { service_id: serviceId }, throwOnError: true }).then(
+      ({ data }) => data,
       rejectWithErrorResponse,
     );
   }

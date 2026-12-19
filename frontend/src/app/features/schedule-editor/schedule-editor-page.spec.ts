@@ -843,6 +843,42 @@ describe('ScheduleEditorPage', () => {
     expect(filterValue('filter-search')).toBe('10 ');
   });
 
+  it('should open the edit drawer of the service in the edit query and drop the query', async () => {
+    await load();
+    fixture.destroy();
+    await TestBed.inject(Router).navigateByUrl('/?q=101&edit=101');
+    fixture = TestBed.createComponent(ScheduleEditorPage);
+    element = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    await load();
+    await reply('GET', `${servicesUrl}/101`, services[2]);
+    expect(text(drawer()?.querySelector('h2') ?? null)).toBe('Edit service 101');
+    expect(rows()).toEqual([
+      'V1 · 1 of 2 services',
+      '101 V1 Y → P1A 1 block 08:00:00 08:01:30 ✎ 🗑',
+    ]);
+    await vi.waitFor(() => expect(url()).toBe('/?q=101'));
+    await dryRun({ service: services[2], conflicts: [] });
+  });
+
+  it('should not open a drawer when the service in the edit query is gone', async () => {
+    await load();
+    fixture.destroy();
+    await TestBed.inject(Router).navigateByUrl('/?edit=999');
+    fixture = TestBed.createComponent(ScheduleEditorPage);
+    element = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    await load();
+    await reply(
+      'GET',
+      `${servicesUrl}/999`,
+      { code: 'not_found', message: 'No service 999.', field_errors: [] },
+      404,
+    );
+    expect(drawer()).toBeNull();
+    await vi.waitFor(() => expect(url()).toBe('/'));
+  });
+
   it('07 should read the filter from the URL after a reload', async () => {
     await load();
     fixture.destroy();

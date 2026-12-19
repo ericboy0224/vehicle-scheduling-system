@@ -323,6 +323,13 @@ export class ScheduleEditorStore {
     this.pathAnnouncement.set('');
   }
 
+  async openEditOf(serviceId: number): Promise<void> {
+    const service = await this.gateway.get(serviceId).catch(() => null);
+    if (service !== null && this.drawer() === null) {
+      this.openEdit(service);
+    }
+  }
+
   openEdit(service: Service): void {
     if (this.saving()) {
       return;

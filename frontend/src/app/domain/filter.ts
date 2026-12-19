@@ -128,6 +128,11 @@ export function filterQueryOf(params: { get(key: string): string | null }): Filt
   };
 }
 
+export function editQueryOf(params: { get(key: string): string | null }): number | null {
+  const edit = params.get('edit') ?? '';
+  return /^[1-9]\d*$/.test(edit) ? Number(edit) : null;
+}
+
 export function normalQuery(query: FilterQuery): FilterQuery | null {
   const normal = filterToQuery(filterFromQuery(query));
   return filterQueryKeys.every((key) => normal[key] === query[key]) ? null : normal;

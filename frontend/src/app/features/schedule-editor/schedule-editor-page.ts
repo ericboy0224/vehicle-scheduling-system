@@ -42,6 +42,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
+  editQueryOf,
   type FilterQuery,
   filterFromQuery,
   filterQueryOf,
@@ -209,6 +210,17 @@ export class ScheduleEditorPage {
 
   constructor() {
     this.store.followFilter(computed(() => filterFromQuery(filterQueryOf(this.queryParams()))));
+    const editId = editQueryOf(this.route.snapshot.queryParamMap);
+    if (editId !== null) {
+      void this.store.openEditOf(editId).then(() =>
+        this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { edit: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        }),
+      );
+    }
     inject(DestroyRef).onDestroy(() => clearTimeout(this.urlTimer));
   }
 
