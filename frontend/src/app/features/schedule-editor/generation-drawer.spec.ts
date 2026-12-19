@@ -466,6 +466,18 @@ describe('Generation drawer', () => {
     expect(button('Apply', drawer()).disabled).toBe(true);
   });
 
+  it('should keep Apply enabled for a preview with only a warning', async () => {
+    await openDrawer();
+    await previewWith({
+      ...preview,
+      conflicts: [{ ...occupancy, kind: 'yard_return', level: 'warning' }],
+    });
+
+    expect(text(drawer())).not.toContain('you cannot apply it');
+    expect(drawer().querySelectorAll('.bar.conflict.warning')).toHaveLength(2);
+    expect(button('Apply', drawer()).disabled).toBe(false);
+  });
+
   it('should show the counts in the replace dialog and change nothing on Cancel', async () => {
     await openDrawer();
     await previewWith(preview);

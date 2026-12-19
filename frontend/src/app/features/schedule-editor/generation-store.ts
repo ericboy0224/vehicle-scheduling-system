@@ -8,6 +8,7 @@ import {
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
 import { maxStartS } from '../../data-access/gateways/services-gateway';
 import { secondsOfDay, timeOfDay } from '../../domain/time-of-day';
+import { hasBlockingConflict } from '../../shared/conflict-list/conflict-list';
 import { type WriteState } from './schedule-editor-store';
 
 export const defaultMinutes = 5;
@@ -138,7 +139,7 @@ export class GenerationStore {
   );
   readonly canApply = computed(() => {
     const preview = this.preview();
-    return preview !== null && preview.conflicts.length === 0 && !this.applying();
+    return preview !== null && !hasBlockingConflict(preview.conflicts) && !this.applying();
   });
 
   private fieldError(field: InputField): string | null {

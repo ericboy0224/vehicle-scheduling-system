@@ -29,7 +29,7 @@ import { isYard } from '../../domain/track-graph';
 import { clock, intervalText } from '../../shared/clock';
 import { GanttChart } from '../../shared/gantt-chart/gantt-chart';
 import { plural } from '../../shared/plural';
-import { ConflictList } from '../../shared/conflict-list/conflict-list';
+import { ConflictList, hasBlockingConflict } from '../../shared/conflict-list/conflict-list';
 import { GenerationStore } from './generation-store';
 import { ReplaceDialog } from './replace-dialog';
 import { provideClockDateAdapter } from './service-drawer';
@@ -84,6 +84,7 @@ export class GenerationDrawer {
   protected readonly store = inject(GenerationStore);
   protected readonly clock = clock;
   protected readonly conflictTitles = conflictTitles;
+  protected readonly hasBlockingConflict = hasBlockingConflict;
   protected readonly intervalText = intervalText;
   protected readonly plural = plural;
   protected readonly waitColumns = ['station', 'first', 'wait', 'interval', 'result'];
