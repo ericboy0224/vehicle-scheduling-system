@@ -7,9 +7,11 @@ const root = path.resolve(__dirname, '..', '..');
 
 const node = (page, id) => page.locator('.box').filter({ hasText: new RegExp(`^\\s*${id}\\s*$`) });
 const blockShape = (page, id) =>
-  page
-    .locator('g.block')
-    .filter({ has: page.locator('text.label', { hasText: new RegExp(`^\\s*${id}\\s*$`) }) });
+  page.locator('g.block').filter({
+    has: page.locator('text.label', {
+      hasText: new RegExp(`^\\s*${id}\\s*$`),
+    }),
+  });
 const block = (page, id) => blockShape(page, id).locator('rect.tag');
 const mapTarget = (page, id) => (/^B/.test(id) ? block(page, id) : node(page, id));
 const drawer = (page) => page.locator('app-service-drawer');
@@ -90,13 +92,18 @@ async function scene2(browser, options) {
   await r.wait(1400);
   await r.click(page.locator('.overlay-toggle'), page);
   const row = (id) =>
-    page
-      .locator('tr.mat-mdc-row')
-      .filter({ has: page.locator('td.block-cell', { hasText: new RegExp(`^\\s*${id}\\s*$`) }) });
+    page.locator('tr.mat-mdc-row').filter({
+      has: page.locator('td.block-cell', {
+        hasText: new RegExp(`^\\s*${id}\\s*$`),
+      }),
+    });
   await r.settle();
   await r.moveTo(row('B12').locator('td.links'), page, { scroll: false });
   await page.locator('g.block.lit').waitFor();
-  await r.step('hover', page.locator('g.block.lit rect.tag'), { avoid: [row('B12')], pad: 8 });
+  await r.step('hover', page.locator('g.block.lit rect.tag'), {
+    avoid: [row('B12')],
+    pad: 8,
+  });
   await r.moveTo(row('B12').locator('td.block-cell'), page, { scroll: false });
   await r.settle();
   await r.click(block(page, 'B6'), page, { scroll: false });
@@ -104,7 +111,9 @@ async function scene2(browser, options) {
     async () =>
       await page.evaluate(() => document.activeElement && document.activeElement.id === 'time-B6'),
   );
-  await r.step('click', page.locator('#time-B6'), { avoid: [blockShape(page, 'B6')] });
+  await r.step('click', page.locator('#time-B6'), {
+    avoid: [blockShape(page, 'B6')],
+  });
   await r.settle();
   const b6 = page.locator('#time-B6');
   await r.type(b6, '0', page);
@@ -115,15 +124,41 @@ async function scene2(browser, options) {
   });
   await r.moveTo(page.locator('.action-bar').getByRole('button', { name: /^Submit/ }), page);
   await r.settle();
-  await r.type(b6, '28', page);
+  await r.type(b6, '60', page);
   await r.key('Tab', page);
-  await page.getByText('30 s → 28 s').waitFor();
-  await r.step('valid', page.getByText('30 s → 28 s'), { avoid: [blockShape(page, 'B6')] });
+  await page.getByText('30 s → 60 s').waitFor();
+  await r.step('valid', page.getByText('30 s → 60 s'), {
+    avoid: [blockShape(page, 'B6')],
+  });
   await r.moveTo(block(page, 'B6'), page, { scroll: false });
   await r.settle();
   await r.click(page.getByRole('button', { name: /^Submit 1 change/ }), page);
+  const dialog = page.locator('mat-dialog-container');
+  await dialog.locator('.blocked').waitFor({ timeout: 30000 });
+  await r.wait(500);
+  await r.step('blocked', dialog, { dim: true });
+  await r.moveTo(dialog.locator('.conflict-count'), page);
+  await r.wait(1200);
+  await r.moveTo(page.getByRole('button', { name: /^Apply 1 change/ }), page);
+  await r.settle();
+  await r.hide();
+  await r.click(dialog.getByRole('button', { name: 'Cancel', exact: true }), page);
+  await dialog.waitFor({ state: 'detached' });
+  await r.type(b6, '28', page);
+  await r.key('Tab', page);
+  await page.getByText('30 s → 28 s').waitFor();
+  await r.wait(400);
+  await r.click(page.getByRole('button', { name: /^Submit 1 change/ }), page);
   await page.getByText('No new conflicts. You can apply.').waitFor({ timeout: 30000 });
-  await r.step('impact', page.locator('mat-dialog-container'));
+  await r.wait(400);
+  await r.step('impact', dialog.locator('.services table'), {
+    avoid: [dialog],
+  });
+  await r.moveTo(dialog.locator('.services tbody tr').nth(2), page);
+  await r.settle();
+  await r.step('more', dialog.locator('.more'), { avoid: [dialog] });
+  await r.moveTo(dialog.locator('.more'), page);
+  await r.wait(1500);
   await r.moveTo(page.getByText('No new conflicts. You can apply.'), page);
   await r.settle();
   await r.click(page.getByRole('button', { name: /^Apply 1 change/ }), page);
@@ -164,10 +199,16 @@ async function scene3(browser, options) {
     await p.locator('#time-B14').evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await r.wait(900);
   await r.intro();
-  await r.step('both', left.locator('#time-B14'), { page: left, side: 'above' });
+  await r.step('both', left.locator('#time-B14'), {
+    page: left,
+    side: 'above',
+  });
   await r.moveTo(left.locator('#time-B14'), left, { scroll: false });
   await r.settle();
-  await r.step('save', right.locator('#time-B14'), { page: right, side: 'above' });
+  await r.step('save', right.locator('#time-B14'), {
+    page: right,
+    side: 'above',
+  });
   await r.type(right.locator('#time-B14'), '32', right, { scroll: false });
   await r.key('Tab', right);
   await r.click(right.getByRole('button', { name: /^Submit 1 change/ }), right);
@@ -183,7 +224,10 @@ async function scene3(browser, options) {
   await r.point(right.locator('#time-B14'));
   await r.until(async () => (await left.locator('#time-B14').inputValue()) === '32');
   await r.settle();
-  await r.step('update', left.locator('#time-B14'), { page: left, side: 'above' });
+  await r.step('update', left.locator('#time-B14'), {
+    page: left,
+    side: 'above',
+  });
   await r.moveTo(left.locator('#time-B14'), left, { scroll: false });
   await r.stop();
 }
@@ -235,6 +279,13 @@ async function scene4(browser, options) {
   await r.settle();
   await r.hide();
   await buildPath(r, page, ['B8', 'P3B'], 7);
+  await r.step('home', node(page, 'Y'), {
+    side: 'left',
+    avoid: [drawer(page).locator('app-track-map')],
+  });
+  await buildPath(r, page, ['B9', 'B11', 'P2B', 'B12', 'B14', 'P1B', 'B2', 'Y'], 9);
+  await r.settle();
+  await r.hide();
   const stop = page.getByLabel('Stop time at P2A in seconds');
   await smoothScroll(page, stop);
   await r.step('stop', stop, { side: 'left' });
@@ -246,7 +297,10 @@ async function scene4(browser, options) {
   await r.settle();
   await showStatus(r, page);
   const computed = drawer(page).locator('td.computed');
-  await r.step('times', computed.nth(5), { side: 'left' });
+  await r.step('times', computed.nth(5), {
+    side: 'left',
+    avoid: [drawer(page).locator('table[aria-label="Path"]')],
+  });
   await r.moveTo(computed.nth(7), page, { scroll: false });
   await r.settle();
   await r.step('ok', drawer(page).locator('.status'), { side: 'left' });
@@ -285,7 +339,7 @@ async function scene5(browser, options) {
       key: 'overlap',
       vehicle: '5',
       time: '19:32:00',
-      path: ['P3B', 'B9', 'B11', 'P2B'],
+      path: ['Y', 'B2', 'P1B'],
       kind: 'overlap',
       field: '#start-time',
     },
@@ -293,7 +347,7 @@ async function scene5(browser, options) {
       key: 'jump',
       vehicle: '5',
       time: '20:30:00',
-      path: ['P1B', 'B4', 'B5', 'P2A'],
+      path: ['P1B', 'B2', 'Y'],
       kind: 'continuity',
       field: 'path',
     },
@@ -323,7 +377,9 @@ async function scene5(browser, options) {
     if (c.field !== 'path') await r.step(c.key, page.locator(c.field), { side: 'left' });
     await smoothScroll(page, drawer(page).locator('app-track-map'), 'start');
     if (c.field === 'path')
-      await r.step(c.key, drawer(page).locator('app-track-map'), { side: 'left' });
+      await r.step(c.key, drawer(page).locator('app-track-map'), {
+        side: 'left',
+      });
     await buildPath(r, page, c.path);
     if (c.stop) {
       const stop = page.getByLabel(`Stop time at ${c.stop[0]} in seconds`);
@@ -334,7 +390,10 @@ async function scene5(browser, options) {
     await expectConflict(r, page, c.kind);
     await r.settle();
     await showStatus(r, page);
-    await r.step(`${c.key}Blocked`, drawer(page).locator('.status'), { side: 'left', dim: true });
+    await r.step(`${c.key}Blocked`, drawer(page).locator('.status'), {
+      side: 'left',
+      dim: true,
+    });
     await r.moveTo(save(page), page, { scroll: false });
     await r.settle();
     await r.hide();
@@ -349,9 +408,16 @@ async function scene6(browser, options) {
   const page = await r.start();
   const services = (await api.call('GET', '/services')).json;
   const v5 = services.find((s) => s.vehicle_id === 'V5');
-  const v4 = services.filter((s) => s.vehicle_id === 'V4').sort((a, b) => b.start_s - a.start_s)[0];
+  const loopsV4 = services
+    .filter((s) => s.vehicle_id === 'V4' && s.path.length > 3)
+    .sort((a, b) => b.start_s - a.start_s);
+  const v4 = loopsV4[0];
+  const keptV4 = loopsV4[1];
   await page.goto(base + '/schedule-editor');
-  const edit = page.getByRole('button', { name: `Edit service ${v5.service_id}`, exact: true });
+  const edit = page.getByRole('button', {
+    name: `Edit service ${v5.service_id}`,
+    exact: true,
+  });
   await edit.waitFor();
   await edit.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await r.wait(800);
@@ -371,8 +437,24 @@ async function scene6(browser, options) {
   );
   await r.settle();
   await showStatus(r, page);
-  await r.step('marked', drawer(page).locator('td.computed.changed').last(), { side: 'left' });
+  await r.step('marked', drawer(page).locator('td.computed.changed').last(), {
+    side: 'left',
+  });
   await r.moveTo(drawer(page).locator('.status'), page, { scroll: false });
+  await r.settle();
+  await r.hide();
+  await r.click(page.locator('nav a').filter({ hasText: 'Schedule Viewer' }), page);
+  await page.getByText('Leave without saving?').waitFor();
+  await r.wait(300);
+  await r.step('leave', page.locator('mat-dialog-container'), { dim: true });
+  await r.moveTo(page.getByRole('button', { name: 'Stay', exact: true }), page);
+  await r.settle();
+  await r.hide();
+  await r.click(page.getByRole('button', { name: 'Stay', exact: true }), page);
+  await page.getByText('Leave without saving?').waitFor({ state: 'detached' });
+  await r.wait(400);
+  await r.step('stay', save(page), { side: 'left' });
+  await r.moveTo(save(page), page, { scroll: false });
   await r.settle();
   await r.hide();
   await r.click(save(page), page);
@@ -383,7 +465,10 @@ async function scene6(browser, options) {
   await r.moveTo(row.locator('td').nth(3), page, { scroll: false });
   await r.settle();
   await r.hide();
-  const del = page.getByRole('button', { name: `Delete service ${v4.service_id}`, exact: true });
+  const del = page.getByRole('button', {
+    name: `Delete service ${v4.service_id}`,
+    exact: true,
+  });
   await smoothScroll(page, del);
   await r.click(del, page);
   await page.getByRole('heading', { name: `Delete service ${v4.service_id}?` }).waitFor();
@@ -398,10 +483,12 @@ async function scene6(browser, options) {
     .getByRole('heading', { name: `Delete service ${v4.service_id}?` })
     .waitFor({ state: 'detached' });
   await del.waitFor({ state: 'detached' });
-  const lastV4 = page
-    .locator('tr')
-    .filter({ hasText: /^\s*\d+\s*V4/ })
-    .last();
+  const lastV4 = page.locator('tr').filter({
+    has: page.getByRole('button', {
+      name: `Edit service ${keptV4.service_id}`,
+      exact: true,
+    }),
+  });
   await smoothScroll(page, lastV4);
   await r.step('gone', lastV4);
   await r.moveTo(lastV4.locator('td').nth(4), page, { scroll: false });
@@ -424,7 +511,7 @@ async function scene7(browser, options) {
   const below = { side: 'below' };
   await r.step('search', search, below);
   await r.type(search, '12', page, { delay: 260 });
-  await r.until(async () => (await count.innerText()).includes('of 203'));
+  await r.until(async () => (await count.innerText()).includes('of 204'));
   await r.settle();
   await r.click(page.getByRole('button', { name: 'Clear search' }), page);
   const chip = page.locator('mat-chip-option').filter({ hasText: 'V2' });
@@ -435,7 +522,12 @@ async function scene7(browser, options) {
   await r.step('time', page.locator('#filter-from'), {
     side: 'below',
     keep: [
-      { left: fb.x - 20, top: fb.y, right: fb.x + fb.width + 200, bottom: fb.y + fb.height + 300 },
+      {
+        left: fb.x - 20,
+        top: fb.y,
+        right: fb.x + fb.width + 200,
+        bottom: fb.y + fb.height + 300,
+      },
     ],
   });
   await r.type(page.locator('#filter-from'), '09:00', page);
@@ -462,7 +554,7 @@ async function scene7(browser, options) {
   const clear = page.locator('.card.empty').getByRole('button', { name: 'Clear filters' });
   await r.step('clear', clear);
   await r.click(clear, page);
-  await r.until(async () => (await count.innerText()).includes('203 of 203'));
+  await r.until(async () => (await count.innerText()).includes('204 of 204'));
   await r.point(count);
   await r.moveTo(count, page);
   await r.stop();
@@ -484,7 +576,10 @@ async function scene8(browser, options) {
   await r.step('chart', scroller, { side: 'below' });
   await r.moveTo(chart.locator('.bar').nth(6), page, { scroll: false });
   await r.settle();
-  await r.step('now', chart.locator('.now-tag'), { side: 'below', avoid: [scroller] });
+  await r.step('now', chart.locator('.now-tag'), {
+    side: 'below',
+    avoid: [scroller],
+  });
   await r.wait(2500);
   await page.clock.fastForward('10:00');
   await r.settle();
@@ -503,9 +598,15 @@ async function scene8(browser, options) {
     await r.wait(60);
   }
   await chart.locator('.status').filter({ hasText: 'Follow-now is off' }).waitFor();
-  await r.step('scroll', chart.locator('.status'), { side: 'below', avoid: [scroller] });
+  await r.step('scroll', chart.locator('.status'), {
+    side: 'below',
+    avoid: [scroller],
+  });
   await r.settle();
-  await r.step('back', chart.locator('.now-button'), { side: 'below', avoid: [scroller] });
+  await r.step('back', chart.locator('.now-button'), {
+    side: 'below',
+    avoid: [scroller],
+  });
   await r.click(chart.locator('.now-button'), page);
   await chart.locator('.now-button.following').waitFor();
   await r.settle();
@@ -517,36 +618,142 @@ async function scene8(browser, options) {
   const wb = await win.boundingBox();
   await r.moveTo({ x: wb.x + wb.width / 2, y: wb.y + wb.height / 2 }, page);
   await r.drag(page, sb.x + sb.width * 0.62);
+  await r.stop();
+}
+
+async function visibleBar(chart, lane, from, to, wide = 40) {
+  const sbox = await chart.locator('.scroller').boundingBox();
+  const bars = chart.locator('.lane').nth(lane).locator('.bar');
+  const index = await bars.evaluateAll(
+    (list, mid) =>
+      list.findIndex((b) => {
+        const r = b.getBoundingClientRect();
+        return r.left > mid[0] && r.right < mid[1] && r.width > mid[2];
+      }),
+    [sbox.x + sbox.width * from, sbox.x + sbox.width * to, wide],
+  );
+  if (index < 0) throw new Error('no visible bar');
+  return bars.nth(index);
+}
+
+async function focus(browser, options) {
+  const base = options.base;
+  const r = new Guide(browser, options, 'focus');
+  const page = await r.start(undefined, (p) =>
+    p.clock.install({ time: new Date(new Date().setHours(10, 30, 0, 0)) }),
+  );
+  await page.goto(base + '/schedule-viewer');
+  await page.locator('app-gantt-chart .bar').first().waitFor();
+  await page.locator('app-gantt-chart').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await r.wait(1200);
+  await r.intro();
+  const chart = page.locator('app-gantt-chart');
+  const card = chart.locator('app-bar-card');
+  const first = await visibleBar(chart, 1, 0.3, 0.45);
+  await r.click(first, page, { scroll: false });
+  await card.waitFor();
+  await r.wait(400);
+  await r.step('select', card, { avoid: [chart.locator('.bar.selected')] });
+  await r.moveTo(card.locator('.stops li').nth(2), page, { scroll: false });
   await r.settle();
   await r.hide();
-  const sbox = await scroller.boundingBox();
-  const index = await chart
-    .locator('.lane')
-    .nth(1)
-    .locator('.bar')
-    .evaluateAll(
-      (bars, mid) =>
-        bars.findIndex((b) => {
-          const r = b.getBoundingClientRect();
-          return r.left > mid[0] && r.right < mid[1] && r.width > 40;
-        }),
-      [sbox.x + sbox.width * 0.45, sbox.x + sbox.width * 0.8],
-    );
-  const bar = chart.locator('.lane').nth(1).locator('.bar').nth(index);
-  const id = Number(/^#(\d+)/.exec(await bar.getAttribute('aria-label'))[1]);
-  await r.click(bar, page, { scroll: false });
-  const card = chart.locator('app-bar-card');
-  await card.waitFor();
-  await r.step('card', card, { side: 'below', avoid: [scroller] });
-  await r.click(card.getByRole('button', { name: 'Show in table' }), page);
-  const opened = page
-    .locator('.detail')
-    .filter({ has: page.locator(`table[aria-label="Path nodes of service ${id}"]`) });
-  await opened.waitFor();
+  const second = await visibleBar(chart, 0, 0.6, 0.75);
+  await r.click(second, page, { scroll: false });
   await r.wait(500);
-  await smoothScroll(page, opened, 'center');
-  await r.step('bar', opened);
+  await r.step('move', card, { avoid: [chart.locator('.bar.selected')] });
+  await r.settle();
+  await r.moveTo(chart.locator('.lane-label').nth(4), page, { scroll: false });
+  await r.step('keys', chart.locator('.bar.selected'), { avoid: [card] });
+  await r.wait(1200);
+  await r.key('ArrowRight', page);
+  await r.wait(300);
+  await r.point(chart.locator('.bar.selected'), { avoid: [card] });
+  await r.wait(1300);
+  await r.key('ArrowRight', page);
+  await r.wait(300);
+  await r.point(chart.locator('.bar.selected'), { avoid: [card] });
+  await r.wait(1000);
+  await r.settle();
+  await r.hide();
+  const show = card.getByRole('button', { name: 'Show in table' });
+  await r.step('table', show, { avoid: [card] });
+  await r.moveTo(show, page, { scroll: false });
+  await r.settle(-1500);
+  await r.hide();
+  await r.click(show, page, { scroll: false });
+  const opened = page.locator('.detail').first();
+  await opened.waitFor();
+  await r.wait(1200);
+  await r.point(opened);
+  await r.wait(600);
   await r.moveTo(opened.locator('td').nth(3), page, { scroll: false });
+  await r.settle();
+  await r.hide();
+  await smoothScroll(page, chart, 'start');
+  await r.wait(400);
+  const sbox = await chart.locator('.scroller').boundingBox();
+  const pills = chart.locator('.outside-label');
+  const pi = await pills.evaluateAll(
+    (list, box) =>
+      list.findIndex((p) => {
+        const r = p.getBoundingClientRect();
+        return r.left > box[0] + box[2] * 0.35 && r.right < box[0] + box[2] * 0.8 && r.top > box[1];
+      }),
+    [sbox.x, sbox.y, sbox.width],
+  );
+  const pill = pills.nth(pi);
+  await r.step('pill', pill, {
+    pad: 8,
+    avoid: [chart.locator('.scroller')],
+    side: 'below',
+  });
+  await r.settle();
+  await r.hide();
+  const thin = pill.locator('xpath=following-sibling::button[1]');
+  await r.click(thin, page, { scroll: false });
+  await chart.locator('.status').filter({ hasText: 'Escape' }).waitFor();
+  await card.waitFor();
+  await r.wait(900);
+  await r.step('tiny', chart.locator('.status'), {
+    avoid: [card, chart.locator('.bar.selected')],
+  });
+  await r.moveTo(card.locator('.head'), page, { scroll: false });
+  await r.settle();
+  await r.step('back', chart.locator('mat-button-toggle-group'), {
+    side: 'below',
+    avoid: [chart.locator('.scroller'), card],
+  });
+  await r.wait(1200);
+  await r.key('Escape', page);
+  await r.until(
+    async () =>
+      (await card.count()) === 0 &&
+      (await chart.locator('mat-button-toggle.mat-button-toggle-checked').innerText()).includes(
+        '30 min',
+      ),
+  );
+  await r.settle();
+  await r.hide();
+  const third = await visibleBar(chart, 2, 0.35, 0.55);
+  await r.click(third, page, { scroll: false });
+  await card.waitFor();
+  await r.wait(400);
+  const zoom = card.getByRole('button', { name: 'Zoom to service' });
+  await r.step('zoom', zoom, { avoid: [card] });
+  await r.moveTo(zoom, page, { scroll: false });
+  await r.wait(400);
+  await r.click(zoom, page, { scroll: false });
+  await r.settle();
+  await r.hide();
+  const edit = card.getByRole('button', { name: 'Edit service' });
+  await r.step('edit', edit, { avoid: [card] });
+  await r.moveTo(edit, page, { scroll: false });
+  await r.wait(600);
+  await r.click(edit, page, { scroll: false });
+  await page.getByRole('heading', { name: /^Edit service \d+/ }).waitFor();
+  await r.wait(900);
+  await r.point(drawer(page).locator('.head'));
+  await r.moveTo(page.locator('#start-time'), page, { scroll: false });
   await r.stop();
 }
 
@@ -576,7 +783,7 @@ async function scene9(browser, options) {
     side: 'below',
     avoid: [drawer(left).locator('app-track-map')],
   });
-  await buildPath(r, left, ['P3B', 'B9', 'B11', 'P2B']);
+  await buildPath(r, left, ['Y', 'B2', 'P1B', 'B2', 'Y']);
   await r.until(
     async () => (await status(left)).includes('No new conflicts') || (await status(left)),
   );
@@ -586,7 +793,7 @@ async function scene9(browser, options) {
   await r.click(save(left), left);
   await r.until(
     async () =>
-      (await count.locator('.value').innerText()).trim() === '204' || (await count.innerText()),
+      (await count.locator('.value').innerText()).trim() === '205' || (await count.innerText()),
   );
   await r.step('update', count, { page: right, side: 'below' });
   await r.moveTo(count, right);
@@ -636,7 +843,10 @@ async function scene10(browser, options) {
   await page.goto(base + '/schedule-viewer');
   await page.locator('.conflict-banner').waitFor({ timeout: 20000 });
   await r.wait(800);
-  await r.step('banner', page.locator('.conflict-banner'), { dim: true, side: 'below' });
+  await r.step('banner', page.locator('.conflict-banner'), {
+    dim: true,
+    side: 'below',
+  });
   await r.moveTo(page.locator('.conflict-banner span').nth(0), page);
   await r.settle();
   const chart = page.locator('app-gantt-chart');
@@ -713,11 +923,19 @@ async function scene11(browser, options) {
     side: 'below',
     avoid: [page.locator('.map-card')],
   });
-  await r.moveTo(page.locator('app-track-map'), page, { fx: 0.5, fy: 0.7, scroll: false });
+  await r.moveTo(page.locator('app-track-map'), page, {
+    fx: 0.5,
+    fy: 0.7,
+    scroll: false,
+  });
   await r.settle();
   await r.click(page.getByRole('button', { name: /Pause/ }), page);
   const mark = page.locator('.marks[data-node-id^="B"]').first();
-  await r.step('tags', mark, { pad: 8, avoid: [page.locator('.map-card')], side: 'below' });
+  await r.step('tags', mark, {
+    pad: 8,
+    avoid: [page.locator('.map-card')],
+    side: 'below',
+  });
   await r.moveTo(mark, page, { scroll: false, fy: 2.5 });
   await r.settle();
   await r.step('table', vehicles.locator('tbody tr').first(), {
@@ -778,6 +996,128 @@ async function scene11(browser, options) {
   await r.stop();
 }
 
+async function yard(browser, options) {
+  const base = options.base;
+  const r = new Guide(browser, options, 'yard');
+  const page = await r.start();
+  await page.goto(base + '/schedule-editor');
+  await page
+    .getByRole('button', { name: /^Edit service/ })
+    .first()
+    .waitFor();
+  await r.wait(800);
+  await r.intro();
+  await openNew(r, page);
+  await r.step('add', page.locator('#vehicle'), { side: 'left' });
+  await fillService(r, page, '5', '20:30:00');
+  await smoothScroll(page, drawer(page).locator('app-track-map'), 'start');
+  await buildPath(r, page, ['Y', 'B2', 'P1B']);
+  await r.until(async () => (await status(page)).includes('You can save') || (await status(page)));
+  await r.settle();
+  await showStatus(r, page);
+  await r.step('note', drawer(page).locator('.status app-conflict-list'), {
+    side: 'left',
+  });
+  await r.moveTo(drawer(page).locator('.status app-conflict-list'), page, {
+    scroll: false,
+  });
+  await r.settle();
+  await r.step('save', save(page), { side: 'left' });
+  await r.moveTo(save(page), page, { scroll: false });
+  await r.settle();
+  await r.hide();
+  await r.click(save(page), page);
+  await drawer(page).waitFor({ state: 'detached' });
+  const created = (await api.call('GET', '/services')).json
+    .filter((s) => s.vehicle_id === 'V5')
+    .sort((a, b) => b.start_s - a.start_s)[0];
+  const note = page.locator('.conflict-note');
+  await note.waitFor();
+  await r.wait(600);
+  await r.step('saved', note);
+  await r.wait(2200);
+  const row = page.locator('tr').filter({
+    has: page.getByRole('button', {
+      name: `Edit service ${created.service_id}`,
+      exact: true,
+    }),
+  });
+  await smoothScroll(page, row);
+  await r.point(row);
+  await r.moveTo(row.locator('.conflict-mark'), page, { scroll: false });
+  await r.wait(1800);
+  await r.settle();
+  await r.hide();
+  await r.click(page.locator('nav a').filter({ hasText: 'Schedule Viewer' }), page);
+  const banner = page.locator('.conflict-banner.warning');
+  await banner.waitFor({ timeout: 20000 });
+  await page.locator('app-gantt-chart .bar').first().waitFor();
+  await r.wait(800);
+  await r.step('viewer', banner, { side: 'below' });
+  await r.moveTo(banner, page);
+  await r.settle();
+  await r.hide();
+  const chart = page.locator('app-gantt-chart');
+  const strip = chart.locator('app-overview-strip .strip');
+  const mark = strip.locator('.conflict-mark').first();
+  const mb = await mark.boundingBox();
+  await r.click({ x: mb.x + mb.width / 2 - 40, y: mb.y + mb.height / 2 }, page);
+  await r.wait(1200);
+  const warned = chart.locator('.scroller .conflict-mark.warning').first();
+  await r.step('bar', warned, {
+    side: 'below',
+    pad: 10,
+    avoid: [chart.locator('.bar.warning')],
+  });
+  await r.moveTo(chart.locator('.bar.warning').first(), page, {
+    scroll: false,
+  });
+  await r.settle();
+  await r.hide();
+  await r.click(page.locator('nav a').filter({ hasText: 'Playback' }), page);
+  const play = page.getByRole('button', { name: /Play/ });
+  await r.until(async () => await play.isEnabled());
+  await r.wait(800);
+  const input = page.getByLabel('Playback time');
+  await dragSlider(r, page, Number(await input.getAttribute('max')));
+  await page.locator('.box.in-warning').first().waitFor();
+  await r.wait(500);
+  await r.step('playback', node(page, 'P1B'), {
+    side: 'below',
+    avoid: [page.locator('.map-card')],
+  });
+  await r.moveTo(node(page, 'P1B'), page, { scroll: false });
+  await r.settle();
+  await r.hide();
+  await r.click(page.locator('nav a').filter({ hasText: 'Schedule Editor' }), page);
+  await page
+    .getByRole('button', { name: /^Edit service/ })
+    .first()
+    .waitFor();
+  await r.wait(600);
+  const del = page.getByRole('button', {
+    name: `Delete service ${created.service_id}`,
+    exact: true,
+  });
+  await smoothScroll(page, del);
+  await r.click(del, page);
+  await page.getByRole('heading', { name: `Delete service ${created.service_id}?` }).waitFor();
+  await r.until(
+    async () => await page.getByRole('button', { name: 'Delete', exact: true }).isEnabled(),
+  );
+  await r.step('remove', page.locator('mat-dialog-container'));
+  await r.moveTo(page.getByRole('button', { name: 'Delete', exact: true }), page);
+  await r.settle();
+  await r.hide();
+  await r.click(page.getByRole('button', { name: 'Delete', exact: true }), page);
+  await del.waitFor({ state: 'detached' });
+  await note.waitFor({ state: 'detached' });
+  await smoothScroll(page, page.locator('.filter'), 'center');
+  await r.step('gone', page.locator('.filter .count'), { side: 'below' });
+  await r.moveTo(page.locator('.filter .count'), page);
+  await r.stop();
+}
+
 async function scene12(browser, options) {
   const base = options.base;
   const r = new Guide(browser, options, 'scene12');
@@ -830,7 +1170,9 @@ async function scene12(browser, options) {
     await r.wait(60);
   }
   await r.settle();
-  await r.step('scale', chart.locator('mat-button-toggle-group'), { side: 'left' });
+  await r.step('scale', chart.locator('mat-button-toggle-group'), {
+    side: 'left',
+  });
   await r.click(chart.locator('mat-button-toggle').filter({ hasText: /^\s*15 min\s*$/ }), page);
   await r.settle();
   const strip = chart.locator('app-overview-strip .strip');
@@ -876,8 +1218,10 @@ module.exports = {
   scene6,
   scene7,
   scene8,
+  focus,
   scene9,
   scene10,
   scene11,
+  yard,
   scene12,
 };

@@ -32,11 +32,19 @@ module.exports = [
       },
       valid: {
         title: 'A valid change',
-        body: 'Twenty-eight seconds is fine. The block turns amber until it is saved.',
+        body: 'Sixty seconds is a valid value. The block turns amber until it is saved.',
+      },
+      blocked: {
+        title: 'A conflict stops Apply',
+        body: 'At 60 s, vehicles would still be busy when their next run starts. Apply stays off.',
       },
       impact: {
-        title: 'See the impact first',
-        body: 'The system checks the change against the whole schedule. Nothing is saved yet.',
+        title: 'See which services move',
+        body: 'At 28 s, the dialog lists each service whose times change, by start time.',
+      },
+      more: {
+        title: 'The rest, counted',
+        body: 'Eight rows show, and one line counts the others. No new conflict.',
       },
       apply: {
         title: 'Saved safely',
@@ -82,7 +90,7 @@ module.exports = [
     steps: {
       list: {
         title: 'A real day of service',
-        body: 'A run every five minutes from 8 a.m. to 6 p.m., plus three evening runs.',
+        body: 'A run every five minutes from 8 a.m. to 6 p.m., plus four evening runs.',
       },
       vehicle: {
         title: 'Pick a vehicle and a time',
@@ -107,6 +115,10 @@ module.exports = [
       undo: {
         title: 'Undo one step',
         body: 'B7 leads to P3A, but the planner wants P3B.',
+      },
+      home: {
+        title: 'Back to the yard',
+        body: 'The path ends in the yard, where V5 can charge.',
       },
       stop: {
         title: 'Set the stop times',
@@ -143,7 +155,7 @@ module.exports = [
       },
       jump: {
         title: 'Mistake 2: a jump',
-        body: 'V5 ends its last run at P3B, but this service starts at P1B.',
+        body: 'V5 ends its last run in the yard, but this service starts at P1B.',
       },
       jumpBlocked: {
         title: 'Blocked: continuity',
@@ -182,6 +194,14 @@ module.exports = [
         title: 'Changes are marked',
         body: 'Every time that moves is marked. No new conflict.',
       },
+      leave: {
+        title: 'No lost input',
+        body: 'A click on another page asks first while the drawer has unsaved input.',
+      },
+      stay: {
+        title: 'Stay, then save',
+        body: 'The input is still there. Save keeps it.',
+      },
       saved: {
         title: 'Same service, new times',
         body: 'The service keeps its number.',
@@ -192,7 +212,7 @@ module.exports = [
       },
       gone: {
         title: 'Deleted',
-        body: 'V4 now ends its evening at 18:33:54.',
+        body: 'V4 now ends its loops at 18:33:54, then goes back to the yard.',
       },
     },
   },
@@ -264,13 +284,50 @@ module.exports = [
         title: 'The whole day above',
         body: 'Drag the window in the overview strip to jump anywhere.',
       },
-      card: {
-        title: 'Open a service',
-        body: 'A click on a bar shows the service beside it, with its stops, its times, and its conflicts.',
+    },
+  },
+  {
+    id: 'focus',
+    intro: {
+      title: 'Schedule Viewer: one service',
+      text: 'Pick one service on the chart and see every detail, without losing your place.',
+    },
+    steps: {
+      select: {
+        title: 'One click, one service',
+        body: 'The bar turns dark. A card shows its path and the stop time at each platform.',
       },
-      bar: {
+      move: {
+        title: 'Only one at a time',
+        body: 'A click on another bar moves the selection and the card.',
+      },
+      keys: {
+        title: 'Keys work too',
+        body: 'The chart is one Tab stop. Left and Right move between the runs of one vehicle.',
+      },
+      table: {
         title: 'Show in table',
-        body: 'One more click opens its stops in the table below.',
+        body: 'The page scrolls to the row of the service and opens its stops.',
+      },
+      pill: {
+        title: 'Short runs stay findable',
+        body: 'A thirty-second run to or from the yard shows its number in a small tag beside the bar.',
+      },
+      tiny: {
+        title: 'A click zooms in',
+        body: 'A click on a thin bar picks a closer time scale and centers the run.',
+      },
+      back: {
+        title: 'Escape goes back',
+        body: 'The card closes, and the chart returns to the earlier view.',
+      },
+      zoom: {
+        title: 'Zoom to service',
+        body: 'The card can bring any service close.',
+      },
+      edit: {
+        title: 'Edit service',
+        body: 'The Schedule Editor opens with this service in the drawer.',
       },
     },
   },
@@ -283,15 +340,15 @@ module.exports = [
     steps: {
       two: {
         title: 'Two pages, one schedule',
-        body: 'The editor on the left. The viewer on the right shows 203 services.',
+        body: 'The editor on the left. The viewer on the right shows 204 services.',
       },
       add: {
         title: 'Add on the left',
-        body: 'A new V5 service at 20:00, from P3B to P2B.',
+        body: 'A new V5 service at 20:00, out to P1B and back to the yard.',
       },
       update: {
         title: 'Updated on the right',
-        body: 'The viewer now shows 204 services, with no reload.',
+        body: 'The viewer now shows 205 services, with no reload.',
       },
     },
   },
@@ -378,6 +435,51 @@ module.exports = [
     },
   },
   {
+    id: 'yard',
+    intro: {
+      title: 'Yard return warning',
+      text: 'A vehicle that ends its day outside the yard gets a yellow warning, because it cannot charge there overnight.',
+    },
+    steps: {
+      add: {
+        title: 'A last run that ends out',
+        body: 'V5 at 20:30, from the yard to P1B, with no run back.',
+      },
+      note: {
+        title: 'A yellow note',
+        body: 'V5 would end the day at P1B, not in the yard.',
+      },
+      save: {
+        title: 'A warning never blocks',
+        body: 'Save stays on. The next run back to the yard can come later.',
+      },
+      saved: {
+        title: 'Marked in the list',
+        body: 'The list counts one warning. A yellow mark shows its service.',
+      },
+      viewer: {
+        title: 'A yellow banner',
+        body: 'The Schedule Viewer names the warning. Red stays for real conflicts.',
+      },
+      bar: {
+        title: 'A yellow mark on the bar',
+        body: 'The last run of V5 has a yellow mark at the end of the day.',
+      },
+      playback: {
+        title: 'Yellow in Playback',
+        body: 'At the end of the day, V5 waits at P1B, and the platform is yellow.',
+      },
+      remove: {
+        title: 'Delete the run',
+        body: 'The planner deletes the run. The dialog checks first.',
+      },
+      gone: {
+        title: 'No warning left',
+        body: 'Every vehicle ends the day in the yard again.',
+      },
+    },
+  },
+  {
     id: 'scene12',
     intro: {
       title: 'Schedule generation',
@@ -418,7 +520,7 @@ module.exports = [
       },
       done: {
         title: 'A new day',
-        body: 'Three vehicles, 200 services, and no conflict.',
+        body: 'Three vehicles, 200 services, no conflict, and no warning.',
       },
     },
   },

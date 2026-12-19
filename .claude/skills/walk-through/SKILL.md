@@ -25,7 +25,7 @@ Then offer the user two options: the tour, and stop. Wait for the answer.
 
 ## Tour
 
-The tour plays each feature live in a browser window. A card beside each part of the page explains it in plain words. It takes about 12 minutes. The tour changes the schedule and the traversal times, so it runs only on an empty schedule.
+The tour plays each feature live in a browser window. A card beside each part of the page explains it in plain words. It takes about 18 minutes. The tour changes the schedule and the traversal times, so it runs only on an empty schedule.
 
 1. Run `python3 tools/walk-through/walk_through.py check`.
 2. If the check exits with code 0, the schedule is empty and each traversal time is 30 seconds. Tell the user that the tour leaves a generated day in the schedule. Go to step 5.

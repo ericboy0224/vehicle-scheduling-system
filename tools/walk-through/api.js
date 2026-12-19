@@ -70,6 +70,7 @@ async function seed() {
     { vehicle_id: 'V4', start_s: sec('18:09:30'), path: pathOf(['Y', 'B1', 'P1A'], 0) },
     evening('18:10:00'),
     evening('18:40:00'),
+    { vehicle_id: 'V4', start_s: sec('19:25:00'), path: pathOf(['P1A', 'B1', 'Y'], 0) },
   ];
   for (const service of hand) {
     const r = await call('POST', '/services', service);
