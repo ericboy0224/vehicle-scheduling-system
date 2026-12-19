@@ -8,7 +8,11 @@
   }
 
   @if (store.conflicts().length > 0) {
-    <div class="banner summary" role="status">
+    <div
+      class="banner summary"
+      [class.warning]="!hasBlockingConflict(store.conflicts())"
+      role="status"
+    >
       <b>This schedule has {{ conflictCount() }}.</b>
     </div>
   }

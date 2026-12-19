@@ -421,6 +421,24 @@ describe('PlaybackPage', () => {
     );
   });
 
+  it('should show a yellow summary line for a warning', async () => {
+    await start(7, 0, 0);
+    await answer({
+      ...timeline,
+      conflicts: [
+        {
+          ...idleHoldConflict,
+          kind: 'yard_return',
+          level: 'warning',
+          message: 'V1 ends the day at P1A at 08:01:30, not in the yard.',
+        },
+      ],
+    });
+    const summary = element.querySelector('.banner.summary');
+    expect(text(summary)).toBe('This schedule has 1 warning.');
+    expect(summary?.classList).toContain('warning');
+  });
+
   it('should show no summary line when the schedule has no conflicts', async () => {
     await start(7, 0, 0);
     await answer({ ...timeline, conflicts: [] });
