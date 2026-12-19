@@ -27,4 +27,5 @@ export const routes: Routes = [
     title: 'Playback',
     loadComponent: () => import('./features/playback/playback-page').then((m) => m.PlaybackPage),
   },
+  { path: '**', redirectTo: 'schedule-viewer' },
 ];

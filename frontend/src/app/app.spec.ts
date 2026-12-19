@@ -62,6 +62,13 @@ describe('App', () => {
     expect(TestBed.inject(Router).url).toBe('/schedule-viewer');
   });
 
+  it('should redirect an unknown route to the Schedule Viewer', async () => {
+    const element = await render();
+    await TestBed.inject(Router).navigateByUrl('/nope');
+    await waitForPageTitle(element, 'Schedule Viewer');
+    expect(TestBed.inject(Router).url).toBe('/schedule-viewer');
+  });
+
   it('should open the Block Configuration page from its link', async () => {
     const element = await render();
     element.querySelector<HTMLAnchorElement>('a[href="/block-config"]')?.click();
