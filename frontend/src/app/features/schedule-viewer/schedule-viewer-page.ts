@@ -18,7 +18,7 @@ import { conflictTitles } from '../../data-access/gateways/conflicts-gateway';
 import { isBlock, nodeKind } from '../../domain/track-graph';
 import { clock, duration } from '../../shared/clock';
 import { plural } from '../../shared/plural';
-import { GanttChart } from './gantt-chart';
+import { GanttChart } from '../../shared/gantt-chart/gantt-chart';
 import {
   type Service,
   ScheduleViewerStore,
@@ -111,13 +111,13 @@ export class ScheduleViewerPage {
   protected readonly isEmpty = computed(() => this.store.shownServices()?.length === 0);
 
   protected readonly vehicleRows = computed<VehicleRow[]>(() =>
-    this.store.lanes().flatMap((lane) => [
+    this.store.vehicleGroups().flatMap(([vehicleId, services]) => [
       {
         kind: 'group' as const,
-        key: lane.vehicleId,
-        label: `${lane.vehicleId} · ${plural(lane.services.length, 'service')}`,
+        key: vehicleId,
+        label: `${vehicleId} · ${plural(services.length, 'service')}`,
       },
-      ...lane.services.flatMap((service) => {
+      ...services.flatMap((service) => {
         const nodeIds = service.path.map((node) => node.node_id);
         const open = this.store.isOpen(service.service_id);
         const blockCount = nodeIds.filter(isBlock).length;

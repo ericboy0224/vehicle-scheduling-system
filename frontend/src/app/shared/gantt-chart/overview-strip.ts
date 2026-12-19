@@ -1,5 +1,5 @@
 import { Component, computed, type ElementRef, input, output, viewChild } from '@angular/core';
-import { type OverviewBar } from './schedule-viewer-store';
+import { type OverviewBar } from './gantt-chart-state';
 
 const rowPx = 7;
 const edgePx = 3;

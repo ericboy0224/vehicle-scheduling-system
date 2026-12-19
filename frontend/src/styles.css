@@ -1,6 +1,11 @@
 html {
   --mat-dialog-container-shape: 16px;
   --mat-dialog-container-max-width: 640px;
+  --mat-button-toggle-height: 32px;
+  --mat-button-toggle-shape: 18px;
+  --mat-button-toggle-label-text-size: 13px;
+  --mat-button-toggle-selected-state-background-color: #d7e3ff;
+  --mat-button-toggle-selected-state-text-color: #001b3f;
 }
 
 body {

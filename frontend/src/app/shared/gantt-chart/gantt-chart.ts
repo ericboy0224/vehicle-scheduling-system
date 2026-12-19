@@ -3,28 +3,30 @@ import {
   Component,
   computed,
   type ElementRef,
-  inject,
+  input,
+  output,
   viewChild,
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
-import { clock, hourMinute } from '../../shared/clock';
-import { textWidth } from '../../shared/text-width';
-import { OverviewStrip } from './overview-strip';
+import { clock, hourMinute } from '../clock';
+import { textWidth } from '../text-width';
 import {
   barFont,
   barLabel,
   barPaddingPx,
-  ends,
+  type ChartConflict,
+  type ChartService,
   conflictBorderPx,
+  ends,
   gapBorderPx,
   gapFont,
   gapLabel,
   gapPaddingPx,
-  ScheduleViewerStore,
-  type Service,
+  GanttChartState,
   zoomSteps,
-} from './schedule-viewer-store';
+} from './gantt-chart-state';
+import { OverviewStrip } from './overview-strip';
 
 const tickEdgePx = 20;
 const tickFont = "11px 'Roboto Mono', monospace";
@@ -55,7 +57,14 @@ export interface Cut {
   templateUrl: './gantt-chart.html',
 })
 export class GanttChart {
-  protected readonly store = inject(ScheduleViewerStore);
+  readonly services = input.required<readonly ChartService[]>();
+  readonly conflicts = input<readonly ChartConflict[]>([]);
+  readonly heading = input.required<string>();
+  readonly followAtStart = input(true);
+  readonly openServiceIds = input<ReadonlySet<number>>(new Set());
+  readonly barClick = output<number>();
+
+  protected readonly chart = new GanttChartState(this.services, this.conflicts, this.followAtStart);
   protected readonly zoomSteps = zoomSteps;
   protected readonly barLabel = barLabel;
   protected readonly gapLabel = gapLabel;
@@ -71,13 +80,13 @@ export class GanttChart {
   private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
   private readonly corner = viewChild.required<ElementRef<HTMLElement>>('corner');
 
-  protected readonly nowTransform = computed(() => `translateX(${this.store.nowLeft()}px)`);
-  protected readonly nowLabel = computed(() => `Now ${hourMinute(this.store.now())}`);
+  protected readonly nowTransform = computed(() => `translateX(${this.chart.nowLeft()}px)`);
+  protected readonly nowLabel = computed(() => `Now ${hourMinute(this.chart.now())}`);
   protected readonly nowButton = computed(() => {
-    if (this.store.isFollowing()) {
+    if (this.chart.isFollowing()) {
       return 'Following now';
     }
-    switch (this.store.nowSide()) {
+    switch (this.chart.nowSide()) {
       case null:
         return 'Now';
       case 'before':
@@ -89,9 +98,9 @@ export class GanttChart {
     }
   });
   protected readonly status = computed(() =>
-    this.store.isFollowing()
+    this.chart.isFollowing()
       ? null
-      : (this.store.nowNote() ?? 'Follow-now is off. Select Now to go back.'),
+      : (this.chart.nowNote() ?? 'Follow-now is off. Select Now to go back.'),
   );
 
   constructor() {
@@ -100,14 +109,14 @@ export class GanttChart {
 
   measure(): void {
     const scroller = this.scroller().nativeElement;
-    this.store.viewWidth.set(
+    this.chart.viewWidth.set(
       Math.max(scroller.clientWidth - this.corner().nativeElement.offsetWidth, 0),
     );
   }
 
   protected cutOf(left: number, width: number): Cut | null {
-    const viewWidth = this.store.viewWidth();
-    const start = this.store.scrollLeft();
+    const viewWidth = this.chart.viewWidth();
+    const start = this.chart.scrollLeft();
     const before = Math.max(start - left, 0);
     const after = Math.max(left + width - start - viewWidth, 0);
     return viewWidth === 0 || (before === 0 && after === 0)
@@ -116,12 +125,12 @@ export class GanttChart {
   }
 
   protected atEdge(left: number): boolean {
-    const shown = left - this.store.scrollLeft();
-    return shown < tickEdgePx || shown > this.store.viewWidth() - tickEdgePx;
+    const shown = left - this.chart.scrollLeft();
+    return shown < tickEdgePx || shown > this.chart.viewWidth() - tickEdgePx;
   }
 
   protected underNowTag(tick: { label: string; left: number }): boolean {
-    const nowLeft = this.store.nowLeft();
+    const nowLeft = this.chart.nowLeft();
     if (nowLeft === null) {
       return false;
     }
@@ -131,13 +140,16 @@ export class GanttChart {
   }
 
   protected scrolled(): void {
-    this.store.scrolled(this.scroller().nativeElement.scrollLeft);
+    this.chart.scrolled(this.scroller().nativeElement.scrollLeft);
   }
 
-  protected barAriaLabel(service: Service): string {
-    const conflict = this.store.conflictServiceIds().has(service.service_id)
-      ? ', has a conflict'
-      : '';
-    return `#${service.service_id} ${ends(service)}, ${service.vehicle_id}, ${clock(service.start_s)} to ${clock(service.end_s)}${conflict}`;
+  protected isOpen(service: ChartService): boolean {
+    return service.service_id !== null && this.openServiceIds().has(service.service_id);
+  }
+
+  protected barAriaLabel(service: ChartService, key: string): string {
+    const id = service.service_id === null ? '' : `#${service.service_id} `;
+    const conflict = this.chart.conflictKeys().has(key) ? ', has a conflict' : '';
+    return `${id}${ends(service)}, ${service.vehicle_id}, ${clock(service.start_s)} to ${clock(service.end_s)}${conflict}`;
   }
 }

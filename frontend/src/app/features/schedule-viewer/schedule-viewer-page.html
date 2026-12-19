@@ -91,7 +91,14 @@
       </mat-button-toggle-group>
     </div>
 
-    <app-gantt-chart class="card gantt" />
+    <app-gantt-chart
+      class="card gantt"
+      heading="Services by vehicle"
+      [services]="store.serviceList()"
+      [conflicts]="store.currentConflicts()"
+      [openServiceIds]="store.openServiceIds()"
+      (barClick)="store.toggle($event)"
+    />
 
     @if (store.view() === 'vehicle') {
       <div class="card">

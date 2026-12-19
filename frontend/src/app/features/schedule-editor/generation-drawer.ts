@@ -25,28 +25,13 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { type TimedService } from '../../data-access/gateways/services-gateway';
 import { isYard } from '../../domain/track-graph';
-import { groupByVehicle } from '../../domain/vehicle';
-import { clock, hourMinute, intervalText } from '../../shared/clock';
+import { clock, intervalText } from '../../shared/clock';
+import { GanttChart } from '../../shared/gantt-chart/gantt-chart';
 import { plural } from '../../shared/plural';
 import { ConflictList } from './conflict-list';
 import { GenerationStore } from './generation-store';
 import { ReplaceDialog } from './replace-dialog';
 import { provideClockDateAdapter } from './service-drawer';
-
-const tickCount = 5;
-
-interface Bar {
-  left: number;
-  width: number;
-  conflict: boolean;
-}
-
-interface Lane {
-  vehicleId: string;
-  count: number;
-  bars: Bar[];
-  yardGaps: { left: number; width: number }[];
-}
 
 function startsInYard(service: TimedService): boolean {
   return isYard(service.path[0]?.node_id ?? '');
@@ -64,6 +49,7 @@ function isYardService(service: TimedService): boolean {
   imports: [
     ConflictList,
     FormsModule,
+    GanttChart,
     MatButton,
     MatCell,
     MatCellDef,
@@ -96,7 +82,6 @@ export class GenerationDrawer {
   private readonly injector = inject(Injector);
   protected readonly store = inject(GenerationStore);
   protected readonly clock = clock;
-  protected readonly hourMinute = hourMinute;
   protected readonly intervalText = intervalText;
   protected readonly plural = plural;
   protected readonly waitColumns = ['station', 'first', 'wait', 'interval', 'result'];
@@ -136,65 +121,6 @@ export class GenerationDrawer {
       yardServices,
     };
   });
-
-  protected readonly ticks = computed(() => {
-    const summary = this.summary();
-    if (summary === null) {
-      return [];
-    }
-    const stepS = Math.max(1, Math.ceil((summary.endS - summary.startS) / 3600 / tickCount)) * 3600;
-    const ticks = [];
-    for (
-      let time = Math.ceil(summary.startS / stepS) * stepS;
-      time <= summary.endS;
-      time += stepS
-    ) {
-      ticks.push({ label: hourMinute(time), left: this.percent(time) });
-    }
-    return ticks;
-  });
-
-  protected readonly lanes = computed<Lane[]>(() => {
-    const preview = this.store.preview();
-    if (preview === null) {
-      return [];
-    }
-    return groupByVehicle(preview.services).map(([vehicleId, services]) => {
-      const sorted = [...services].sort((a, b) => a.start_s - b.start_s);
-      const yardGaps = sorted
-        .slice(1)
-        .map((service, index) => ({ from: sorted[index], to: service }))
-        .filter(({ from, to }) => endsInYard(from) && startsInYard(to) && to.start_s > from.end_s)
-        .map(({ from, to }) => this.span(from.end_s, to.start_s));
-      return {
-        vehicleId,
-        count: sorted.length,
-        yardGaps,
-        bars: sorted.map((service) => ({
-          ...this.span(service.start_s, service.end_s),
-          conflict: preview.conflicts.some(
-            (conflict) =>
-              conflict.vehicle_ids.includes(vehicleId) &&
-              service.start_s <= conflict.end_s &&
-              conflict.start_s <= service.end_s,
-          ),
-        })),
-      };
-    });
-  });
-
-  private percent(timeS: number): number {
-    const summary = this.summary();
-    if (summary === null || summary.endS === summary.startS) {
-      return 0;
-    }
-    return ((timeS - summary.startS) / (summary.endS - summary.startS)) * 100;
-  }
-
-  private span(startS: number, endS: number): { left: number; width: number } {
-    const left = this.percent(startS);
-    return { left, width: this.percent(endS) - left };
-  }
 
   protected async openApply(): Promise<void> {
     if (!this.store.canApply()) {

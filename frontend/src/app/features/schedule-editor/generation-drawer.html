@@ -142,46 +142,13 @@
         </div>
       </div>
 
-      <div class="gantt" role="img" aria-label="Generated services by vehicle">
-        <div class="gantt-head">
-          <b>Generated services by vehicle</b>
-          <span
-            >{{ hourMinute(summary.startS) }} – {{ hourMinute(summary.endS) }} · not saved yet</span
-          >
-        </div>
-        <div class="axis">
-          <span></span>
-          <div class="ticks">
-            @for (tick of ticks(); track tick.label) {
-              <span class="tick" [style.left]="'clamp(2.5ch, ' + tick.left + '%, 100% - 2.5ch)'">{{
-                tick.label
-              }}</span>
-            }
-          </div>
-        </div>
-        @for (lane of lanes(); track lane.vehicleId) {
-          <div class="lane">
-            <span class="lane-label"
-              >{{ lane.vehicleId }} <small>({{ lane.count }})</small></span
-            >
-            <div class="track">
-              @for (gap of lane.yardGaps; track $index) {
-                <span class="yard-gap" [style.left.%]="gap.left" [style.width.%]="gap.width"
-                  ><span class="gap-label">Yard</span></span
-                >
-              }
-              @for (bar of lane.bars; track $index) {
-                <span
-                  class="bar"
-                  [class.conflict]="bar.conflict"
-                  [style.left.%]="bar.left"
-                  [style.width.%]="bar.width"
-                ></span>
-              }
-            </div>
-          </div>
-        }
-      </div>
+      <app-gantt-chart
+        class="gantt"
+        heading="Generated services by vehicle"
+        [services]="preview.services"
+        [conflicts]="preview.conflicts"
+        [followAtStart]="false"
+      />
     }
 
     <div class="section">Maximum wait<span>Rule: at or below the departure interval</span></div>

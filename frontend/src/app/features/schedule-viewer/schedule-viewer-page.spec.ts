@@ -15,7 +15,7 @@ import {
   timed,
 } from './schedule-viewer-fixtures';
 import { ScheduleViewerPage } from './schedule-viewer-page';
-import { nowIntervalMs } from './schedule-viewer-store';
+import { nowIntervalMs } from '../../shared/gantt-chart/gantt-chart-state';
 
 describe('ScheduleViewerPage', () => {
   let fixture: ComponentFixture<ScheduleViewerPage>;
@@ -360,13 +360,10 @@ describe('ScheduleViewerPage', () => {
 
   it('should move the current time line without redrawing the bars', async () => {
     await answer();
-    const store = fixture.componentInstance.store;
-    const lanes = store.lanes();
     const before = Array.from(element.querySelectorAll('button.bar'));
     vi.advanceTimersByTime(nowIntervalMs);
     await settle();
     expect(element.querySelector<HTMLElement>('.now')?.style.transform).toBe('translateX(75px)');
-    expect(store.lanes()).toBe(lanes);
     const after = Array.from(element.querySelectorAll('button.bar'));
     expect(after.every((element, index) => element === before[index])).toBe(true);
   });

@@ -107,7 +107,7 @@ This file is the single source of names for documents and code. One concept has 
 | Generation drawer | The Schedule Editor side panel where a user enters a departure interval and a generation window and sees the generation preview (Q-38). | |
 | Replace dialog | The dialog that asks the user to replace the whole schedule with the generation preview (Q-32). | |
 | Delete dialog | The Schedule Editor dialog that shows the dry run of a delete and asks the user to delete the service. | |
-| Gantt chart | The Schedule Viewer chart with one row for each vehicle and one bar for each service (D-28). | |
+| Gantt chart | The chart with one row for each vehicle and one bar for each service. The Schedule Viewer and the Generation drawer show it (D-28, D-37). | |
 | Current time line | The red vertical line in the Gantt chart at the current time of day (D-28). | `now line` |
 | Yard gap | The time that a vehicle waits in the yard between two of its services. The Gantt chart marks it. | |
 | Scale floor | The smallest scale of the Gantt chart, 6 px per minute, at which each loop bar shows its full service ID (D-37). | |

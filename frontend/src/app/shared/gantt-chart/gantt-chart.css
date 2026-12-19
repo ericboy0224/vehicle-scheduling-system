@@ -150,8 +150,12 @@ mat-button-toggle-group {
   background-size: var(--tick-width) 100%;
 }
 
+.bar,
 .bar.mat-mdc-button {
   position: absolute;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
   top: 8px;
   height: 26px;
   min-width: 3px;
@@ -169,6 +173,7 @@ mat-button-toggle-group {
   --mat-button-text-label-text-color: #fff;
 }
 
+.bar.bare,
 .bar.bare.mat-mdc-button {
   background: #4f86c6;
 }
@@ -180,6 +185,7 @@ mat-button-toggle-group {
     0 2px 6px rgba(0, 27, 63, 0.28);
 }
 
+.bar.conflict,
 .bar.conflict.mat-mdc-button {
   background: #fff;
   color: #b3261e;

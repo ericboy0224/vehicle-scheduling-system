@@ -286,6 +286,25 @@ describe('Generation drawer', () => {
     expect(rows[1]).toContain('✓ At or below the interval');
   });
 
+  it('should draw the preview in the shared Gantt chart at the scale floor', async () => {
+    await openDrawer();
+    await previewWith({ ...preview, services: [...generated, timed(null, 'V1', 64200, loop)] });
+
+    const chart = drawer().querySelector('app-gantt-chart') as HTMLElement;
+    expect(text(chart.querySelector('.toolbar b'))).toBe('Generated services by vehicle');
+    expect(chart.querySelector('app-overview-strip')).not.toBeNull();
+    expect(
+      Array.from(chart.querySelectorAll('mat-button-toggle')).map((toggle) => text(toggle)),
+    ).toEqual(['30 min', '15 min', '5 min']);
+    const scroller = chart.querySelector('.scroller') as HTMLElement;
+    expect(scroller.style.getPropertyValue('--track-width')).toBe('3780px');
+    expect(chart.querySelectorAll('button.bar')).toHaveLength(0);
+    const bars = Array.from(chart.querySelectorAll<HTMLElement>('.bar'));
+    expect(bars.map((bar) => bar.style.width)).toEqual(['9px', '54px', '9px', '54px']);
+    expect(bars[1].getAttribute('aria-label')).toBe('P1A → P1A, V1, 08:00:00 to 08:09:00');
+    expect(button('Follow now', chart).getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('should mark each yard gap of a vehicle, also a short one', async () => {
     await openDrawer();
     await previewWith({

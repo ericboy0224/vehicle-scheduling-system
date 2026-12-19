@@ -1,11 +1,11 @@
 <div class="toolbar">
-  <b>Services by vehicle</b>
+  <b>{{ heading() }}</b>
   <span class="toolbar-label">Time scale</span>
   <mat-button-toggle-group
     aria-label="Time scale"
     hideSingleSelectionIndicator
-    [value]="store.zoom()"
-    (change)="store.setZoom($event.value)"
+    [value]="chart.zoom()"
+    (change)="chart.setZoom($event.value)"
   >
     @for (zoom of zoomSteps; track zoom) {
       <mat-button-toggle [value]="zoom">{{ zoom }} min</mat-button-toggle>
@@ -15,13 +15,13 @@
     matButton="outlined"
     type="button"
     class="now-button"
-    [class.following]="store.isFollowing()"
-    [disabled]="store.nowLeft() === null"
+    [class.following]="chart.isFollowing()"
+    [disabled]="chart.nowLeft() === null"
     aria-label="Follow now"
-    [attr.aria-pressed]="store.isFollowing()"
-    (click)="store.followNow()"
+    [attr.aria-pressed]="chart.isFollowing()"
+    (click)="chart.followNow()"
   >
-    @if (store.isFollowing()) {
+    @if (chart.isFollowing()) {
       <span class="dot" aria-hidden="true"></span>
     }
     {{ nowButton() }}
@@ -29,27 +29,27 @@
   <span class="status" role="status">{{ status() }}</span>
 </div>
 <app-overview-strip
-  [bars]="store.overviewBars()"
-  [rows]="store.lanes().length"
-  [conflicts]="store.overviewConflicts()"
-  [now]="store.overviewNow()"
-  [visibleWindow]="store.overviewWindow()"
-  [labels]="store.overviewLabels()"
-  (windowMove)="store.showWindowAt($event)"
+  [bars]="chart.overviewBars()"
+  [rows]="chart.lanes().length"
+  [conflicts]="chart.overviewConflicts()"
+  [now]="chart.overviewNow()"
+  [visibleWindow]="chart.overviewWindow()"
+  [labels]="chart.overviewLabels()"
+  (windowMove)="chart.showWindowAt($event)"
 />
 <div
   #scroller
   class="scroller"
   role="region"
-  aria-label="Services by vehicle along the time axis"
+  [attr.aria-label]="heading() + ' along the time axis'"
   tabindex="0"
-  [style.--track-width.px]="store.scale()?.width ?? 0"
-  [style.--tick-width.px]="store.scale()?.tickWidth ?? 0"
-  [scrollLeft]="store.scrollLeft()"
+  [style.--track-width.px]="chart.scale()?.width ?? 0"
+  [style.--tick-width.px]="chart.scale()?.tickWidth ?? 0"
+  [scrollLeft]="chart.scrollLeft()"
   (scroll)="scrolled()"
 >
   <div class="content">
-    @if (store.nowLeft() !== null) {
+    @if (chart.nowLeft() !== null) {
       <div class="now-layer current-time-line-layer" aria-hidden="true">
         <div class="now current-time-line" [style.transform]="nowTransform()"></div>
       </div>
@@ -62,7 +62,7 @@
     <div class="axis">
       <span #corner class="corner"></span>
       <div class="ticks">
-        @for (tick of store.scale()?.ticks; track tick.left) {
+        @for (tick of chart.scale()?.ticks; track tick.left) {
           <span
             class="tick"
             [class.hour]="tick.hour"
@@ -74,7 +74,7 @@
         }
       </div>
     </div>
-    @for (lane of store.lanes(); track lane.vehicleId) {
+    @for (lane of chart.lanes(); track lane.vehicleId) {
       <div class="lane">
         <span class="lane-label"
           >{{ lane.vehicleId }} <small>({{ lane.services.length }})</small></span
@@ -92,32 +92,47 @@
               >{{ gapText }}</span
             >
           }
-          @for (bar of lane.bars; track bar.service.service_id) {
+          @for (bar of lane.bars; track bar.key) {
             @let cut = cutOf(bar.left, bar.width);
             @let barText = cut ? barLabel(bar.service, cut.visible) : bar.label;
-            @let padding =
-              store.conflictServiceIds().has(bar.service.service_id)
-                ? barPaddingPx - conflictBorderPx
-                : barPaddingPx;
-            <button
-              matButton
-              type="button"
-              class="bar"
-              [class.bare]="bar.label === ''"
-              [class.open]="store.isOpen(bar.service.service_id)"
-              [class.conflict]="store.conflictServiceIds().has(bar.service.service_id)"
-              [style.left.px]="bar.left"
-              [style.width.px]="bar.width"
-              [style.padding-left.px]="barText ? (cut?.before ?? 0) + padding : 0"
-              [style.padding-right.px]="barText ? (cut?.after ?? 0) + padding : 0"
-              [attr.title]="'#' + bar.service.service_id"
-              [attr.aria-label]="barAriaLabel(bar.service)"
-              [attr.aria-pressed]="store.isOpen(bar.service.service_id)"
-              (click)="store.toggle(bar.service.service_id)"
-            >
-              {{ barText }}
-            </button>
-            @if (store.conflictServiceIds().has(bar.service.service_id)) {
+            @let conflict = chart.conflictKeys().has(bar.key);
+            @let padding = conflict ? barPaddingPx - conflictBorderPx : barPaddingPx;
+            @let place =
+              {
+                left: bar.left + 'px',
+                width: bar.width + 'px',
+                'padding-left': (barText ? (cut?.before ?? 0) + padding : 0) + 'px',
+                'padding-right': (barText ? (cut?.after ?? 0) + padding : 0) + 'px',
+              };
+            @if (bar.service.service_id === null) {
+              <span
+                class="bar"
+                role="img"
+                [class.bare]="bar.label === ''"
+                [class.conflict]="conflict"
+                [style]="place"
+                [attr.title]="barAriaLabel(bar.service, bar.key)"
+                [attr.aria-label]="barAriaLabel(bar.service, bar.key)"
+                >{{ barText }}</span
+              >
+            } @else {
+              <button
+                matButton
+                type="button"
+                class="bar"
+                [class.bare]="bar.label === ''"
+                [class.open]="isOpen(bar.service)"
+                [class.conflict]="conflict"
+                [style]="place"
+                [attr.title]="'#' + bar.service.service_id"
+                [attr.aria-label]="barAriaLabel(bar.service, bar.key)"
+                [attr.aria-pressed]="isOpen(bar.service)"
+                (click)="barClick.emit(bar.service.service_id)"
+              >
+                {{ barText }}
+              </button>
+            }
+            @if (conflict) {
               <span
                 class="conflict-mark"
                 aria-hidden="true"

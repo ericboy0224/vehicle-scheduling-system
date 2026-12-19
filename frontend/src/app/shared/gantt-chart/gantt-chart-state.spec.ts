@@ -1,0 +1,304 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { eight, timed } from './gantt-chart-fixtures';
+import {
+  barLabel,
+  type ChartConflict,
+  type ChartService,
+  gapLabel,
+  GanttChartState,
+  nowIntervalMs,
+  pxPerMinute,
+  scaleFloor,
+  zoomSteps,
+} from './gantt-chart-state';
+
+const services = [
+  timed(102, 'V1', eight + 360, ['P3A', 'B10', 'B11', 'P2B', 'B12', 'B13', 'P1A', 'B1', 'Y']),
+  timed(101, 'V1', eight, ['Y', 'B1', 'P1A', 'B3', 'B5', 'P2A', 'B6', 'B7', 'P3A']),
+  timed(201, 'V2', eight + 180, ['Y', 'B2', 'P1B', 'B4', 'B5', 'P2A', 'B6', 'B8', 'P3B']),
+  timed(103, 'V1', eight + 1200, ['Y', 'B1', 'P1A', 'B3', 'B5', 'P2A']),
+];
+
+const occupancy: ChartConflict = {
+  service_ids: [103, 201],
+  vehicle_ids: ['V1', 'V2'],
+  start_s: eight + 1230,
+  end_s: eight + 1260,
+};
+
+const lowBattery: ChartConflict = {
+  service_ids: [103],
+  vehicle_ids: ['V1'],
+  start_s: eight + 1260,
+  end_s: eight + 1260,
+};
+
+describe('GanttChartState', () => {
+  const list = signal<readonly ChartService[]>([]);
+  const conflicts = signal<readonly ChartConflict[]>([]);
+  const followAtStart = signal(true);
+  let chart: GanttChartState<ChartService>;
+
+  async function wait(ms = 0) {
+    TestBed.tick();
+    await vi.advanceTimersByTimeAsync(ms);
+    TestBed.tick();
+  }
+
+  function answer(next: readonly ChartService[] = services) {
+    list.set(next);
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 18, 8, 12, 0));
+    list.set([]);
+    conflicts.set([]);
+    followAtStart.set(true);
+    chart = TestBed.runInInjectionContext(
+      () => new GanttChartState(list, conflicts, followAtStart),
+    );
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it('should round the range to 30 min and draw it at the scale of the zoom step', async () => {
+    answer();
+    expect(chart.range()).toEqual({ startS: eight, endS: eight + 1800 });
+    expect(chart.scale()).toEqual({ pxPerS: 0.1, width: 180, tickWidth: 180, ticks: [] });
+    chart.setZoom(5);
+    expect(chart.scale()?.width).toBe(900);
+    expect(chart.scale()?.tickWidth).toBe(150);
+    expect(chart.scale()?.ticks.map((tick) => [tick.label, tick.left, tick.hour])).toEqual([
+      ['08:05', 150, false],
+      ['08:10', 300, false],
+      ['08:15', 450, false],
+      ['08:20', 600, false],
+      ['08:25', 750, false],
+    ]);
+  });
+
+  it('should keep every zoom step at or above the scale floor', () => {
+    const loop = { ...timed(1408, 'V1', eight, ['P1A', 'B3', 'P1A']), end_s: eight + 478 };
+    expect(zoomSteps.map((zoom) => pxPerMinute[zoom])).toEqual([6, 12, 30]);
+    expect(zoomSteps.every((zoom) => pxPerMinute[zoom] >= scaleFloor)).toBe(true);
+    expect(zoomSteps.map((zoom) => barLabel(loop, (478 / 60) * pxPerMinute[zoom]))).toEqual([
+      '#1408',
+      '#1408',
+      '#1408 P1A → P1A',
+    ]);
+  });
+
+  it('should show a label only when it fits and hide it otherwise', () => {
+    const service = services[1];
+    expect(barLabel(service, 95)).toBe('#101 Y → P3A');
+    expect(barLabel(service, 94)).toBe('#101');
+    expect(barLabel(service, 39)).toBe('');
+    expect(gapLabel(1562, 156)).toBe('Yard 26m 02s');
+    expect(gapLabel(362, 36)).toBe('6m');
+    expect(gapLabel(362, 22)).toBe('');
+    expect(gapLabel(30, 82)).toBe('Yard 0m 30s');
+    expect(gapLabel(30, 81)).toBe('');
+  });
+
+  it('should measure a label in its font and count the padding and the border', () => {
+    const context = document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D;
+    const measure = context.measureText.bind(context);
+    vi.spyOn(context, 'measureText').mockImplementation((text) =>
+      text === '#4321 Y → P3A' ? ({ width: 95 } as TextMetrics) : measure(text),
+    );
+    const service = timed(4321, 'V4', eight, [
+      'Y',
+      'B1',
+      'P1A',
+      'B3',
+      'B5',
+      'P2A',
+      'B6',
+      'B7',
+      'P3A',
+    ]);
+    expect(barLabel(service, 107)).toBe('#4321 Y → P3A');
+    expect(barLabel(service, 106)).toBe('#4321');
+  });
+
+  it('should give one lane to each vehicle with one bar for each service', async () => {
+    answer();
+    chart.setZoom(5);
+    expect(
+      chart
+        .lanes()
+        .map((lane) => [
+          lane.vehicleId,
+          lane.bars.map((bar) => [bar.service.service_id, bar.label, bar.left, bar.width]),
+        ]),
+    ).toEqual([
+      [
+        'V1',
+        [
+          [101, '#101 Y → P3A', 0, 165],
+          [102, '#102 P3A → Y', 180, 165],
+          [103, '#103 Y → P2A', 600, 105],
+        ],
+      ],
+      ['V2', [[201, '#201 Y → P3B', 90, 165]]],
+    ]);
+    chart.setZoom(30);
+    expect(chart.lanes()[0].bars.map((bar) => bar.label)).toEqual(['', '', '']);
+  });
+
+  it('should mark the wait in the yard between two services of one vehicle', async () => {
+    answer();
+    expect(chart.lanes()[0].gaps).toEqual([
+      { key: '102-103', waitS: 510, label: '8m', left: 69, width: 51 },
+    ]);
+    chart.setZoom(15);
+    expect(chart.lanes()[0].gaps[0].label).toBe('Yard 8m 30s');
+    expect(chart.lanes()[1].gaps).toEqual([]);
+  });
+
+  it('should move the current time line every 30 seconds', async () => {
+    answer();
+    expect(chart.nowLeft()).toBe(72);
+    expect(chart.nowNote()).toBeNull();
+    const lanes = chart.lanes();
+    await wait(nowIntervalMs);
+    expect(chart.nowLeft()).toBe(75);
+    expect(chart.lanes()).toBe(lanes);
+  });
+
+  it('should show no line and disable the Now button outside the range', async () => {
+    vi.setSystemTime(new Date(2026, 11, 18, 7, 12, 0));
+    await wait(nowIntervalMs);
+    answer();
+    chart.viewWidth.set(100);
+    expect(chart.nowLeft()).toBeNull();
+    expect(chart.isFollowing()).toBe(false);
+    expect(chart.scrollLeft()).toBe(0);
+    expect(chart.nowNote()).toBe('Now 07:12 is before the first service.');
+    vi.setSystemTime(new Date(2026, 11, 18, 9, 0, 0));
+    await wait(nowIntervalMs);
+    expect(chart.nowNote()).toBe('Now 09:00 is after the last service.');
+  });
+
+  it('should keep the current time line at 25% of the visible width while it follows now', async () => {
+    answer();
+    chart.setZoom(5);
+    chart.viewWidth.set(100);
+    expect(chart.isFollowing()).toBe(true);
+    expect(chart.scrollLeft()).toBe(335);
+    await wait(nowIntervalMs);
+    expect(chart.scrollLeft()).toBe(350);
+    chart.scrolled(350);
+    chart.scrolled(351);
+    expect(chart.isFollowing()).toBe(true);
+  });
+
+  it('should stop following on a manual scroll and follow again on Now', async () => {
+    answer();
+    chart.setZoom(5);
+    chart.viewWidth.set(100);
+    chart.scrolled(500);
+    expect(chart.isFollowing()).toBe(false);
+    expect(chart.viewStartS()).toBe(eight + 1000);
+    expect(chart.scrollLeft()).toBe(500);
+    expect(chart.nowSide()).toBe('before');
+    await wait(nowIntervalMs);
+    expect(chart.scrollLeft()).toBe(500);
+    chart.scrolled(0);
+    expect(chart.nowSide()).toBe('after');
+    chart.followNow();
+    expect(chart.isFollowing()).toBe(true);
+    expect(chart.scrollLeft()).toBe(350);
+    expect(chart.nowSide()).toBe('inside');
+  });
+
+  it('should keep the center time when the zoom step changes', async () => {
+    answer();
+    chart.setZoom(5);
+    chart.viewWidth.set(100);
+    chart.scrolled(500);
+    chart.setZoom(15);
+    expect(chart.viewStartS()).toBe(eight + 850);
+    expect(chart.scrollLeft()).toBe(170);
+  });
+
+  it('should keep the scroll position in time when the services change', async () => {
+    answer();
+    chart.setZoom(5);
+    chart.viewWidth.set(100);
+    chart.scrolled(500);
+    answer([...services, timed(301, 'V3', eight - 1200, ['Y', 'B1', 'P1A'])]);
+    expect(chart.range()).toEqual({ startS: eight - 1800, endS: eight + 1800 });
+    expect(chart.viewStartS()).toBe(eight + 1000);
+    expect(chart.scrollLeft()).toBe(1400);
+    chart.followNow();
+    answer([...services]);
+    expect(chart.scrollLeft()).toBe(335);
+  });
+
+  it('should move the visible window of the overview strip and stop following', async () => {
+    answer();
+    chart.setZoom(5);
+    chart.viewWidth.set(100);
+    expect(chart.overviewWindow().left).toBeCloseTo(37.22, 2);
+    expect(chart.overviewWindow().width).toBeCloseTo(11.11, 2);
+    chart.showWindowAt(0.5);
+    expect(chart.isFollowing()).toBe(false);
+    expect(chart.scrollLeft()).toBe(450);
+    expect(chart.overviewWindow().left).toBe(50);
+    chart.showWindowAt(2);
+    expect(chart.scrollLeft()).toBe(800);
+  });
+
+  it('should mark the bars and the overview strip with each conflict', () => {
+    answer();
+    conflicts.set([occupancy, lowBattery]);
+    expect([...chart.conflictKeys()]).toEqual(['201', '103']);
+    expect(chart.overviewConflicts().map((left) => left.toFixed(2))).toEqual(['68.33', '70.00']);
+    expect(
+      chart
+        .overviewBars()
+        .filter((bar) => bar.conflict)
+        .map((bar) => [bar.key, bar.row]),
+    ).toEqual([
+      ['103', 0],
+      ['201', 1],
+    ]);
+    conflicts.set([]);
+    expect(chart.conflictKeys().size).toBe(0);
+  });
+
+  it('should label a service that is not saved by its ends and mark it by vehicle and time', () => {
+    const loop = {
+      ...timed(0, 'V2', eight, ['P1A', 'B3', 'P1A']),
+      end_s: eight + 478,
+      service_id: null,
+    };
+    const yardService = { ...timed(0, 'V2', eight - 120, ['Y', 'B1', 'P1A']), service_id: null };
+    answer([loop, yardService]);
+    chart.setZoom(15);
+    expect(chart.lanes()[0].bars.map((bar) => [bar.key, bar.label])).toEqual([
+      ['V2@28680', ''],
+      ['V2@28800', 'P1A → P1A'],
+    ]);
+    expect(barLabel(loop, 20)).toBe('');
+    conflicts.set([
+      { service_ids: [null], vehicle_ids: ['V2'], start_s: eight + 60, end_s: eight + 90 },
+    ]);
+    expect([...chart.conflictKeys()]).toEqual(['V2@28800']);
+  });
+
+  it('should start at the start of the range when it does not follow now at the start', () => {
+    followAtStart.set(false);
+    answer();
+    chart.setZoom(5);
+    chart.viewWidth.set(100);
+    expect(chart.nowLeft()).toBe(360);
+    expect(chart.isFollowing()).toBe(false);
+    expect(chart.scrollLeft()).toBe(0);
+    chart.followNow();
+    expect(chart.scrollLeft()).toBe(335);
+  });
+});

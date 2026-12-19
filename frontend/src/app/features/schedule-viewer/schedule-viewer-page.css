@@ -111,15 +111,6 @@ h1 {
   padding-top: 3px;
 }
 
-.views,
-.gantt {
-  --mat-button-toggle-height: 32px;
-  --mat-button-toggle-shape: 18px;
-  --mat-button-toggle-label-text-size: 13px;
-  --mat-button-toggle-selected-state-background-color: #d7e3ff;
-  --mat-button-toggle-selected-state-text-color: #001b3f;
-}
-
 .views {
   padding: 10px 14px;
 }

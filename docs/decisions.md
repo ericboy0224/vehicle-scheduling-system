@@ -511,6 +511,15 @@ The build of Block Configuration made these choices that the mock does not show:
 5. The inputs use Roboto with tabular numbers, not Roboto Mono.
 6. On a new schedule version, the page loads the saved blocks again and keeps each draft. A draft that equals the new saved value is not an unsaved change. If a saved value changes while the impact dialog checks or waits, the dialog shows its failed state, and the user must submit again (Q-31, D-26).
 
+Later on 2026-12-19 the user said that the generation preview chart squeezed 08:00 to 18:00 into the drawer, so no bar could be read. The Generation drawer now shows the same Gantt chart as the Schedule Viewer. The chart and the overview strip live in `frontend/src/app/shared/gantt-chart`. The chart takes the services, the conflicts, a heading, and the follow-now start state, and it emits the service ID of a clicked bar. The zoom, scroll, and follow-now state stays in each chart. The preview made these choices:
+
+1. The preview keeps the scale floor, the zoom steps, the sticky vehicle column and time axis, the overview strip, and the label rules.
+2. A service that is not saved has no service ID, so its bar label is its ends, such as "P1A → P1A", or no label. A loop shows its label from the 15 min zoom step.
+3. The current time line shows when the current time is inside the range, as in the Schedule Viewer. Follow-now is off at the start, so the chart opens at the start of the range. A user checks a new schedule from its first departure, and the preview does not run yet. The Now button turns follow-now on.
+4. A conflict of the preview marks each bar of its vehicles that overlaps its time, because the conflict has no service ID.
+5. A bar of the preview is not a button. The drawer has no stop rows, and the preview is not saved, so a click has nothing to open. The title of the bar and its screen reader name give its ends, its vehicle, and its times.
+6. The look of the button toggles moves to the global styles, and Playback keeps its own look.
+
 Trade-off: The Gantt chart never shows the whole day at a readable size, so a user scrolls or uses the overview strip. The new map drawing changes the screenshots of three pages. The service filter adds one row of controls. At 1440 by 900, Block Configuration does not scroll. At 1280 by 800, it scrolls 66 px.
 
 ## D-38 Reuse rules and a duplication check
