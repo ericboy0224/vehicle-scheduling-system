@@ -610,6 +610,7 @@ On 2026-12-19 a full QA pass found 34 findings. The coordinator chose a fix for 
 23. Batch A open item: The bottom sheet captures the pointer on its handle, so a drag down with a mouse closes it too. Before, only touch kept the pointer on the handle.
 24. QA-12, QA-18: At 600 px and narrower, the header cells of the maximum wait table wrap, so the Generation drawer has no sideways scroll. The Schedule Viewer stop table shows Service, the ends of the path, and Start, as in mock V-5. It hides the stop chips, End, and Duration. QA asked for End too, but the mock decides the look (D-21). jsdom has no layout, so a browser measurement in the clean run checks these two fixes and QA-30.
 25. QA-30: Each Material button and each button toggle shows a 2 px dark focus ring on keyboard focus, like a bar of the Gantt chart.
+26. QA-34: The track map makes no selection announcement of its own. Each page announces the result of a click, such as "Added B1. The path has 2 nodes."
 
 Reason: A user must not lose the typed input of a service with no question (D-22). A page must not wait for Try again after the backend comes back (Q-31). A preview must not disappear with no reason. Every new conflict blocks a save, so a button that always fails must not be offered. The Impact holds the service time changes, so the user must see them before an apply.
 

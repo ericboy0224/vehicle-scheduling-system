@@ -180,6 +180,21 @@ describe('TrackMap', () => {
     expect(named('Junction point J1')?.getAttribute('tabindex')).not.toBe('0');
   });
 
+  it('should leave the announcement of a click to the page', async () => {
+    const { host, update, element } = await render();
+    host.clickable.set(['Y']);
+    await update();
+    const yard = element.querySelector('[aria-label="Yard Y"]') as HTMLElement;
+    yard.focus();
+    yard.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await update();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(host.clicks).toEqual(['Y']);
+    expect(
+      element.querySelector('[vflowLiveRegion], [aria-live="polite"]')?.textContent ?? '',
+    ).toBe('');
+  });
+
   it('should send a click only for a clickable node and let it be clicked again', async () => {
     const { host, update, box, element } = await render();
     host.clickable.set(['Y', 'B1']);

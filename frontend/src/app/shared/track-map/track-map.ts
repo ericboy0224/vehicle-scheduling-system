@@ -111,6 +111,8 @@ const kindNames: Record<NodeData['kind'], string> = {
           nodeInstructions: ({ select }) => trackMap.instructions(select),
           edgeInstructions: ({ select }) => trackMap.instructions(select),
           selected: '',
+          selectionAnnouncement: () => '',
+          selectionClearedAnnouncement: '',
           selectionUnavailable: '',
           movementUnavailable: '',
         };
