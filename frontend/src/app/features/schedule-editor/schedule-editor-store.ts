@@ -10,6 +10,8 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { switchMap, timer } from 'rxjs';
 import { BlocksGateway } from '../../data-access/gateways/blocks-gateway';
+import { ConflictsGateway } from '../../data-access/gateways/conflicts-gateway';
+import { conflictListResource } from '../../data-access/stores/conflict-list';
 import { reloadOnReconnect } from '../../data-access/stores/reload-on-reconnect';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
 import { serviceListResource } from '../../data-access/stores/service-list';
@@ -91,8 +93,17 @@ export class ScheduleEditorStore {
   private readonly gateway = inject(ServicesGateway);
   private readonly blocksGateway = inject(BlocksGateway);
   private readonly events = inject(ScheduleEventsGateway);
+  private readonly conflictsGateway = inject(ConflictsGateway);
 
   readonly services = serviceListResource(this.gateway, this.events);
+  readonly conflicts = conflictListResource(
+    this.conflictsGateway,
+    this.services.shown,
+    this.services.version,
+  );
+  readonly conflictServiceIds = computed(
+    () => new Set(this.conflicts.current().flatMap((conflict) => conflict.service_ids)),
+  );
   private readonly reconnect = reloadOnReconnect(this.events);
   readonly blocks = resource({
     params: () => this.reconnect.key(),

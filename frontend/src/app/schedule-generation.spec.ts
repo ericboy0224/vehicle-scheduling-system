@@ -126,6 +126,7 @@ describe('Schedule generation across pages', () => {
     open(ScheduleEditorPage);
     await reply('GET', '/blocks', [{ block_id: 'B1', traversal_time_s: 30 }]);
     await reply('GET', '/services', oldServices);
+    await reply('GET', '/conflicts', []);
     expect(viewer.textContent).toContain('V9');
 
     await click('Generate schedule');
@@ -146,7 +147,15 @@ describe('Schedule generation across pages', () => {
     });
     reads.forEach((read) => read.flush(saved, { headers: { 'Schedule-Version': 'a-1' } }));
     await settle();
-    await reply('GET', '/conflicts', [], 200, 'a-1');
+    const conflictReads = await vi.waitFor(() => {
+      const found = httpTesting.match(
+        (candidate) => candidate.method === 'GET' && candidate.url === `${apiBaseUrl}/conflicts`,
+      );
+      expect(found).toHaveLength(2);
+      return found;
+    });
+    conflictReads.forEach((read) => read.flush([], { headers: { 'Schedule-Version': 'a-1' } }));
+    await settle();
 
     expect(viewer.textContent).toContain('V1');
     expect(viewer.textContent).not.toContain('V9');

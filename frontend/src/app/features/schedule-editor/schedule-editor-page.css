@@ -213,3 +213,23 @@ tr.selected:hover td {
   background: #e9edf3;
   border-radius: 7px;
 }
+
+.conflict-note {
+  background: #ffdad6;
+  color: #410002;
+  border-radius: 8px;
+  padding: 8px 18px;
+  margin-bottom: 16px;
+}
+
+.conflict-mark {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: #b3261e;
+  color: #fff;
+  font:
+    700 11px/16px Roboto,
+    sans-serif;
+}

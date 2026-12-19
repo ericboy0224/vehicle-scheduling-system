@@ -12,6 +12,7 @@ import { apiBaseUrl } from '../../core/api-base-url';
 import { provideGeneratedClient } from '../../data-access/generated-client';
 import { type GenerationPreview } from '../../data-access/gateways/generation-gateway';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
+import { ConflictsGateway } from '../../data-access/gateways/conflicts-gateway';
 import { type TimedService } from '../../data-access/gateways/services-gateway';
 import { ScheduleEditorPage } from './schedule-editor-page';
 import { type Service } from './schedule-editor-store';
@@ -101,6 +102,10 @@ describe('Generation drawer', () => {
         provideGeneratedClient(),
         provideRouter([]),
         { provide: ScheduleEventsGateway, useValue: { version, connections } },
+        {
+          provide: ConflictsGateway,
+          useValue: { list: () => Promise.resolve({ conflicts: [], version: null }) },
+        },
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       ],
     });

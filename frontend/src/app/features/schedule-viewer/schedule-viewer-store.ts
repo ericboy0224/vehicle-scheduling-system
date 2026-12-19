@@ -1,9 +1,7 @@
-import { computed, inject, Injectable, linkedSignal, resource, signal } from '@angular/core';
-import {
-  ConflictsGateway,
-  type VersionedConflicts,
-} from '../../data-access/gateways/conflicts-gateway';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { ConflictsGateway } from '../../data-access/gateways/conflicts-gateway';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
+import { conflictListResource } from '../../data-access/stores/conflict-list';
 import { serviceListResource } from '../../data-access/stores/service-list';
 import { type Service, ServicesGateway } from '../../data-access/gateways/services-gateway';
 import { isPlatform, stationIds, stationOf } from '../../domain/track-graph';
@@ -45,28 +43,13 @@ export class ScheduleViewerStore {
   readonly shownServices = this.services.shown;
   readonly serviceList = computed(() => [...(this.shownServices() ?? [])].sort(byStart));
 
-  readonly conflicts = resource({
-    params: () => this.shownServices(),
-    loader: () => this.conflictsGateway.list(),
-  });
-  private readonly shownConflicts = linkedSignal<
-    VersionedConflicts | null | undefined,
-    VersionedConflicts | null
-  >({
-    source: () =>
-      this.conflicts.error()
-        ? null
-        : this.conflicts.hasValue()
-          ? this.conflicts.value()
-          : undefined,
-    computation: (conflicts, previous) =>
-      conflicts === undefined ? (previous?.value ?? null) : conflicts,
-  });
-  readonly conflictList = computed(() => this.shownConflicts()?.conflicts ?? []);
-  readonly currentConflicts = computed(() => {
-    const shown = this.shownConflicts();
-    return shown?.version === this.services.version() ? shown.conflicts : [];
-  });
+  readonly conflicts = conflictListResource(
+    this.conflictsGateway,
+    this.shownServices,
+    this.services.version,
+  );
+  readonly conflictList = this.conflicts.list;
+  readonly currentConflicts = this.conflicts.current;
 
   readonly view = signal<View>('vehicle');
   readonly openServiceIds = signal<ReadonlySet<number>>(new Set());

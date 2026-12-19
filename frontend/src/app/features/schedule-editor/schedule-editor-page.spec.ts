@@ -13,6 +13,10 @@ import { scheduleEditorRoutes } from './schedule-editor.routes';
 import { apiBaseUrl } from '../../core/api-base-url';
 import { provideGeneratedClient } from '../../data-access/generated-client';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
+import {
+  ConflictsGateway,
+  type VersionedConflicts,
+} from '../../data-access/gateways/conflicts-gateway';
 import { ScheduleEditorPage, searchUrlDelayMs } from './schedule-editor-page';
 import { type Service } from './schedule-editor-store';
 
@@ -63,8 +67,10 @@ describe('ScheduleEditorPage', () => {
   let httpTesting: HttpTestingController;
   let version: WritableSignal<string | undefined>;
   let connections: WritableSignal<number>;
+  let conflictAnswer: VersionedConflicts;
 
   beforeEach(async () => {
+    conflictAnswer = { conflicts: [], version: null };
     version = signal<string | undefined>(undefined);
     connections = signal(0);
     TestBed.configureTestingModule({
@@ -75,6 +81,7 @@ describe('ScheduleEditorPage', () => {
         provideGeneratedClient(),
         provideRouter([]),
         { provide: ScheduleEventsGateway, useValue: { version, connections } },
+        { provide: ConflictsGateway, useValue: { list: () => Promise.resolve(conflictAnswer) } },
         { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
       ],
     });
@@ -249,6 +256,24 @@ describe('ScheduleEditorPage', () => {
     await reply('GET', servicesUrl, services);
     expect(drawer()).not.toBeNull();
     expect([store.vehicleText(), store.path().map((step) => step.nodeId)]).toEqual(['7', ['Y']]);
+  });
+
+  it('01 should mark each service of a conflict in the schedule', async () => {
+    conflictAnswer = { conflicts: [continuity], version: null };
+    await load();
+    expect(text(element.querySelector('.conflict-note'))).toBe(
+      '1 conflict in the schedule. A red mark shows each service of a conflict.',
+    );
+    expect(
+      Array.from(element.querySelectorAll('tr.service')).map((row) => [
+        text(row.querySelector('td')),
+        row.querySelector('.conflict-mark')?.getAttribute('aria-label') ?? null,
+      ]),
+    ).toEqual([
+      ['101 !', 'has a conflict'],
+      ['103 !', 'has a conflict'],
+      ['201', null],
+    ]);
   });
 
   it('02 should show the empty state with a New service button', async () => {

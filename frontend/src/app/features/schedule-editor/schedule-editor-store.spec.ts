@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Observable, type Subscriber } from 'rxjs';
 import { type Block, BlocksGateway } from '../../data-access/gateways/blocks-gateway';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
+import { ConflictsGateway } from '../../data-access/gateways/conflicts-gateway';
 import {
   type Conflict,
   type Service,
@@ -178,6 +179,10 @@ describe('ScheduleEditorStore', () => {
         { provide: ServicesGateway, useValue: gateway },
         { provide: BlocksGateway, useValue: new FakeBlocksGateway() },
         { provide: ScheduleEventsGateway, useValue: { version, connections } },
+        {
+          provide: ConflictsGateway,
+          useValue: { list: () => Promise.resolve({ conflicts: [], version: null }) },
+        },
       ],
     });
     store = TestBed.inject(ScheduleEditorStore);
