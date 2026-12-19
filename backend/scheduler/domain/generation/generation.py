@@ -4,7 +4,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field
 
-from scheduler.domain.conflicts.conflict import Conflict, detect_conflicts
+from scheduler.domain.conflicts.conflict import Conflict, detect_conflicts, errors
 from scheduler.domain.schedule.service import (
     MAX_START_S,
     PathNode,
@@ -200,7 +200,7 @@ def _probe_passes(spacing_s: int, traversal_times: TraversalTimes) -> bool:
     for fleet_size in range(lanes, 4 * lanes + 3):
         services = build_services(loop_starts, fleet_size, traversal_times)
         if services is not None:
-            return not detect_conflicts(services, traversal_times)
+            return not errors(detect_conflicts(services, traversal_times))
     return False
 
 

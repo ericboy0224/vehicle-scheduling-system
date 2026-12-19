@@ -73,7 +73,9 @@ def test_dry_run_ignores_conflicts_that_existed_before(unit_of_work) -> None:
     unit_of_work.services.add(_service(0, *TO_YARD))
     unit_of_work.services.add(_service(10, *TO_YARD))
 
-    _, conflicts = dry_run_service_change(unit_of_work, None, _service(5000, "Y", "B2", "P1B"))
+    _, conflicts = dry_run_service_change(
+        unit_of_work, None, _service(5000, "Y", "B2", "P1B", "B2", "Y")
+    )
 
     assert conflicts == []
 
@@ -181,4 +183,28 @@ def test_create_rejects_a_new_occupancy_conflict_with_another_vehicle(unit_of_wo
         ("occupancy", [101, None]),
         ("occupancy", [101, None]),
     ]
+    assert unit_of_work.commits == 0
+
+
+def test_write_with_only_a_new_yard_return_warning_saves(unit_of_work) -> None:
+    service_ids = _schedule(unit_of_work)
+    _, conflicts = dry_run_service_change(
+        unit_of_work, None, _service(29200, "P1A", "B3", "B5", "P2A")
+    )
+
+    created = create_service(unit_of_work, _service(29200, "P1A", "B3", "B5", "P2A"))
+
+    assert [(c.kind, c.level) for c in conflicts] == [("yard_return", "warning")]
+    assert created.service_id not in service_ids
+    assert unit_of_work.commits == 1
+
+
+def test_error_rejects_the_write_with_only_the_errors(unit_of_work) -> None:
+    _schedule(unit_of_work)
+
+    with pytest.raises(NewConflictError) as error:
+        create_service(unit_of_work, _service(29150, "P1A", "B3", "B5", "P2A"))
+
+    assert {c.level for c in error.value.conflicts} == {"error"}
+    assert "Add a service back to the yard" not in str(error.value)
     assert unit_of_work.commits == 0

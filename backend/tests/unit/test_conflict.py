@@ -1,4 +1,4 @@
-from scheduler.domain.conflicts.conflict import detect_conflicts, new_conflicts
+from scheduler.domain.conflicts.conflict import detect_conflicts, errors, new_conflicts
 from scheduler.domain.schedule.service import PathNode, Service
 
 TRAVERSAL_TIMES = {f"B{number}": 30 for number in range(1, 15)}
@@ -23,7 +23,7 @@ def _service(service_id: int | None, start_s: int, nodes: list, vehicle_id: str 
 def test_services_in_a_chain_have_no_conflict() -> None:
     services = [_service(1, 0, OUTBOUND), _service(2, 90, INBOUND), _service(3, 500, OUTBOUND)]
 
-    assert detect_conflicts(services, TRAVERSAL_TIMES) == []
+    assert errors(detect_conflicts(services, TRAVERSAL_TIMES)) == []
 
 
 def test_overlap_conflict_uses_half_open_intervals() -> None:
@@ -42,7 +42,7 @@ def test_overlap_conflict_ignores_other_vehicles() -> None:
     other = ["Y", "B2", ("P1B", 60)]
     services = [_service(1, 0, OUTBOUND), _service(2, 30, other, vehicle_id="V2")]
 
-    assert detect_conflicts(services, TRAVERSAL_TIMES) == []
+    assert errors(detect_conflicts(services, TRAVERSAL_TIMES)) == []
 
 
 def test_overlap_conflict_marks_unsaved_service_with_null() -> None:
@@ -67,11 +67,11 @@ def test_continuity_conflict_names_both_nodes_and_times() -> None:
 def test_continuity_conflict_follows_start_time_order() -> None:
     services = [_service(5, 500, INBOUND), _service(4, 0, OUTBOUND), _service(6, 1000, OUTBOUND)]
 
-    assert detect_conflicts(services, TRAVERSAL_TIMES) == []
+    assert errors(detect_conflicts(services, TRAVERSAL_TIMES)) == []
 
 
 def test_first_service_that_starts_in_the_yard_has_no_continuity_conflict() -> None:
-    assert detect_conflicts([_service(1, 0, OUTBOUND)], TRAVERSAL_TIMES) == []
+    assert errors(detect_conflicts([_service(1, 0, OUTBOUND)], TRAVERSAL_TIMES)) == []
 
 
 def test_first_service_that_starts_outside_the_yard_is_a_continuity_conflict() -> None:
@@ -124,3 +124,44 @@ def test_continuity_conflict_puts_the_earlier_time_in_start_s() -> None:
     continuity = [c for c in detect_conflicts(services, TRAVERSAL_TIMES) if c.kind == "continuity"]
 
     assert [(c.start_s, c.end_s) for c in continuity] == [(50, 90)]
+
+
+def test_last_service_that_ends_at_a_platform_is_a_yard_return_warning() -> None:
+    services = [_service(1, 0, OUTBOUND), _service(2, 90, INBOUND), _service(3, 500, OUTBOUND)]
+
+    [warning] = detect_conflicts(services, TRAVERSAL_TIMES)
+
+    assert (warning.kind, warning.level) == ("yard_return", "warning")
+    assert (warning.service_ids, warning.vehicle_ids, warning.node_ids) == ([3], ["V1"], ["P1A"])
+    assert (warning.start_s, warning.end_s, warning.block_ids) == (590, 590, [])
+    assert warning.message == (
+        "V1 ends the day at P1A at 00:09:50, not in the yard. Add a service back to the yard."
+    )
+
+
+def test_last_service_that_ends_in_the_yard_has_no_yard_return_warning() -> None:
+    services = [_service(1, 0, OUTBOUND), _service(2, 90, INBOUND)]
+
+    assert detect_conflicts(services, TRAVERSAL_TIMES) == []
+
+
+def test_vehicle_without_services_has_no_yard_return_warning() -> None:
+    services = [_service(1, 0, OUTBOUND, vehicle_id="V2")]
+
+    assert [c.vehicle_ids for c in detect_conflicts(services, TRAVERSAL_TIMES)] == [["V2"]]
+    assert detect_conflicts([], TRAVERSAL_TIMES) == []
+
+
+def test_later_service_back_to_the_yard_removes_the_yard_return_warning() -> None:
+    chain = [_service(1, 0, OUTBOUND), _service(2, 90, INBOUND), _service(3, 500, OUTBOUND)]
+
+    assert [c.kind for c in detect_conflicts(chain, TRAVERSAL_TIMES)] == ["yard_return"]
+    assert detect_conflicts([*chain, _service(4, 600, INBOUND)], TRAVERSAL_TIMES) == []
+
+
+def test_every_kind_except_yard_return_is_an_error() -> None:
+    overlapping = [_service(1, 0, OUTBOUND), _service(2, 89, INBOUND)]
+
+    assert [(c.kind, c.level) for c in detect_conflicts(overlapping, TRAVERSAL_TIMES)] == [
+        ("overlap", "error")
+    ]

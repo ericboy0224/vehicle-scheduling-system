@@ -865,7 +865,8 @@
               "continuity",
               "occupancy",
               "low_battery",
-              "insufficient_charge"
+              "insufficient_charge",
+              "yard_return"
             ],
             "title": "Kind"
           },
@@ -915,6 +916,15 @@
             },
             "type": "array",
             "title": "Block Ids"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning"
+            ],
+            "title": "Level",
+            "default": "error"
           }
         },
         "type": "object",
@@ -926,7 +936,8 @@
           "node_ids",
           "start_s",
           "end_s",
-          "block_ids"
+          "block_ids",
+          "level"
         ],
         "title": "Conflict"
       },

@@ -16,6 +16,7 @@ export const conflictTitles: Record<Conflict['kind'], string> = {
   occupancy: 'Occupancy conflict',
   low_battery: 'Low-battery conflict',
   insufficient_charge: 'Insufficient-charge conflict',
+  yard_return: 'Yard return warning',
 };
 
 @Injectable({ providedIn: 'root' })

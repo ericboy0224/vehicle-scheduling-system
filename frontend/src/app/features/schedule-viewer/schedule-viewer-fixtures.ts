@@ -32,6 +32,7 @@ export const occupancy: Conflict = {
   start_s: eight + 1230,
   end_s: eight + 1260,
   block_ids: [],
+  level: 'error',
 };
 
 export const lowBattery: Conflict = {
@@ -43,6 +44,7 @@ export const lowBattery: Conflict = {
   start_s: eight + 1260,
   end_s: eight + 1260,
   block_ids: [],
+  level: 'error',
 };
 
 export class FakeConflictsGateway {

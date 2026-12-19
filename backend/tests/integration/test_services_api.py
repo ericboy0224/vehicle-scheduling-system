@@ -82,8 +82,9 @@ def test_dry_run_of_create_returns_times_and_new_conflicts_and_saves_nothing(
     assert response.status_code == 200
     body = response.json()
     assert (body["service"]["service_id"], body["service"]["end_s"]) == (None, 29030)
-    assert [(c["kind"], c["service_ids"]) for c in body["conflicts"]] == [
-        ("overlap", [first, None])
+    assert [(c["kind"], c["level"], c["service_ids"]) for c in body["conflicts"]] == [
+        ("overlap", "error", [first, None]),
+        ("yard_return", "warning", [None]),
     ]
     assert len(client.get("/services").json()) == 1
 
@@ -109,6 +110,7 @@ def test_dry_run_of_delete_returns_continuity_conflict(client: TestClient) -> No
         "start_s": 28890,
         "end_s": 29100,
         "block_ids": [],
+        "level": "error",
     }
 
 
@@ -133,6 +135,28 @@ def test_write_with_new_conflict_returns_409_and_saves_nothing(
     assert response.json()["code"] == "new_conflict"
     assert response.json()["field_errors"] == []
     assert client.get("/services").json() == before
+
+
+def test_write_with_only_a_new_yard_return_warning_returns_201(client: TestClient) -> None:
+    _create(client, OUTBOUND, INBOUND, SECOND_OUTBOUND)
+    later = _service(29300, "P1A", "B3", "B5", "P2A")
+
+    dry_run = client.post("/services/dry-run", json={"replaces": None, "service": later}).json()
+    response = client.post("/services", json=later)
+
+    assert [(c["kind"], c["level"]) for c in dry_run["conflicts"]] == [("yard_return", "warning")]
+    assert response.status_code == 201
+    assert len(client.get("/services").json()) == 4
+
+
+def test_409_message_lists_only_the_new_errors(client: TestClient) -> None:
+    _create(client, OUTBOUND)
+
+    response = client.post("/services", json=_service(28850, "P1A", "B3", "B5", "P2A"))
+
+    assert response.status_code == 409
+    assert "overlap" in response.json()["message"]
+    assert "not in the yard" not in response.json()["message"]
 
 
 def test_traversal_time_change_with_new_conflict_returns_409(client: TestClient) -> None:

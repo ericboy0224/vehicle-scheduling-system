@@ -31,7 +31,13 @@ def test_dry_run_leaves_out_saved_values_and_lists_retimed_services(client: Test
     service = {
         "vehicle_id": "V1",
         "start_s": 0,
-        "path": [{"node_id": "Y"}, {"node_id": "B1"}, {"node_id": "P1A", "stop_time_s": 60}],
+        "path": [
+            {"node_id": "Y"},
+            {"node_id": "B1"},
+            {"node_id": "P1A", "stop_time_s": 60},
+            {"node_id": "B1"},
+            {"node_id": "Y"},
+        ],
     }
     created = client.post("/services", json=service).json()
 
@@ -44,7 +50,7 @@ def test_dry_run_leaves_out_saved_values_and_lists_retimed_services(client: Test
         "conflicts": [],
         "services": [{"before": created, "after": client.get("/services").json()[0]}],
     }
-    assert response.json()["services"][0]["after"]["end_s"] == 105
+    assert response.json()["services"][0]["after"]["end_s"] == 150
 
 
 def test_change_saves_all_changes(client: TestClient) -> None:

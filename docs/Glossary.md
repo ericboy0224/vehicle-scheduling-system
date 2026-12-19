@@ -77,12 +77,14 @@ This file is the single source of names for documents and code. One concept has 
 
 | Term | Meaning | Avoid |
 |---|---|---|
-| Conflict | A rule break that the system finds in the schedule. The system reports it. | `clash`, `collision` |
+| Conflict | A rule break that the system finds in the schedule. The system reports it. Its conflict level says if it blocks a write. | `clash`, `collision` |
+| Conflict level | Error or warning. A new conflict with level error blocks a write. A conflict with level warning never blocks a write (D-41). | `conflict severity`, `conflict priority` |
 | Overlap conflict | Two services of one vehicle overlap in time. | `double booking` |
 | Continuity conflict | The next service of a vehicle starts at a different node than the end of its last service. | `location discontinuity`, `teleport` |
 | Occupancy conflict | Two vehicles hold one block, two blocks of one interlock group, or one platform at the same time (D-10). | `block clash` |
 | Low-battery conflict | A vehicle has a battery level below the low-battery threshold outside the yard. | `low charge` |
 | Insufficient-charge conflict | A vehicle leaves the yard with a battery level below the departure minimum. | `undercharge` |
+| Yard return warning | A conflict with level warning. The last service of a vehicle in the day ends outside the yard (D-41). | `end-of-day conflict`, `parking warning`, `stranded vehicle` |
 | New conflict | A conflict after a change with no equal conflict before the change. Equal means the same kind, services, place, and times (D-29). | |
 | Occupancy interval | The time span in which a vehicle holds a block or a platform. On a block it lasts one traversal time. On a platform it lasts one stop time. | `occupation`, `block hold` |
 | Idle hold | The occupancy interval of a vehicle that waits at a platform or in the yard between two of its services, or after its last service (D-33). | |

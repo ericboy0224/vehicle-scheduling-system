@@ -143,5 +143,6 @@ def test_dry_run_finds_a_new_insufficient_charge_conflict(unit_of_work) -> None:
     _, conflicts, _ = dry_run_traversal_times(unit_of_work, _changes(("B1", 31)))
 
     assert [(c.kind, c.service_ids, c.block_ids) for c in conflicts] == [
-        ("insufficient_charge", [103], ["B1"])
+        ("insufficient_charge", [103], ["B1"]),
+        ("yard_return", [103], ["B1"]),
     ]

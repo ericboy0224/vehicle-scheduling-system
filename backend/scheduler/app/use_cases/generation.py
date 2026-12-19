@@ -1,6 +1,6 @@
 from scheduler.app.ports import UnitOfWork
 from scheduler.app.use_cases.services import list_services
-from scheduler.domain.conflicts.conflict import NewConflictError, detect_conflicts
+from scheduler.domain.conflicts.conflict import NewConflictError, detect_conflicts, errors
 from scheduler.domain.generation.generation import (
     GenerationInput,
     GenerationPreview,
@@ -37,14 +37,13 @@ def apply_generation(
         raise ScheduleChangedError
     traversal_times = traversal_times_by_block(unit_of_work.blocks.list_all())
     preview = generate(request, traversal_times)
-    if preview.conflicts:
-        raise NewConflictError(preview.conflicts)
+    if blocking := errors(preview.conflicts):
+        raise NewConflictError(blocking)
     unit_of_work.services.delete_all()
     for service in preview.services:
         unit_of_work.services.add(ServiceInput.model_validate(service.model_dump()))
-    conflicts = detect_conflicts(unit_of_work.services.list_all(), traversal_times)
-    if conflicts:
-        raise NewConflictError(conflicts)
+    if blocking := errors(detect_conflicts(unit_of_work.services.list_all(), traversal_times)):
+        raise NewConflictError(blocking)
     saved = list_services(unit_of_work)
     unit_of_work.commit()
     return saved

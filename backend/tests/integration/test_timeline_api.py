@@ -59,7 +59,22 @@ def test_read_timeline_lists_occupancy_intervals_with_idle_holds(client: TestCli
                 ],
             }
         ],
-        "conflicts": [],
+        "conflicts": [
+            {
+                "kind": "yard_return",
+                "message": (
+                    "V1 ends the day at P2A at 08:06:20, not in the yard. "
+                    "Add a service back to the yard."
+                ),
+                "service_ids": [second],
+                "vehicle_ids": ["V1"],
+                "node_ids": ["P2A"],
+                "start_s": 29180,
+                "end_s": 29180,
+                "block_ids": [],
+                "level": "warning",
+            }
+        ],
     }
     assert (
         response.headers["schedule-version"] == client.get("/services").headers["schedule-version"]
@@ -93,4 +108,8 @@ def test_read_timeline_returns_the_conflicts_of_the_schedule(
     assert response.status_code == 200
     assert [vehicle["vehicle_id"] for vehicle in response.json()["vehicles"]] == ["V1", "V2"]
     assert response.json()["conflicts"] == client.get("/conflicts").json()
-    assert [conflict["kind"] for conflict in response.json()["conflicts"]] == ["occupancy"]
+    assert [(c["kind"], c["level"]) for c in response.json()["conflicts"]] == [
+        ("occupancy", "error"),
+        ("yard_return", "warning"),
+        ("yard_return", "warning"),
+    ]

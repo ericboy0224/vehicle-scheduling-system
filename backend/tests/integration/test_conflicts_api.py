@@ -48,5 +48,34 @@ def test_list_conflicts_reports_conflicts_that_bypass_the_api(
             "start_s": 28810,
             "end_s": 28830,
             "block_ids": [],
-        }
+            "level": "error",
+        },
+        {
+            "kind": "yard_return",
+            "message": (
+                "V1 ends the day at P1A at 08:01:30, not in the yard. "
+                "Add a service back to the yard."
+            ),
+            "service_ids": [first],
+            "vehicle_ids": ["V1"],
+            "node_ids": ["P1A"],
+            "start_s": 28890,
+            "end_s": 28890,
+            "block_ids": [],
+            "level": "warning",
+        },
+        {
+            "kind": "yard_return",
+            "message": (
+                "V2 ends the day at P1B at 08:01:40, not in the yard. "
+                "Add a service back to the yard."
+            ),
+            "service_ids": [second],
+            "vehicle_ids": ["V2"],
+            "node_ids": ["P1B"],
+            "start_s": 28900,
+            "end_s": 28900,
+            "block_ids": [],
+            "level": "warning",
+        },
     ]

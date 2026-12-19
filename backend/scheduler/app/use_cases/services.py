@@ -3,6 +3,7 @@ from scheduler.domain.conflicts.conflict import (
     Conflict,
     NewConflictError,
     detect_conflicts,
+    errors,
     new_conflicts,
 )
 from scheduler.domain.schedule.service import (
@@ -55,8 +56,8 @@ def _reject_new_conflicts(
         check_path([node.node_id for node in service.path])
     unit_of_work.lock_schedule()
     _, conflicts = dry_run_service_change(unit_of_work, replaces, service)
-    if conflicts:
-        raise NewConflictError(conflicts)
+    if blocking := errors(conflicts):
+        raise NewConflictError(blocking)
 
 
 def create_service(unit_of_work: UnitOfWork, service: ServiceInput) -> TimedService:

@@ -82,6 +82,7 @@ const occupancy = {
   start_s: 28770,
   end_s: 28800,
   block_ids: [],
+  level: 'error' as const,
 };
 
 describe('Generation drawer', () => {

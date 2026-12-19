@@ -49,7 +49,8 @@ export const ConflictSchema = {
                 'continuity',
                 'occupancy',
                 'low_battery',
-                'insufficient_charge'
+                'insufficient_charge',
+                'yard_return'
             ],
             title: 'Kind'
         },
@@ -99,6 +100,15 @@ export const ConflictSchema = {
             },
             type: 'array',
             title: 'Block Ids'
+        },
+        level: {
+            type: 'string',
+            enum: [
+                'error',
+                'warning'
+            ],
+            title: 'Level',
+            default: 'error'
         }
     },
     type: 'object',
@@ -110,7 +120,8 @@ export const ConflictSchema = {
         'node_ids',
         'start_s',
         'end_s',
-        'block_ids'
+        'block_ids',
+        'level'
     ],
     title: 'Conflict'
 } as const;

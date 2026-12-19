@@ -76,6 +76,7 @@ describe('ImpactDialog', () => {
       start_s: 28800,
       end_s: 28830,
       block_ids: ['B3'],
+      level: 'error',
     };
   }
 

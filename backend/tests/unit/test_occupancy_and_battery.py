@@ -1,4 +1,4 @@
-from scheduler.domain.conflicts.conflict import detect_conflicts
+from scheduler.domain.conflicts.conflict import detect_conflicts, errors
 from scheduler.domain.schedule.service import PathNode, Service
 
 TRAVERSAL_TIMES = {f"B{number}": 30 for number in range(1, 15)}
@@ -84,7 +84,7 @@ def test_idle_hold_that_ends_when_the_next_vehicle_arrives_has_no_conflict() -> 
     leaves = _service(2, 100, "P1A", "B3", "B5", "P2A")
     arrives = _service(3, 70, "Y", "B1", ("P1A", 60), "B1", "Y", vehicle_id="V2")
 
-    assert detect_conflicts([waits, leaves, arrives], TRAVERSAL_TIMES) == []
+    assert errors(detect_conflicts([waits, leaves, arrives], TRAVERSAL_TIMES)) == []
 
 
 def test_idle_hold_that_ends_one_second_late_is_an_occupancy_conflict() -> None:
@@ -92,7 +92,7 @@ def test_idle_hold_that_ends_one_second_late_is_an_occupancy_conflict() -> None:
     leaves = _service(2, 100, "P1A", "B3", "B5", "P2A")
     arrives = _service(3, 69, "Y", "B1", ("P1A", 60), "B1", "Y", vehicle_id="V2")
 
-    conflicts = detect_conflicts([waits, leaves, arrives], TRAVERSAL_TIMES)
+    conflicts = errors(detect_conflicts([waits, leaves, arrives], TRAVERSAL_TIMES))
 
     assert [(c.service_ids, c.node_ids, c.start_s, c.end_s) for c in conflicts] == [
         ([1, 3], ["P1A"], 99, 100),
@@ -142,7 +142,7 @@ def test_battery_level_below_thirty_is_one_low_battery_conflict_for_each_service
     fifty_one_blocks = _service(1, 0, "Y", "B1", "P1A", *LOOP * 6, "B3", "B5", "P2A")
     later = _service(2, 2000, "P2A", "B6", "B7", "P3A")
 
-    conflicts = detect_conflicts([fifty_one_blocks, later], TRAVERSAL_TIMES)
+    conflicts = errors(detect_conflicts([fifty_one_blocks, later], TRAVERSAL_TIMES))
 
     assert [(c.kind, c.service_ids, c.node_ids, c.start_s) for c in conflicts] == [
         ("low_battery", [1], ["B5"], 1500),
@@ -156,7 +156,7 @@ def test_departure_with_battery_level_of_exactly_eighty_has_no_conflict() -> Non
     back = _service(2, 30, "P1A", "B1", "Y")
     charged = _service(3, 84, "Y", "B1", "P1A")
 
-    assert detect_conflicts([out, back, charged], TRAVERSAL_TIMES) == []
+    assert errors(detect_conflicts([out, back, charged], TRAVERSAL_TIMES)) == []
 
 
 def test_departure_below_eighty_is_an_insufficient_charge_conflict() -> None:
@@ -164,7 +164,7 @@ def test_departure_below_eighty_is_an_insufficient_charge_conflict() -> None:
     back = _service(2, 30, "P1A", "B1", "Y")
     early = _service(None, 83, "Y", "B1", "P1A")
 
-    [conflict] = detect_conflicts([out, back, early], TRAVERSAL_TIMES)
+    [conflict] = errors(detect_conflicts([out, back, early], TRAVERSAL_TIMES))
 
     assert (conflict.kind, conflict.service_ids, conflict.node_ids) == (
         "insufficient_charge",

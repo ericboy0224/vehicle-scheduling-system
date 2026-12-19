@@ -23,12 +23,13 @@ def test_list_conflicts_returns_every_conflict_by_start_time(unit_of_work) -> No
     assert [(c.kind, c.start_s) for c in conflicts] == [
         ("occupancy", 20),
         ("occupancy", 30),
+        ("yard_return", 50),
         ("continuity", 100),
     ]
     assert unit_of_work.commits == 0
 
 
 def test_list_conflicts_is_empty_for_a_schedule_without_conflicts(unit_of_work) -> None:
-    unit_of_work.services.add(_service(0, "Y", "B1", "P1A", vehicle_id="V1"))
+    unit_of_work.services.add(_service(0, "Y", "B1", "P1A", "B1", "Y", vehicle_id="V1"))
 
     assert list_conflicts(unit_of_work) == []

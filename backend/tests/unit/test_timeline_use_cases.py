@@ -24,6 +24,7 @@ def test_read_timeline_returns_each_vehicle_and_the_conflicts_by_start_time(unit
     assert [(c.kind, c.start_s) for c in conflicts] == [
         ("occupancy", 20),
         ("occupancy", 30),
+        ("yard_return", 50),
         ("continuity", 100),
     ]
     assert unit_of_work.commits == 0

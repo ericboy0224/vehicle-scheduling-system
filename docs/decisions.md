@@ -343,7 +343,7 @@ The requirements have one kind of vehicle, so the system has no vehicle types an
 
 The user accepted the design of T-5 (Conflict report).
 
-1. Every new conflict blocks a save: overlap, continuity, occupancy, low-battery, and insufficient-charge conflicts (D-26).
+1. Every new conflict with level error blocks a save: overlap, continuity, occupancy, low-battery, and insufficient-charge conflicts (D-26, D-41).
 2. Each vehicle starts the day at battery level 80. A vehicle loses one unit when it enters a block. The yard and the platforms cost nothing.
 3. A vehicle charges only while it waits in the yard between two services. It gains one unit for each full 12 seconds, to a maximum of 100.
 4. The system checks the low-battery threshold each time a vehicle enters a block. It checks the departure minimum each time a service starts in the yard.
@@ -588,7 +588,7 @@ On 2026-12-19 a full QA pass found 34 findings. The coordinator chose a fix for 
 
 2. QA-29: Block Configuration, Playback, and the traversal times of the Schedule Editor load again by themselves when the schedule events connect again after a failed read. The schedule events gateway counts each open connection. A read that worked does not run again on a reconnect.
 3. QA-33: When a schedule event clears the generation preview, the generation drawer says that the schedule changed and that the user must press Preview again (Q-38 item 14). The line goes away when the input changes or a new preview starts.
-4. QA-03: If the impact has a new conflict, the Apply button of the impact dialog is disabled. A line above the buttons says why, and asks the user to change the drafts. Save in the service drawer works the same way (D-26, D-29 item 1). The 409 answer of the backend stays as the second guard.
+4. QA-03: If the impact has a new conflict with level error, the Apply button of the impact dialog is disabled. A line above the buttons says why, and asks the user to change the drafts. Save in the service drawer works the same way (D-26, D-29 item 1). The 409 answer of the backend stays as the second guard.
 5. The coordinator accepted the mock of the impact dialog on 2026-12-19: https://share.orca.dev/a/uRtBYxoeXuI9 . The coordinator asked for two changes. The conflict rows show with a limit of 8 and "and N more", and a start time that changes shows its old and new value too.
 6. QA-22: The impact dialog shows the conflicts through the conflict list of the service drawer, with one row for each conflict. The conflict list moves to `frontend/src/app/shared/conflict-list`. The 409 answer of an apply holds all conflicts in one message. So after a 409 for a new conflict, the dialog runs the dry run again and shows its conflicts as rows. The title says Apply failed, and the top line says that nothing was saved.
 7. QA-02: The impact dialog lists the service time changes of the dry run in the order of the backend, by start time. Each row shows the service ID, the vehicle, the start time, and the end time. A time that changes shows its old and new value. The title gives the count. The list shows at most 8 rows and then "and N more". With no service time change, one line says so.
@@ -618,3 +618,20 @@ On 2026-12-19 a full QA pass found 34 findings. The coordinator chose a fix for 
 Reason: A user must not lose the typed input of a service with no question (D-22). A page must not wait for Try again after the backend comes back (Q-31). A preview must not disappear with no reason. Every new conflict blocks a save, so a button that always fails must not be offered. The Impact holds the service time changes, so the user must see them before an apply.
 
 Trade-off: The leave dialog counts the changed drawer as one unsaved change. A page that loaded before the backend stopped keeps its data until the next schedule event.
+
+## D-41 / Q-39 / Q-40 The yard return warning
+
+On 2026-12-19 the user decided that a vehicle whose last service of the day ends outside the yard gets a warning and not a blocking conflict. The coordinator accepted the mock of T-15 (Yard return warning) for the user, with Q-39 and Q-40.
+
+1. Each conflict has a conflict level: error or warning. The kind sets the level. The five earlier kinds are errors. The new kind `yard_return` is a warning. The data model does not change.
+2. The last service of a vehicle is its service with the latest end time. If the end times are equal, the larger service ID wins. If the last node of that service is not Y, the vehicle gets a yard return warning.
+3. The warning names the vehicle, the last service, and the platform. Its start time and end time are both the end time of the last service, so the Playback range does not grow (D-34).
+4. Only a new conflict with level error blocks a write. The backend write check, the 409 answer, and the Save, Delete, and Apply buttons use the same filter. A warning never blocks a write.
+5. Q-39: The test for a new conflict does not change (D-29 item 5). A warning whose times moved is new, so the Impact dialog lists it.
+6. Q-40: A page can say "1 conflict and 1 warning". There, conflict means a conflict with level error.
+7. A warning row is yellow and has a ⚠ sign and the word warning in its title. It uses `role="status"`, so a screen reader does not stop for it. The Viewer banner is yellow when all its rows are warnings, and red when one row is an error.
+8. The level goes on the existing conflict. There is no new endpoint and no separate warning list.
+
+Reason: A user builds a chain of services one by one. When the user saves a service that ends at P3A, it is the last service of the vehicle. A blocking rule would stop each chain.
+
+Trade-off: The Gantt chart marks and the Playback node marks stay red for a warning. Schedule generation always ends with a yard service (Q-34), so it never makes this warning.

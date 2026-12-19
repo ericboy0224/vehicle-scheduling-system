@@ -54,6 +54,7 @@ const continuity = {
   start_s: 28890,
   end_s: 30000,
   block_ids: [],
+  level: 'error' as const,
 };
 const conflictError = {
   code: 'new_conflict',

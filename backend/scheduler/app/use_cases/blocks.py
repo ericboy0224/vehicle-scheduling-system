@@ -3,6 +3,7 @@ from scheduler.domain.conflicts.conflict import (
     Conflict,
     NewConflictError,
     detect_conflicts,
+    errors,
     new_conflicts,
 )
 from scheduler.domain.schedule.service import TimedService, time_service
@@ -60,8 +61,8 @@ def change_traversal_times(unit_of_work: UnitOfWork, changes: list[Block]) -> li
     check_traversal_time_changes(changes)
     unit_of_work.lock_schedule()
     changes, conflicts, _ = dry_run_traversal_times(unit_of_work, changes)
-    if conflicts:
-        raise NewConflictError(conflicts)
+    if blocking := errors(conflicts):
+        raise NewConflictError(blocking)
     unit_of_work.blocks.save_all(changes)
     saved = list_blocks(unit_of_work)
     unit_of_work.commit()

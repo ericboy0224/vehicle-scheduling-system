@@ -197,6 +197,7 @@ describe('BlockConfigStore', () => {
         start_s: 28800,
         end_s: 28830,
         block_ids: ['B1'],
+        level: 'error',
       },
     ];
     store.setDraft('B1', 45);
@@ -258,6 +259,7 @@ describe('BlockConfigStore', () => {
       start_s: 28800,
       end_s: 28810,
       block_ids: ['B1'],
+      level: 'error' as const,
     };
     gateway.change = (changes) => {
       gateway.changeCalls.push(changes);

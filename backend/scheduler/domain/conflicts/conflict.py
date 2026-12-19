@@ -1,7 +1,7 @@
 from collections.abc import Mapping, Sequence
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from scheduler.domain.schedule.service import (
     Service,
@@ -20,7 +20,10 @@ from scheduler.domain.timeline.timeline import (
 )
 from scheduler.domain.track.track_map import BLOCKS, INTERLOCK_GROUPS, YARD
 
-ConflictKind = Literal["overlap", "continuity", "occupancy", "low_battery", "insufficient_charge"]
+ConflictKind = Literal[
+    "overlap", "continuity", "occupancy", "low_battery", "insufficient_charge", "yard_return"
+]
+ConflictLevel = Literal["error", "warning"]
 
 
 class Conflict(BaseModel):
@@ -32,6 +35,13 @@ class Conflict(BaseModel):
     start_s: int
     end_s: int
     block_ids: list[str]
+    level: ConflictLevel = "error"
+
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
+
+def errors(conflicts: Sequence[Conflict]) -> list[Conflict]:
+    return [conflict for conflict in conflicts if conflict.level == "error"]
 
 
 class NewConflictError(Exception):
@@ -261,6 +271,37 @@ def detect_insufficient_charge_conflicts(
     ]
 
 
+def _yard_return(last: TimedService) -> Conflict | None:
+    if last.last_node_id == YARD:
+        return None
+    return Conflict(
+        kind="yard_return",
+        message=(
+            f"{last.vehicle_id} ends the day at {last.last_node_id} at {clock(last.end_s)}, "
+            "not in the yard. Add a service back to the yard."
+        ),
+        service_ids=[last.service_id],
+        vehicle_ids=[last.vehicle_id],
+        node_ids=[last.last_node_id],
+        start_s=last.end_s,
+        end_s=last.end_s,
+        block_ids=[],
+        level="warning",
+    )
+
+
+def detect_yard_return_conflicts(services: Sequence[TimedService]) -> list[Conflict]:
+    return [
+        conflict
+        for run in runs_by_vehicle(services)
+        if (
+            conflict := _yard_return(
+                max(run, key=lambda service: (service.end_s, service.service_id or 0))
+            )
+        )
+    ]
+
+
 def detect_conflicts(
     services: Sequence[Service], traversal_times: Mapping[str, int]
 ) -> list[Conflict]:
@@ -277,6 +318,7 @@ def detect_timed_conflicts(
         + detect_occupancy_conflicts(timelines)
         + detect_low_battery_conflicts(timelines)
         + detect_insufficient_charge_conflicts(timelines)
+        + detect_yard_return_conflicts(timed)
     )
 
 

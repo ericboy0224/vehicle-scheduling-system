@@ -48,6 +48,7 @@ const timeline: Timeline = {
       start_s: 29000,
       end_s: 29030,
       block_ids: [],
+      level: 'error',
     },
   ],
 };
@@ -406,6 +407,7 @@ describe('PlaybackPage', () => {
     start_s: 30000,
     end_s: 86400,
     block_ids: [],
+    level: 'error' as const,
   };
 
   it('should show one summary line above the map when the schedule has conflicts', async () => {

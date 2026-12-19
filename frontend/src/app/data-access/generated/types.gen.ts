@@ -39,7 +39,7 @@ export type Conflict = {
     /**
      * Kind
      */
-    kind: 'overlap' | 'continuity' | 'occupancy' | 'low_battery' | 'insufficient_charge';
+    kind: 'overlap' | 'continuity' | 'occupancy' | 'low_battery' | 'insufficient_charge' | 'yard_return';
     /**
      * Message
      */
@@ -68,6 +68,10 @@ export type Conflict = {
      * Block Ids
      */
     block_ids: Array<string>;
+    /**
+     * Level
+     */
+    level: 'error' | 'warning';
 };
 
 /**

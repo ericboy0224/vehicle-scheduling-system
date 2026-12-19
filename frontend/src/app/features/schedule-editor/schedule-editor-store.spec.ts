@@ -47,6 +47,7 @@ const overlap: Conflict = {
   start_s: 29100,
   end_s: 29130,
   block_ids: [],
+  level: 'error',
 };
 const conflictError = {
   code: 'new_conflict',
