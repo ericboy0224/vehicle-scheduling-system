@@ -392,6 +392,18 @@ module.exports = [
         title: 'Preview first',
         body: 'Every 5 minutes, 8 a.m. to 6 p.m. Nothing is saved yet.',
       },
+      chart: {
+        title: 'The same clear chart',
+        body: 'The preview uses the chart of the Schedule Viewer. Each bar keeps its true length.',
+      },
+      scale: {
+        title: 'Zoom in for detail',
+        body: 'At 15 minutes between ticks, each run shows where it starts and ends.',
+      },
+      strip: {
+        title: 'The whole day above',
+        body: 'Drag the window in the overview strip to jump to any hour.',
+      },
       wait: {
         title: 'Short waits at each station',
         body: 'No passenger waits more than five minutes.',

@@ -815,6 +815,29 @@ async function scene12(browser, options) {
   await r.step('preview', gen.locator('.stats'), { side: 'left' });
   await r.moveTo(gen.locator('.stat').first(), page, { scroll: false });
   await r.settle();
+  await r.hide();
+  const chart = gen.locator('app-gantt-chart');
+  const scroller = chart.locator('.scroller');
+  await smoothScroll(page, chart, 'center');
+  await r.step('chart', scroller, { side: 'left' });
+  await r.moveTo(scroller, page, { scroll: false, fy: 0.6 });
+  for (let i = 0; i < 14; i++) {
+    await page.mouse.wheel(90, 0);
+    await r.wait(60);
+  }
+  await r.settle();
+  await r.step('scale', chart.locator('mat-button-toggle-group'), { side: 'left' });
+  await r.click(chart.locator('mat-button-toggle').filter({ hasText: /^\s*15 min\s*$/ }), page);
+  await r.settle();
+  const strip = chart.locator('app-overview-strip .strip');
+  const win = strip.locator('.visible-window');
+  await r.step('strip', strip, { side: 'left' });
+  const sb = await strip.boundingBox();
+  const wb = await win.boundingBox();
+  await r.moveTo({ x: wb.x + wb.width / 2, y: wb.y + wb.height / 2 }, page);
+  await r.drag(page, sb.x + sb.width * 0.62);
+  await r.settle();
+  await r.hide();
   const waits = page.locator('table[aria-label="Maximum wait"]');
   await smoothScroll(page, waits, 'center');
   await r.step('wait', waits, { side: 'left' });
