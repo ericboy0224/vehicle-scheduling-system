@@ -45,7 +45,7 @@ export interface ListedError {
     @if (error(); as error) {
       <div class="failure" role="alert">
         <span class="title">{{ errorTitle() }}</span>: {{ error.message }}
-        @for (fieldError of error.field_errors; track $index) {
+        @for (fieldError of otherFieldErrors(); track $index) {
           <div>{{ fieldError.field }}: {{ fieldError.message }}</div>
         }
       </div>
@@ -59,6 +59,12 @@ export class ConflictList {
   readonly error = input<ListedError | null>(null);
   readonly errorTitle = input('Error');
   protected readonly shownConflicts = computed(() => this.conflicts().slice(0, this.limit()));
+  protected readonly otherFieldErrors = computed(() => {
+    const error = this.error();
+    return error === null
+      ? []
+      : error.field_errors.filter((fieldError) => fieldError.message !== error.message);
+  });
   protected readonly hiddenCount = computed(
     () => this.conflicts().length - this.shownConflicts().length,
   );

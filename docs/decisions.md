@@ -596,6 +596,7 @@ On 2026-12-19 a full QA pass found 34 findings. The coordinator chose a fix for 
 9. QA-25, QA-28, and the default vehicle: The default vehicle of a new service is the next free number of the loaded list. It follows a new list until the user types a number. Before, a drawer that opened before the list loaded showed V1 while its hint named V4 (coordinator report). The first build had this race, so it is not a regression. While the services cannot load, + New service and Generate schedule are disabled, and the page shows only the failure box of the services.
 10. QA-17: The edit drawer shows no service ID hint and no vehicle hint, because the service has its ID and its vehicle.
 11. QA-09: The path builder offers only the yard and the platforms as the first node (D-33 item 2). The backend check stays.
+12. QA-13: An error box does not repeat a field error with the same message as the error.
 
 Reason: A user must not lose the typed input of a service with no question (D-22). A page must not wait for Try again after the backend comes back (Q-31). A preview must not disappear with no reason. Every new conflict blocks a save, so a button that always fails must not be offered. The Impact holds the service time changes, so the user must see them before an apply.
 
