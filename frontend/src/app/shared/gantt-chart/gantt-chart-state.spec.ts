@@ -300,7 +300,7 @@ describe('GanttChartState', () => {
         label: '',
         left: 69,
         width: 51,
-        insetLeft: expect.closeTo(40.6),
+        insetLeft: expect.closeTo(39.4),
         insetRight: 0,
       },
     ]);

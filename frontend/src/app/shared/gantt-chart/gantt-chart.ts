@@ -13,6 +13,7 @@ import {
   type TemplateRef,
   viewChild,
 } from '@angular/core';
+import { Overlay } from '@angular/cdk/overlay';
 import { MatButton } from '@angular/material/button';
 import { MatBottomSheet, type MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { isNarrowScreen, prefersReducedMotion } from '../motion';
@@ -36,6 +37,7 @@ import {
   gapPaddingPx,
   GanttChartState,
   outsideBorderPx,
+  outsideFont,
   outsidePaddingPx,
   zoomSteps,
 } from './gantt-chart-state';
@@ -79,6 +81,7 @@ export interface Cut {
     '[style.--conflict-border.px]': 'conflictBorderPx',
     '[style.--gap-font]': 'gapFont',
     '[style.--gap-border.px]': 'gapBorderPx',
+    '[style.--outside-font]': 'outsideFont',
     '[style.--outside-padding.px]': 'outsidePaddingPx',
     '[style.--outside-border.px]': 'outsideBorderPx',
     '[style.--tick-font]': 'tickFont',
@@ -111,6 +114,7 @@ export class GanttChart implements OnChanges {
   protected readonly conflictBorderPx = conflictBorderPx;
   protected readonly gapPaddingPx = gapPaddingPx;
   protected readonly gapBorderPx = gapBorderPx;
+  protected readonly outsideFont = outsideFont;
   protected readonly outsidePaddingPx = outsidePaddingPx;
   protected readonly outsideBorderPx = outsideBorderPx;
   protected readonly tickFont = tickFont;
@@ -122,6 +126,7 @@ export class GanttChart implements OnChanges {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly bottomSheet = inject(MatBottomSheet);
+  private readonly overlay = inject(Overlay);
   private sheetRef: MatBottomSheetRef | null = null;
   private sheetDragY: number | null = null;
   private readonly labelWidth = signal(0);
@@ -167,11 +172,16 @@ export class GanttChart implements OnChanges {
         return this.nowLabel();
     }
   });
-  protected readonly status = computed(() =>
-    this.chart.isFollowing()
+  protected readonly status = computed(() => {
+    const zoomed = this.chart.zoomedFor();
+    if (zoomed !== null) {
+      const id = zoomed.service.service_id;
+      return `Zoomed to show ${id === null ? 'the service' : '#' + id}. Press Escape to go back.`;
+    }
+    return this.chart.isFollowing()
       ? null
-      : (this.chart.nowNote() ?? 'Follow-now is off. Select Now to go back.'),
-  );
+      : (this.chart.nowNote() ?? 'Follow-now is off. Select Now to go back.');
+  });
 
   constructor() {
     afterNextRender(() => this.measure());
@@ -294,7 +304,8 @@ export class GanttChart implements OnChanges {
     this.sheetRef = this.bottomSheet.open(this.sheetTemplate(), {
       hasBackdrop: false,
       disableClose: true,
-      autoFocus: false,
+      autoFocus: 'first-tabbable',
+      scrollStrategy: this.overlay.scrollStrategies.noop(),
       restoreFocus: false,
       panelClass: 'bar-card-sheet',
       ariaLabel: 'Service details',

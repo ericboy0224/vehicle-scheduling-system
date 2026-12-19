@@ -117,7 +117,7 @@ h1 {
 
 .gantt {
   padding: 16px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .stats-line {

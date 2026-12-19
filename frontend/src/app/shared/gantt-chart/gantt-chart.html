@@ -136,6 +136,7 @@
               [class.conflict]="conflict"
               [style]="hit"
               [tabIndex]="chart.tabKey() === bar.key ? 0 : -1"
+              matTooltipClass="bar-tooltip"
               [matTooltip]="tooltip(bar.service)"
               [matTooltipDisabled]="selected && chart.cardOpen()"
               [attr.aria-label]="barAriaLabel(bar.service, bar.key)"

@@ -302,6 +302,9 @@ describe('ScheduleViewerPage', () => {
     await click(bar(101));
     expect(checkedZoom()).toBe('15 min');
     expect(scroller().scrollLeft).toBe(0);
+    expect(text(element.querySelector('.status'))).toBe(
+      'Zoomed to show #101. Press Escape to go back.',
+    );
     await click(bar(201));
     expect(checkedZoom()).toBe('15 min');
     expect(scroller().scrollLeft).toBe(0);

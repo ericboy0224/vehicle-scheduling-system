@@ -44,6 +44,7 @@ export const gapPaddingPx = 5;
 export const gapBorderPx = 1;
 export const minReadablePx = 12;
 export const minHitPx = 24;
+export const outsideFont = "500 11px 'Roboto Mono', monospace";
 export const outsidePaddingPx = 4;
 export const outsideBorderPx = 1;
 export const outsideMarginPx = 3;
@@ -239,7 +240,7 @@ function chartScale(range: TimeRange, zoom: ZoomStep): ChartScale {
 }
 
 function outsideWidth(text: string): number {
-  return textWidth(text, barFont) + 2 * (outsidePaddingPx + outsideBorderPx);
+  return textWidth(text, outsideFont) + 2 * (outsidePaddingPx + outsideBorderPx);
 }
 
 function buildLane<T extends ChartService>(
@@ -393,7 +394,10 @@ export class GanttChartState<T extends ChartService> {
       .sort((a, b) => a.left - b.left);
     return (visible[0] ?? this.lanes()[0]?.bars[0])?.key ?? null;
   });
-  private zoomBack: ChartView | null = null;
+  private readonly back = signal<ChartView | null>(null);
+  readonly zoomedFor = computed(() =>
+    this.back() !== null && this.cardOpen() ? this.selectedBar() : null,
+  );
 
   readonly nowLeft = computed(() => {
     const range = this.range();
@@ -515,7 +519,7 @@ export class GanttChartState<T extends ChartService> {
   ) {}
 
   setZoom(zoom: ZoomStep): void {
-    this.zoomBack = null;
+    this.back.set(null);
     const range = this.range();
     const scale = this.scale();
     if (range !== null && scale !== null && !this.isFollowing()) {
@@ -534,7 +538,7 @@ export class GanttChartState<T extends ChartService> {
     }
     const moved = Math.abs(left - this.scrollLeft()) > 1;
     if (moved) {
-      this.zoomBack = null;
+      this.back.set(null);
     }
     if (this.isFollowing() && !moved) {
       return;
@@ -548,13 +552,13 @@ export class GanttChartState<T extends ChartService> {
     if (range === null) {
       return;
     }
-    this.zoomBack = null;
+    this.back.set(null);
     this.viewStartS.set(range.startS + share * (range.endS - range.startS));
     this.following.set(false);
   }
 
   followNow(): void {
-    this.zoomBack = null;
+    this.back.set(null);
     this.following.set(true);
   }
 
@@ -564,7 +568,7 @@ export class GanttChartState<T extends ChartService> {
     if (range === null || scale === null) {
       return;
     }
-    this.zoomBack = null;
+    this.back.set(null);
     this.viewStartS.set(
       edge === 'start' ? range.startS : range.endS - this.viewWidth() / scale.pxPerS,
     );
@@ -596,14 +600,16 @@ export class GanttChartState<T extends ChartService> {
     this.cardOpen.set(true);
     const zoom = this.readableZoom(key);
     if (zoom !== null) {
-      this.zoomBack ??= this.view();
+      if (this.back() === null) {
+        this.back.set(this.view());
+      }
       this.center(key, zoom);
     }
   }
 
   close(): void {
-    const back = this.zoomBack;
-    this.zoomBack = null;
+    const back = this.back();
+    this.back.set(null);
     this.cardOpen.set(false);
     this.selectedKey.set(null);
     if (back !== null) {
@@ -614,12 +620,12 @@ export class GanttChartState<T extends ChartService> {
   }
 
   hideCard(): void {
-    this.zoomBack = null;
+    this.back.set(null);
     this.cardOpen.set(false);
   }
 
   reveal(key: string | null): void {
-    this.zoomBack = null;
+    this.back.set(null);
     this.cardOpen.set(false);
     this.focusKey.set(null);
     this.selectedKey.set(key);
@@ -639,7 +645,7 @@ export class GanttChartState<T extends ChartService> {
         .reverse()
         .find((step) => (lengthS * pxPerMinute[step]) / 60 <= zoomFillShare * this.viewWidth()) ??
       zoomSteps[0];
-    this.zoomBack = null;
+    this.back.set(null);
     this.center(key, zoom);
   }
 

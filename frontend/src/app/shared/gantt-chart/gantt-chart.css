@@ -1,6 +1,7 @@
 :host {
   display: block;
   position: relative;
+  z-index: 1;
   min-width: 0;
   --label-width: 76px;
   --axis-height: 21px;
@@ -277,7 +278,7 @@ mat-button-toggle-group {
   border-radius: 4px;
   background: #fff;
   color: #003a75;
-  font: var(--bar-font);
+  font: var(--outside-font);
   line-height: 18px;
   white-space: nowrap;
   pointer-events: none;
