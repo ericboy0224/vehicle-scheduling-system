@@ -150,7 +150,7 @@ describe('short bar layout', () => {
     expect([pills(at(5)), side(at(5)), at(5).gaps[0].label]).toEqual([
       [null, '#409', '#410', null],
       [null, 'right', 'left', null],
-      'Yard 6m',
+      'Yard 6m 00s',
     ]);
     for (const zoom of zoomSteps) {
       expect(overlaps(at(zoom), (2 * half * pxPerMinute[zoom]) / 60)).toEqual([]);

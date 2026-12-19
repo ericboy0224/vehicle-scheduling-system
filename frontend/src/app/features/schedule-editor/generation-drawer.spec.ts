@@ -325,7 +325,7 @@ describe('Generation drawer', () => {
     const card = chart.querySelector('app-bar-card');
     expect(text(card?.querySelector('.head') ?? null)).toBe('LoopNot saved yet · P1A → P1A ✕');
     expect(text(card?.querySelector('.meta') ?? null)).toBe(
-      'VehicleV1Start08:00:00End08:09:00Duration9m',
+      'VehicleV1Start08:00:00End08:09:00Duration9m 00s',
     );
     expect(Array.from(card?.querySelectorAll('.actions button') ?? []).map(text)).toEqual([
       'Zoom to service',

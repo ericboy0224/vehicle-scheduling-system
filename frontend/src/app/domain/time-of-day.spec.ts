@@ -25,8 +25,8 @@ describe('time of day', () => {
     expect(intervalText(300)).toBe('5 min 0 s');
   });
 
-  it('should write a duration in minutes and seconds', () => {
-    expect([duration(540), duration(510), duration(5)]).toEqual(['9m', '8m 30s', '0m 05s']);
+  it('should write each duration in minutes and two-digit seconds', () => {
+    expect([duration(540), duration(510), duration(5)]).toEqual(['9m 00s', '8m 30s', '0m 05s']);
   });
 
   it('should turn a date into seconds or minutes of the day and back', () => {

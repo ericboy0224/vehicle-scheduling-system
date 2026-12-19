@@ -600,6 +600,7 @@ On 2026-12-19 a full QA pass found 34 findings. The coordinator chose a fix for 
 13. QA-14, QA-15: The # column of a path table counts from 1. The Computed column of the service drawer shows each time in full, as "08:10:15 – 08:10:45", like the bar card.
 14. QA-10: If the search alone finds a service, the empty result says that the vehicle chips or the time range hide it. It names an unknown search word only when the search alone finds nothing.
 15. QA-11: An unknown route opens the Schedule Viewer, the start page (Q-25).
+16. QA-20: Each duration has one format: minutes and two-digit seconds, such as "8m 00s" and "0m 30s".
 
 Reason: A user must not lose the typed input of a service with no question (D-22). A page must not wait for Try again after the backend comes back (Q-31). A preview must not disappear with no reason. Every new conflict blocks a save, so a button that always fails must not be offered. The Impact holds the service time changes, so the user must see them before an apply.
 

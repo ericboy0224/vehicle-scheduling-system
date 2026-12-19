@@ -177,7 +177,7 @@ describe('GanttChartState', () => {
     const [, yardIn, yardOut] = chart.lanes()[0].bars;
     expect(yardIn.outside?.left).toBe(yardIn.left + yardIn.width + 3);
     expect((yardOut.outside?.left ?? 0) + (yardOut.outside?.width ?? 0)).toBe(yardOut.left - 3);
-    expect(chart.lanes()[0].gaps[0].label).toBe('Yard 6m');
+    expect(chart.lanes()[0].gaps[0].label).toBe('Yard 6m 00s');
   });
 
   it('should call a 30 s bar readable only at 5 min and a loop readable at 30 min', () => {

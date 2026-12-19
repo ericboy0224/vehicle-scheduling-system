@@ -15,9 +15,7 @@ export function intervalText(seconds: number): string {
 }
 
 export function duration(seconds: number): string {
-  const rest = seconds % 60;
-  const minutes = `${Math.floor(seconds / 60)}m`;
-  return rest ? `${minutes} ${twoDigits(rest)}s` : minutes;
+  return `${Math.floor(seconds / 60)}m ${twoDigits(seconds % 60)}s`;
 }
 
 export function secondsOfDay(time: Date | null): number | null {
