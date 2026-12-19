@@ -307,7 +307,7 @@ The user accepted the design of the Schedule Viewer page. The page is read-only 
 2. A red vertical line shows the current time of day (Q-6). It moves every 30 seconds. If the current time is outside the chart, the chart shows no line.
 3. The chart always fits the whole schedule. A zoom of one or two hours waits for schedule generation (T-8). D-37 replaces this item: the chart has a scale floor and scrolls.
 4. Below the chart is a read-only stop table. A user switches between a view by vehicle and a view by station.
-5. A click on a bar or on a row opens the stops of that service inside the row. Several rows can be open at the same time.
+5. A click on a row opens the stops of that service inside the row. Several rows can be open at the same time. D-37 replaces the bar part of this item: a click on a bar selects it and opens its bar card.
 6. The page has no vehicle filter and no station filter. They wait for schedule generation (T-8), when the schedule is large.
 7. The current time comes from the clock of the browser. The system has no time zone, because it watches one site. If a user in another time zone opens the page, the line shows that user's local time. A later change can add one configured time zone for the site.
 8. A burst of change events causes at most one read of `GET /services` in 0.4 seconds. An event with the version on the screen causes no read.
@@ -519,6 +519,20 @@ Later on 2026-12-19 the user said that the generation preview chart squeezed 08:
 4. A conflict of the preview marks each bar of its vehicles that overlaps its time, because the conflict has no service ID.
 5. A bar of the preview is not a button. The drawer has no stop rows, and the preview is not saved, so a click has nothing to open. The title of the bar and its screen reader name give its ends, its vehicle, and its times.
 6. The look of the button toggles moves to the global styles, and Playback keeps its own look.
+
+Later on 2026-12-19 the user accepted the bar focus mock t12-bar-focus-design.html on the ticket board: https://share.orca.dev/a/N1uXYcVqGTJD . The QA pass found that a bar click opened a row far below the chart, that bars worked like a multi-select, and that short services could not be found. The shared Gantt chart now follows these rules:
+
+1. Single selection. One bar at most is the selected bar. It has a dark fill, a 2 px white edge, and a 2 px blue ring, also on a conflict bar.
+2. A readable bar is at least 12 px wide and shows its label inside it or as an outside label. A click on a readable bar does not zoom or scroll.
+3. A click on a bar that is not readable picks the first finer zoom step at which it is readable, or 5 min. The chart centers the service and animates for 250 ms, or jumps when the system asks for reduced motion. The zoom turns off follow-now.
+4. The bar card shows the service ID, the kind and the ends, the vehicle, the start, the end, the duration, one row for each platform with its arrival, departure, and stop time and the blocks before it, and the conflicts of this service. Its actions are Show in table, Open in Schedule Editor, and Zoom to service. The card is a shared component, so a page decides its actions (BF-3).
+5. Escape, a click outside the chart and the card, or a second click on the same bar closes the card and clears the selection. The focus goes back to the bar. A click on another bar moves the selection and the card. The chart goes back to its earlier zoom step, scroll position, and follow-now state only if the click zoomed and the user did not zoom or scroll after it.
+6. A selected bar lights its table rows and does not scroll the page. Show in table opens the row, scrolls to it, and focuses it. An opened row selects its bar and scrolls the chart to it, with no card. A closed row clears the selection. Several rows can still be open, and only the row of the selected bar has a blue left edge. The view by station lights the stops of the selected bar, and Show in table scrolls to its first stop.
+7. Open in Schedule Editor goes to /schedule-editor?q=570&edit=570. The Schedule Editor opens the edit drawer of that service, with the list filtered to it, and then drops edit from the URL. It does not replace an open drawer with a change (BF-1).
+8. At 600 px and narrower, the card is a bottom sheet with no backdrop. A drag down, the close button, or a click outside the chart closes it.
+9. The chart has one Tab stop. Tab goes to the selected bar, or to the first visible bar. Left and Right move to the previous or next service of the same vehicle, and they move the selection while the card is open. Enter or Space opens the card. Home and End scroll to the start or the end of the range. Up and Down do nothing for now (BF-2).
+10. A short bar has a hit area of at least 24 px, which grows only into free space and never covers a neighbor. A bar with no label gets an outside label in the yard gap beside it when the pill fits. The yard gap label then gets shorter or hides. A tooltip on hover and on focus gives the service ID, the ends, the vehicle, the times, and the duration.
+11. In the Generation drawer, a preview bar is a button, and item 5 of the preview list above no longer holds. The card title is the kind of service, the subtitle says "Not saved yet" with the ends, and Zoom to service is the only action. The first Escape closes the card, and the second one closes the drawer.
 
 Trade-off: The Gantt chart never shows the whole day at a readable size, so a user scrolls or uses the overview strip. The new map drawing changes the screenshots of three pages. The service filter adds one row of controls. At 1440 by 900, Block Configuration does not scroll. At 1280 by 800, it scrolls 66 px.
 

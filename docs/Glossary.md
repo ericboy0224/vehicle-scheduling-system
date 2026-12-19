@@ -111,6 +111,11 @@ This file is the single source of names for documents and code. One concept has 
 | Current time line | The red vertical line in the Gantt chart at the current time of day (D-28). | `now line` |
 | Yard gap | The time that a vehicle waits in the yard between two of its services. The Gantt chart marks it. | |
 | Scale floor | The smallest scale of the Gantt chart, 6 px per minute, at which each loop bar shows its full service ID (D-37). | |
+| Selected bar | The one bar of the Gantt chart that a user picked with a click, a key, or an open table row. It has a dark fill and a blue ring (D-37). | `highlighted bar` |
+| Readable bar | A bar that is at least 12 px wide and shows its label inside it or as an outside label (D-37). | |
+| Bar card | The card beside the selected bar with the service, its path and stop times, its conflicts, and actions. At 400 px it is a bottom sheet (D-37). | `bar popup` |
+| Outside label | The service ID of a short bar in a small white pill in the yard gap beside the bar (D-37). | |
+| Hit area | The part of the Gantt chart that a click on one bar and its focus ring cover. It is at least 24 px wide (D-37). | |
 | Zoom step | One of the three scales of the Gantt chart, named by the time between ticks: 30 min, 15 min, or 5 min. | `zoom level` |
 | Follow-now | The Gantt chart mode that keeps the current time line at one place and scrolls the chart as time moves. | `auto scroll`, `live mode` |
 | Overview strip | The thin bar above the Gantt chart that shows the whole range, the visible window, and conflict marks, with no labels. | `minimap` |
