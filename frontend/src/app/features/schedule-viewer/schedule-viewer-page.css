@@ -226,6 +226,10 @@ tr.detail-row > td {
   font-variant-numeric: tabular-nums;
 }
 
+.path .narrow {
+  display: none;
+}
+
 .path {
   white-space: nowrap;
 }
@@ -296,11 +300,13 @@ tr.detail-row > td {
     display: block;
   }
 
-  .path {
-    white-space: normal;
-  }
-
+  .path .wide,
+  .end,
   .duration {
     display: none;
+  }
+
+  .path .narrow {
+    display: inline;
   }
 }

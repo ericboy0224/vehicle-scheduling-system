@@ -177,6 +177,16 @@ describe('ScheduleViewerPage', () => {
     Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
   });
 
+  it('05 should name the ends of each service for a narrow screen', async () => {
+    await answer();
+    expect(Array.from(element.querySelectorAll('td.path .narrow')).map(text)).toEqual([
+      'Y → P3A',
+      'P3A → Y',
+      'Y → P2A',
+      'Y → P3B',
+    ]);
+  });
+
   it('05 should show placeholder rows while the schedule loads', async () => {
     expect(element.querySelectorAll('tr.placeholder')).toHaveLength(4);
     await answer();
@@ -212,11 +222,11 @@ describe('ScheduleViewerPage', () => {
     expect(text(element.querySelector('.yard-gap'))).toBe('');
     expect(rows()).toEqual([
       'V1 · 3 services',
-      '101 Y P1A P2A P3A 5 blocks 08:00:00 08:05:30 5m 30s ▾',
-      '102 P3A P2B P1A Y 5 blocks 08:06:00 08:11:30 5m 30s ▾',
-      '103 Y P1A P2A 3 blocks 08:20:00 08:23:30 3m 30s ▾',
+      '101 Y P1A P2A P3A 5 blocks Y → P3A 08:00:00 08:05:30 5m 30s ▾',
+      '102 P3A P2B P1A Y 5 blocks P3A → Y 08:06:00 08:11:30 5m 30s ▾',
+      '103 Y P1A P2A 3 blocks Y → P2A 08:20:00 08:23:30 3m 30s ▾',
       'V2 · 1 service',
-      '201 Y P1B P2A P3B 5 blocks 08:03:00 08:08:30 5m 30s ▾',
+      '201 Y P1B P2A P3B 5 blocks Y → P3B 08:03:00 08:08:30 5m 30s ▾',
     ]);
   });
 

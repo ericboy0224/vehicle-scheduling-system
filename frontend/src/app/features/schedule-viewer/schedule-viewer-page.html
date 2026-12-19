@@ -119,10 +119,13 @@
           <ng-container matColumnDef="path">
             <th mat-header-cell *matHeaderCellDef scope="col">Path (stops)</th>
             <td mat-cell *matCellDef="let row" class="path">
-              @for (nodeId of row.stops; track $index) {
-                <span class="chip" [class]="nodeKind(nodeId)">{{ nodeId }}</span>
-              }
-              <span class="muted">{{ plural(row.blockCount, 'block') }}</span>
+              <span class="wide">
+                @for (nodeId of row.stops; track $index) {
+                  <span class="chip" [class]="nodeKind(nodeId)">{{ nodeId }}</span>
+                }
+                <span class="muted">{{ plural(row.blockCount, 'block') }}</span>
+              </span>
+              <span class="narrow">{{ row.stops[0] }} → {{ row.stops[row.stops.length - 1] }}</span>
             </td>
           </ng-container>
 
@@ -132,8 +135,8 @@
           </ng-container>
 
           <ng-container matColumnDef="end">
-            <th mat-header-cell *matHeaderCellDef scope="col">End</th>
-            <td mat-cell *matCellDef="let row" class="num">{{ clock(row.service.end_s) }}</td>
+            <th mat-header-cell *matHeaderCellDef scope="col" class="end">End</th>
+            <td mat-cell *matCellDef="let row" class="num end">{{ clock(row.service.end_s) }}</td>
           </ng-container>
 
           <ng-container matColumnDef="duration">
