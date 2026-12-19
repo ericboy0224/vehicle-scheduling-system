@@ -400,7 +400,13 @@ describe('Generation drawer', () => {
     await reply('GET', servicesUrl, oldServices, 200, 'a-1');
 
     expect(text(drawer())).toContain('Press Preview to generate a schedule');
+    expect(text(drawer().querySelector('[role="status"]'))).toBe(
+      'The schedule changed, so the preview is cleared. Press Preview again before you apply.',
+    );
     expect(button('Apply', drawer()).disabled).toBe(true);
+
+    await type('end-time', '17:00:00');
+    expect(text(drawer())).not.toContain('The schedule changed');
   });
 
   it('should show a field error from the backend under its field', async () => {

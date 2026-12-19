@@ -216,6 +216,10 @@
       <p class="hint" role="status"><span class="spinner" aria-hidden="true"></span> Generating…</p>
     } @else if (store.previewError(); as error) {
       <app-conflict-list [error]="error" errorTitle="The preview failed" />
+    } @else if (store.scheduleChanged()) {
+      <p class="hint" role="status">
+        The schedule changed, so the preview is cleared. Press Preview again before you apply.
+      </p>
     } @else {
       <p class="hint">
         Enter the departure interval and the generation window, then press Preview. Preview saves

@@ -16,7 +16,7 @@ export const defaultStartS = 8 * 3600;
 export const defaultEndS = 18 * 3600;
 
 export type PreviewState =
-  | { state: 'idle' }
+  | { state: 'idle'; scheduleChanged?: true }
   | { state: 'loading' }
   | { state: 'done'; preview: GenerationPreview; version: string }
   | { state: 'failed'; error: ErrorResponse };
@@ -89,12 +89,16 @@ export class GenerationStore {
     source: () => ({ input: this.input(), version: this.events.version() }),
     computation: (source, previous) => {
       const kept = previous?.value;
-      return kept?.state === 'done' &&
-        previous?.source.input === source.input &&
-        kept.version === source.version
-        ? kept
-        : { state: 'idle' };
+      const sameInput = previous?.source.input === source.input;
+      if (kept?.state === 'done' && sameInput) {
+        return kept.version === source.version ? kept : { state: 'idle', scheduleChanged: true };
+      }
+      return kept?.state === 'idle' && kept.scheduleChanged && sameInput ? kept : { state: 'idle' };
     },
+  });
+  readonly scheduleChanged = computed(() => {
+    const state = this.previewState();
+    return state.state === 'idle' && state.scheduleChanged === true;
   });
   readonly preview = computed(() => {
     const state = this.previewState();
