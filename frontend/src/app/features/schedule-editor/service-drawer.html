@@ -62,12 +62,9 @@
   </mat-form-field>
 </div>
 
-<p class="hint">
-  The system assigns the service ID.
-  @if (!editing) {
-    {{ vehicleHint() }}
-  }
-</p>
+@if (!editing) {
+  <p class="hint">The system assigns the service ID. {{ vehicleHint() }}</p>
+}
 
 <div class="section">
   <span>Path · {{ plural(store.path().length, 'node') }}</span>

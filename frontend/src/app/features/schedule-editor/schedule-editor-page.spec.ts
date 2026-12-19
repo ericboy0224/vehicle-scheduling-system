@@ -529,6 +529,13 @@ describe('ScheduleEditorPage', () => {
     expect(button('Generate schedule').disabled).toBe(true);
   });
 
+  it('03 should hide the service ID hint while it edits a service', async () => {
+    await load();
+    await click('Edit service 101');
+    expect(text(drawer())).not.toContain('The system assigns the service ID.');
+    expect(text(drawer())).not.toContain('next free number');
+  });
+
   it('03 should show an error when the traversal times cannot load', async () => {
     await reply('GET', blocksUrl, null, 500);
     await reply('GET', servicesUrl, services);
