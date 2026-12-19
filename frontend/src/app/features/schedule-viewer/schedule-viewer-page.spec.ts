@@ -63,6 +63,18 @@ describe('ScheduleViewerPage', () => {
     return found;
   }
 
+  function fill(serviceId: number): HTMLElement {
+    return bar(serviceId).querySelector('.fill') as HTMLElement;
+  }
+
+  function tooltip(target: HTMLElement): string {
+    target.dispatchEvent(new FocusEvent('focus'));
+    target.dispatchEvent(new MouseEvent('mouseenter'));
+    fixture.detectChanges();
+    const id = target.getAttribute('aria-describedby') ?? '';
+    return document.getElementById(id)?.textContent ?? '';
+  }
+
   async function click(target: HTMLElement) {
     target.click();
     await settle();
@@ -156,8 +168,9 @@ describe('ScheduleViewerPage', () => {
     expect(bar(102).style.left).toBe('36px');
     expect(bar(102).style.width).toBe('33px');
     expect(text(bar(102))).toBe('');
-    expect(bar(102).title).toBe('#102');
-    expect(text(element.querySelector('.yard-gap'))).toBe('8m');
+    expect(tooltip(bar(102))).toBe('#102 P3A → Y · V1 · 08:06:00 – 08:11:30 · 5m 30s');
+    expect(text(element.querySelector('.outside-label'))).toBe('#102');
+    expect(text(element.querySelector('.yard-gap'))).toBe('');
     expect(rows()).toEqual([
       'V1 · 3 services',
       '101 Y P1A P2A P3A 5 blocks 08:00:00 08:05:30 5m 30s ▾',
@@ -395,8 +408,8 @@ describe('ScheduleViewerPage', () => {
     await click(button('5 min'));
     await showWidth(100);
     await scrollTo(100);
-    expect([text(bar(101)), bar(101).style.paddingLeft]).toEqual(['#101', '106px']);
-    expect([text(bar(201)), bar(201).style.paddingLeft, bar(201).style.paddingRight]).toEqual([
+    expect([text(bar(101)), fill(101).style.paddingLeft]).toEqual(['#101', '106px']);
+    expect([text(bar(201)), fill(201).style.paddingLeft, fill(201).style.paddingRight]).toEqual([
       '#201 Y → P3B',
       '16px',
       '61px',

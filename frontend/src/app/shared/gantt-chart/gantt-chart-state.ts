@@ -33,6 +33,11 @@ export const conflictBorderPx = 2;
 export const gapFont = "10.5px 'Roboto Mono', monospace";
 export const gapPaddingPx = 5;
 export const gapBorderPx = 1;
+export const minReadablePx = 12;
+export const minHitPx = 24;
+export const outsidePaddingPx = 4;
+export const outsideBorderPx = 1;
+export const outsideMarginPx = 3;
 const overviewLabelSteps = [3600, 7200, 10800, 21600];
 const maxOverviewLabels = 8;
 
@@ -43,12 +48,22 @@ export interface ChartScale {
   ticks: { label: string; left: number; hour: boolean }[];
 }
 
+export interface OutsideLabel {
+  text: string;
+  left: number;
+  width: number;
+}
+
 export interface Bar<T extends ChartService> {
   key: string;
   service: T;
   label: string;
   left: number;
   width: number;
+  hitLeft: number;
+  hitWidth: number;
+  outside: OutsideLabel | null;
+  readable: boolean;
 }
 
 export interface YardGap {
@@ -57,6 +72,8 @@ export interface YardGap {
   label: string;
   left: number;
   width: number;
+  insetLeft: number;
+  insetRight: number;
 }
 
 export interface Lane<T extends ChartService> {
@@ -95,12 +112,31 @@ function kindWord(service: ChartService): string {
   return isYard(service.path[service.path.length - 1].node_id) ? '→ Yard' : 'Loop';
 }
 
+function barTexts(service: ChartService): string[] {
+  return service.service_id === null
+    ? [`${ends(service)} ${hourMinute(service.start_s)}`, ends(service), kindWord(service)]
+    : [`#${service.service_id} ${ends(service)}`, `#${service.service_id}`];
+}
+
 export function barLabel(service: ChartService, widthPx: number): string {
-  const texts =
-    service.service_id === null
-      ? [`${ends(service)} ${hourMinute(service.start_s)}`, ends(service), kindWord(service)]
-      : [`#${service.service_id} ${ends(service)}`, `#${service.service_id}`];
-  return texts.find((text) => fits(text, barFont, barPaddingPx, widthPx)) ?? '';
+  return barTexts(service).find((text) => fits(text, barFont, barPaddingPx, widthPx)) ?? '';
+}
+
+export function shortLabel(service: ChartService): string {
+  return barTexts(service).at(-1) ?? '';
+}
+
+export function isReadable(bar: { width: number; label: string; outside: OutsideLabel | null }) {
+  return bar.width >= minReadablePx && (bar.label !== '' || bar.outside !== null);
+}
+
+export function hitArea(left: number, width: number, freeBefore: number, freeAfter: number) {
+  const need = Math.max(minHitPx - width, 0);
+  const afterFirst = freeAfter >= freeBefore;
+  const first = Math.min(need, afterFirst ? freeAfter : freeBefore);
+  const second = Math.min(need - first, afterFirst ? freeBefore : freeAfter);
+  const before = afterFirst ? second : first;
+  return { hitLeft: left - before, hitWidth: width + first + second };
 }
 
 export function gapLabel(waitS: number, widthPx: number): string {
@@ -145,6 +181,99 @@ function chartScale(range: TimeRange, zoom: ZoomStep): ChartScale {
   return { pxPerS, width: (range.endS - range.startS) * pxPerS, tickWidth: stepS * pxPerS, ticks };
 }
 
+function outsideWidth(text: string): number {
+  return textWidth(text, barFont) + 2 * (outsidePaddingPx + outsideBorderPx);
+}
+
+function buildLane<T extends ChartService>(
+  vehicleId: string,
+  services: T[],
+  range: TimeRange,
+  trackWidth: number,
+  pxPerS: number,
+): Lane<T> {
+  const position = (fromS: number, toS: number) => ({
+    left: (fromS - range.startS) * pxPerS,
+    width: (toS - fromS) * pxPerS,
+  });
+  const places = services.map((service) => position(service.start_s, service.end_s));
+  const gaps: (YardGap | null)[] = services.slice(1).map((next, index) => {
+    const previous = services[index];
+    const waitS = next.start_s - previous.end_s;
+    const inYard = isYard(previous.path[previous.path.length - 1].node_id);
+    if (!inYard || !isYard(next.path[0].node_id) || waitS <= 0) {
+      return null;
+    }
+    const place = position(previous.end_s, next.start_s);
+    return {
+      key: `${barKey(previous)}-${barKey(next)}`,
+      waitS,
+      label: '',
+      ...place,
+      insetLeft: 0,
+      insetRight: 0,
+    };
+  });
+  const bars = services.map((service, index): Bar<T> => {
+    const place = places[index];
+    const label = barLabel(service, place.width);
+    const end = place.left + place.width;
+    const previousEnd = index === 0 ? 0 : places[index - 1].left + places[index - 1].width;
+    const nextStart = index === services.length - 1 ? trackWidth : places[index + 1].left;
+    const freeBefore = Math.max(index === 0 ? place.left : (place.left - previousEnd) / 2, 0);
+    const freeAfter = Math.max(
+      index === services.length - 1 ? nextStart - end : (nextStart - end) / 2,
+      0,
+    );
+    let outside: OutsideLabel | null = null;
+    if (label === '') {
+      const text = shortLabel(service);
+      const width = outsideWidth(text);
+      const gapBefore = index > 0 ? gaps[index - 1] : null;
+      const gapAfter = gaps[index] ?? null;
+      const room = (gap: YardGap) => gap.width - gap.insetLeft - gap.insetRight - outsideMarginPx;
+      if (gapBefore && room(gapBefore) >= width + outsideMarginPx) {
+        gapBefore.insetRight += width + outsideMarginPx;
+        outside = { text, width, left: place.left - outsideMarginPx - width };
+      } else if (gapAfter && room(gapAfter) >= width + outsideMarginPx) {
+        gapAfter.insetLeft += width + outsideMarginPx;
+        outside = { text, width, left: end + outsideMarginPx };
+      }
+    }
+    const bar = { label, ...place, outside };
+    return {
+      key: barKey(service),
+      service,
+      ...bar,
+      ...hitArea(place.left, place.width, freeBefore, freeAfter),
+      readable: isReadable(bar),
+    };
+  });
+  return {
+    vehicleId,
+    services,
+    bars,
+    gaps: gaps
+      .filter((gap) => gap !== null)
+      .map((gap) => ({
+        ...gap,
+        label: gapLabel(gap.waitS, gap.width - gap.insetLeft - gap.insetRight),
+      })),
+  };
+}
+
+export function buildLanes<T extends ChartService>(
+  sorted: readonly T[],
+  range: TimeRange,
+  zoom: ZoomStep,
+): Lane<T>[] {
+  const pxPerS = pxPerMinute[zoom] / 60;
+  const trackWidth = (range.endS - range.startS) * pxPerS;
+  return groupByVehicle(sorted).map(([vehicleId, services]) =>
+    buildLane(vehicleId, services, range, trackWidth, pxPerS),
+  );
+}
+
 export class GanttChartState<T extends ChartService> {
   readonly now = currentTime(nowIntervalMs);
   readonly sorted = computed(() => [...this.services()].sort(byStart));
@@ -165,39 +294,7 @@ export class GanttChartState<T extends ChartService> {
 
   readonly lanes = computed<Lane<T>[]>(() => {
     const range = this.range();
-    const scale = this.scale();
-    if (range === null || scale === null) {
-      return [];
-    }
-    const position = (fromS: number, toS: number) => ({
-      left: (fromS - range.startS) * scale.pxPerS,
-      width: (toS - fromS) * scale.pxPerS,
-    });
-    return groupByVehicle(this.sorted()).map(([vehicleId, services]) => ({
-      vehicleId,
-      services,
-      bars: services.map((service) => {
-        const place = position(service.start_s, service.end_s);
-        return { key: barKey(service), service, label: barLabel(service, place.width), ...place };
-      }),
-      gaps: services.slice(1).flatMap((next, index) => {
-        const previous = services[index];
-        const waitS = next.start_s - previous.end_s;
-        const inYard = isYard(previous.path[previous.path.length - 1].node_id);
-        if (!inYard || !isYard(next.path[0].node_id) || waitS <= 0) {
-          return [];
-        }
-        const place = position(previous.end_s, next.start_s);
-        return [
-          {
-            key: `${barKey(previous)}-${barKey(next)}`,
-            waitS,
-            label: gapLabel(waitS, place.width),
-            ...place,
-          },
-        ];
-      }),
-    }));
+    return range === null ? [] : buildLanes(this.sorted(), range, this.zoom());
   });
 
   readonly nowLeft = computed(() => {

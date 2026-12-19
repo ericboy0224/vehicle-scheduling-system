@@ -82,13 +82,20 @@
         <div class="track">
           @for (gap of lane.gaps; track gap.key) {
             @let gapCut = cutOf(gap.left, gap.width);
-            @let gapText = gapCut ? gapLabel(gap.waitS, gapCut.visible) : gap.label;
+            @let gapText =
+              gapCut
+                ? gapLabel(gap.waitS, gapCut.visible - gap.insetLeft - gap.insetRight)
+                : gap.label;
             <span
               class="yard-gap"
               [style.left.px]="gap.left"
               [style.width.px]="gap.width"
-              [style.padding-left.px]="gapText ? (gapCut?.before ?? 0) + gapPaddingPx : 0"
-              [style.padding-right.px]="gapText ? (gapCut?.after ?? 0) + gapPaddingPx : 0"
+              [style.padding-left.px]="
+                gapText ? (gapCut?.before ?? 0) + gap.insetLeft + gapPaddingPx : 0
+              "
+              [style.padding-right.px]="
+                gapText ? (gapCut?.after ?? 0) + gap.insetRight + gapPaddingPx : 0
+              "
               >{{ gapText }}</span
             >
           }
@@ -97,23 +104,38 @@
             @let barText = cut ? barLabel(bar.service, cut.visible) : bar.label;
             @let conflict = chart.conflictKeys().has(bar.key);
             @let padding = conflict ? barPaddingPx - conflictBorderPx : barPaddingPx;
-            @let place =
+            @let fill =
               {
-                left: bar.left + 'px',
                 width: bar.width + 'px',
                 'padding-left': (barText ? (cut?.before ?? 0) + padding : 0) + 'px',
                 'padding-right': (barText ? (cut?.after ?? 0) + padding : 0) + 'px',
               };
+            @let hit =
+              {
+                left: bar.hitLeft + 'px',
+                width: bar.hitWidth + 'px',
+                'padding-left': bar.left - bar.hitLeft + 'px',
+                'padding-right': bar.hitLeft + bar.hitWidth - bar.left - bar.width + 'px',
+              };
+            @if (bar.outside) {
+              <span
+                class="outside-label"
+                aria-hidden="true"
+                [style.left.px]="bar.outside.left"
+                [style.width.px]="bar.outside.width"
+                >{{ bar.outside.text }}</span
+              >
+            }
             @if (bar.service.service_id === null) {
               <span
                 class="bar"
                 role="img"
                 [class.bare]="bar.label === ''"
                 [class.conflict]="conflict"
-                [style]="place"
-                [attr.title]="barAriaLabel(bar.service, bar.key)"
+                [style]="hit"
+                [matTooltip]="tooltip(bar.service)"
                 [attr.aria-label]="barAriaLabel(bar.service, bar.key)"
-                >{{ barText }}</span
+                ><span class="fill" [style]="fill">{{ barText }}</span></span
               >
             } @else {
               <button
@@ -123,13 +145,13 @@
                 [class.bare]="bar.label === ''"
                 [class.open]="isOpen(bar.service)"
                 [class.conflict]="conflict"
-                [style]="place"
-                [attr.title]="'#' + bar.service.service_id"
+                [style]="hit"
+                [matTooltip]="tooltip(bar.service)"
                 [attr.aria-label]="barAriaLabel(bar.service, bar.key)"
                 [attr.aria-pressed]="isOpen(bar.service)"
                 (click)="barClick.emit(bar.service.service_id)"
               >
-                {{ barText }}
+                <span class="fill" [style]="fill">{{ barText }}</span>
               </button>
             }
             @if (conflict) {

@@ -300,7 +300,12 @@ describe('Generation drawer', () => {
     expect(scroller.style.getPropertyValue('--track-width')).toBe('3780px');
     expect(chart.querySelectorAll('button.bar')).toHaveLength(0);
     const bars = Array.from(chart.querySelectorAll<HTMLElement>('.bar'));
-    expect(bars.map((bar) => bar.style.width)).toEqual(['9px', '54px', '9px', '54px']);
+    expect(bars.map((bar) => (bar.querySelector('.fill') as HTMLElement).style.width)).toEqual([
+      '9px',
+      '54px',
+      '9px',
+      '54px',
+    ]);
     expect(bars[1].getAttribute('aria-label')).toBe('P1A → P1A, V1, 08:00:00 to 08:09:00');
     expect(bars.map((bar) => text(bar))).toEqual(['', 'Loop', '', 'Loop']);
     expect(text(drawer().querySelector('.chart-note'))).toBe(

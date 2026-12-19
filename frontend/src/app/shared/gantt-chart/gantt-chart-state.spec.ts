@@ -7,6 +7,8 @@ import {
   type ChartService,
   gapLabel,
   GanttChartState,
+  hitArea,
+  isReadable,
   nowIntervalMs,
   pxPerMinute,
   scaleFloor,
@@ -18,6 +20,13 @@ const services = [
   timed(101, 'V1', eight, ['Y', 'B1', 'P1A', 'B3', 'B5', 'P2A', 'B6', 'B7', 'P3A']),
   timed(201, 'V2', eight + 180, ['Y', 'B2', 'P1B', 'B4', 'B5', 'P2A', 'B6', 'B8', 'P3B']),
   timed(103, 'V1', eight + 1200, ['Y', 'B1', 'P1A', 'B3', 'B5', 'P2A']),
+];
+
+const shortServices = [
+  { ...timed(594, 'V1', eight, ['P1A', 'B3', 'P1A']), end_s: eight + 478 },
+  { ...timed(595, 'V1', eight + 478, ['P1A', 'B1', 'Y']), end_s: eight + 508 },
+  { ...timed(599, 'V1', eight + 868, ['Y', 'B1', 'P1A']), end_s: eight + 898 },
+  { ...timed(600, 'V1', eight + 898, ['P1A', 'B3', 'P1A']), end_s: eight + 1376 },
 ];
 
 const occupancy: ChartConflict = {
@@ -129,6 +138,54 @@ describe('GanttChartState', () => {
     expect(barLabel(service, 106)).toBe('#4321');
   });
 
+  it('should grow the hit area of a short bar to 24 px only into free space', () => {
+    expect(hitArea(100, 3, 50, 50)).toEqual({ hitLeft: 100, hitWidth: 24 });
+    expect(hitArea(100, 3, 0, 5)).toEqual({ hitLeft: 100, hitWidth: 8 });
+    expect(hitArea(100, 3, 30, 10)).toEqual({ hitLeft: 79, hitWidth: 24 });
+    expect(hitArea(100, 3, 8, 6)).toEqual({ hitLeft: 92, hitWidth: 17 });
+    expect(hitArea(100, 48, 0, 0)).toEqual({ hitLeft: 100, hitWidth: 48 });
+    answer(shortServices);
+    const [loop, yardIn, yardOut] = chart.lanes()[0].bars;
+    expect(yardIn.hitLeft).toBeCloseTo(loop.left + loop.width);
+    expect(yardIn.hitWidth).toBeCloseTo(21);
+    expect(yardIn.hitLeft + yardIn.hitWidth).toBeLessThanOrEqual(yardOut.hitLeft);
+    chart.setZoom(15);
+    const [, wideIn, wideOut] = chart.lanes()[0].bars;
+    expect([wideIn.hitLeft, wideIn.hitWidth]).toEqual([wideIn.left, 24]);
+    expect([wideOut.hitLeft + wideOut.hitWidth, wideOut.hitWidth]).toEqual([
+      wideOut.left + wideOut.width,
+      24,
+    ]);
+  });
+
+  it('should put the ID of a short bar in the yard gap beside it when the pill fits', () => {
+    answer(shortServices);
+    const outside = () => chart.lanes()[0].bars.map((bar) => bar.outside?.text ?? null);
+    expect(outside()).toEqual([null, null, null, null]);
+    expect(chart.lanes()[0].gaps[0].label).toBe('6m');
+    chart.setZoom(15);
+    expect(outside()).toEqual([null, '#595', null, null]);
+    expect(chart.lanes()[0].gaps[0].label).toBe('6m');
+    chart.setZoom(5);
+    expect(outside()).toEqual([null, '#595', '#599', null]);
+    const [, yardIn, yardOut] = chart.lanes()[0].bars;
+    expect(yardIn.outside?.left).toBe(yardIn.left + yardIn.width + 3);
+    expect((yardOut.outside?.left ?? 0) + (yardOut.outside?.width ?? 0)).toBe(yardOut.left - 3);
+    expect(chart.lanes()[0].gaps[0].label).toBe('Yard 6m');
+  });
+
+  it('should call a 30 s bar readable only at 5 min and a loop readable at 30 min', () => {
+    answer(shortServices);
+    const readable = () => chart.lanes()[0].bars.map((bar) => bar.readable);
+    expect(readable()).toEqual([true, false, false, true]);
+    chart.setZoom(15);
+    expect(readable()).toEqual([true, false, false, true]);
+    chart.setZoom(5);
+    expect(readable()).toEqual([true, true, true, true]);
+    expect(isReadable({ width: 11, label: '#1', outside: null })).toBe(false);
+    expect(isReadable({ width: 12, label: '', outside: null })).toBe(false);
+  });
+
   it('should give one lane to each vehicle with one bar for each service', async () => {
     answer();
     chart.setZoom(5);
@@ -157,7 +214,15 @@ describe('GanttChartState', () => {
   it('should mark the wait in the yard between two services of one vehicle', async () => {
     answer();
     expect(chart.lanes()[0].gaps).toEqual([
-      { key: '102-103', waitS: 510, label: '8m', left: 69, width: 51 },
+      {
+        key: '102-103',
+        waitS: 510,
+        label: '',
+        left: 69,
+        width: 51,
+        insetLeft: expect.closeTo(40.6),
+        insetRight: 0,
+      },
     ]);
     chart.setZoom(15);
     expect(chart.lanes()[0].gaps[0].label).toBe('Yard 8m 30s');

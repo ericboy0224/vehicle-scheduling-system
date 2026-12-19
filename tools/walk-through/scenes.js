@@ -533,7 +533,7 @@ async function scene8(browser, options) {
       [sbox.x + sbox.width * 0.45, sbox.x + sbox.width * 0.8],
     );
   const bar = chart.locator('.lane').nth(1).locator('.bar').nth(index);
-  const id = Number((await bar.getAttribute('title')).replace('#', ''));
+  const id = Number(/^#(\d+)/.exec(await bar.getAttribute('aria-label'))[1]);
   await r.click(bar, page, { scroll: false });
   const opened = page
     .locator('.detail')

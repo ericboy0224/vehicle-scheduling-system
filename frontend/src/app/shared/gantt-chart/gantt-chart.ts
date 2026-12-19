@@ -9,7 +9,8 @@ import {
 } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
-import { clock, hourMinute } from '../clock';
+import { MatTooltip } from '@angular/material/tooltip';
+import { clock, duration, hourMinute } from '../clock';
 import { textWidth } from '../text-width';
 import {
   barFont,
@@ -24,6 +25,8 @@ import {
   gapLabel,
   gapPaddingPx,
   GanttChartState,
+  outsideBorderPx,
+  outsidePaddingPx,
   zoomSteps,
 } from './gantt-chart-state';
 import { OverviewStrip } from './overview-strip';
@@ -47,11 +50,13 @@ export interface Cut {
     '[style.--conflict-border.px]': 'conflictBorderPx',
     '[style.--gap-font]': 'gapFont',
     '[style.--gap-border.px]': 'gapBorderPx',
+    '[style.--outside-padding.px]': 'outsidePaddingPx',
+    '[style.--outside-border.px]': 'outsideBorderPx',
     '[style.--tick-font]': 'tickFont',
     '[style.--now-tag-font]': 'nowTagFont',
     '[style.--now-tag-padding.px]': 'nowTagPaddingPx',
   },
-  imports: [MatButton, MatButtonToggle, MatButtonToggleGroup, OverviewStrip],
+  imports: [MatButton, MatButtonToggle, MatButtonToggleGroup, MatTooltip, OverviewStrip],
   selector: 'app-gantt-chart',
   styleUrl: './gantt-chart.css',
   templateUrl: './gantt-chart.html',
@@ -74,6 +79,8 @@ export class GanttChart {
   protected readonly conflictBorderPx = conflictBorderPx;
   protected readonly gapPaddingPx = gapPaddingPx;
   protected readonly gapBorderPx = gapBorderPx;
+  protected readonly outsidePaddingPx = outsidePaddingPx;
+  protected readonly outsideBorderPx = outsideBorderPx;
   protected readonly tickFont = tickFont;
   protected readonly nowTagFont = nowTagFont;
   protected readonly nowTagPaddingPx = nowTagPaddingPx;
@@ -145,6 +152,11 @@ export class GanttChart {
 
   protected isOpen(service: ChartService): boolean {
     return service.service_id !== null && this.openServiceIds().has(service.service_id);
+  }
+
+  protected tooltip(service: ChartService): string {
+    const id = service.service_id === null ? '' : `#${service.service_id} `;
+    return `${id}${ends(service)} · ${service.vehicle_id} · ${clock(service.start_s)} – ${clock(service.end_s)} · ${duration(service.end_s - service.start_s)}`;
   }
 
   protected barAriaLabel(service: ChartService, key: string): string {
