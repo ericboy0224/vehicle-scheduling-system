@@ -97,23 +97,18 @@
     </div>
   }
 </mat-dialog-content>
+@if (impact?.state === 'checked' && impact.dryRun.conflicts.length > 0) {
+  <p class="blocked">
+    You cannot apply, because the changes add new conflicts. Change the drafts, then submit again.
+  </p>
+}
 <mat-dialog-actions>
   @if (impact?.state === 'checked' || impact?.state === 'applying') {
     <button matButton type="button" [disabled]="impact.state === 'applying'" (click)="close()">
       Cancel
     </button>
-    <button
-      matButton="filled"
-      type="button"
-      [class.with-conflicts]="impact.dryRun.conflicts.length > 0"
-      [disabled]="impact.state === 'applying'"
-      (click)="apply()"
-    >
-      @if (impact.dryRun.conflicts.length === 0) {
-        Apply {{ plural(rows().length, 'change') }}
-      } @else {
-        Apply with {{ plural(impact.dryRun.conflicts.length, 'conflict') }}
-      }
+    <button matButton="filled" type="button" [disabled]="!store.canApply()" (click)="apply()">
+      Apply {{ plural(rows().length, 'change') }}
     </button>
   } @else {
     <button matButton type="button" (click)="close()">Close</button>

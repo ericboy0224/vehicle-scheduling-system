@@ -187,7 +187,9 @@ mat-dialog-actions {
   border-top: 1px solid #e1e5ec;
 }
 
-.with-conflicts {
-  --mat-button-filled-container-color: var(--mat-sys-error);
-  --mat-button-filled-label-text-color: var(--mat-sys-on-error);
+.blocked {
+  margin: 0;
+  padding: 12px 24px 0;
+  font-size: 14px;
+  color: #410002;
 }

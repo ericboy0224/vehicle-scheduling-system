@@ -588,7 +588,8 @@ On 2026-12-19 a full QA pass found 34 findings. The coordinator chose a fix for 
 
 2. QA-29: Block Configuration, Playback, and the traversal times of the Schedule Editor load again by themselves when the schedule events connect again after a failed read. The schedule events gateway counts each open connection. A read that worked does not run again on a reconnect.
 3. QA-33: When a schedule event clears the generation preview, the generation drawer says that the schedule changed and that the user must press Preview again (Q-38 item 14). The line goes away when the input changes or a new preview starts.
+4. QA-03: If the impact has a new conflict, the Apply button of the impact dialog is disabled. A line above the buttons says why, and asks the user to change the drafts. Save in the service drawer works the same way (D-26, D-29 item 1). The 409 answer of the backend stays as the second guard.
 
-Reason: A user must not lose the typed input of a service with no question (D-22). A page must not wait for Try again after the backend comes back (Q-31). A preview must not disappear with no reason.
+Reason: A user must not lose the typed input of a service with no question (D-22). A page must not wait for Try again after the backend comes back (Q-31). A preview must not disappear with no reason. Every new conflict blocks a save, so a button that always fails must not be offered.
 
 Trade-off: The leave dialog counts the changed drawer as one unsaved change. A page that loaded before the backend stopped keeps its data until the next schedule event.

@@ -121,6 +121,11 @@ export class BlockConfigStore {
     () => this.changes().length > 0 && this.invalidBlockIds().length === 0,
   );
 
+  readonly canApply = computed(() => {
+    const impact = this.impact();
+    return impact?.state === 'checked' && impact.dryRun.conflicts.length === 0;
+  });
+
   reload(): void {
     this.blocks.reload();
   }
@@ -165,7 +170,7 @@ export class BlockConfigStore {
 
   async apply(): Promise<void> {
     const checked = this.impact();
-    if (checked?.state !== 'checked') {
+    if (checked?.state !== 'checked' || !this.canApply()) {
       return;
     }
     const applying: ImpactState = { ...checked, state: 'applying' };

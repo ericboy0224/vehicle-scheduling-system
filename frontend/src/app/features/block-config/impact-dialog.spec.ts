@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialogRef } from '@angular/material/dialog';
 import { type TraversalTimeChange } from '../../data-access/gateways/blocks-gateway';
@@ -18,6 +18,10 @@ class FakeStore {
       ['B5', 30],
     ]),
   );
+  readonly canApply = computed(() => {
+    const impact = this.impact();
+    return impact?.state === 'checked' && impact.dryRun.conflicts.length === 0;
+  });
   readonly apply = vi.fn(async () => this.impact.set(null));
 }
 
@@ -96,7 +100,11 @@ describe('ImpactDialog', () => {
       ['Low-battery conflict', 'Low.'],
       ['Insufficient-charge conflict', 'B3, B5, and B9 together', 'Short.'],
     ]);
-    expect(buttons(element).map(text)).toEqual(['Cancel', 'Apply with 2 conflicts']);
+    expect(buttons(element).map(text)).toEqual(['Cancel', 'Apply 2 changes']);
+    expect(buttons(element)[1].disabled).toBe(true);
+    expect(text(element.querySelector('.blocked') as Element)).toBe(
+      'You cannot apply, because the changes add new conflicts. Change the drafts, then submit again.',
+    );
   });
 
   it('should apply and close the dialog', async () => {
@@ -106,6 +114,7 @@ describe('ImpactDialog', () => {
       dryRun: { changes, conflicts: [], services: [] },
     });
     expect(text(element)).toContain('No new conflicts. You can apply.');
+    expect(element.querySelector('.blocked')).toBeNull();
     expect(element.querySelector('table')?.classList).toContain('mat-mdc-table');
     expect(
       Array.from(element.querySelectorAll('tbody tr'), (row) => Array.from(row.children, text)),

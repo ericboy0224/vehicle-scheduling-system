@@ -314,7 +314,7 @@ describe('BlockConfigPage', () => {
     });
   });
 
-  it('07 and 10 should show the conflicts, apply with conflicts, and mark the saved blocks', async () => {
+  it('07 should show the conflicts and keep Apply disabled while they exist', async () => {
     await submitTwoChanges();
     await reply('POST', {
       changes: [],
@@ -336,10 +336,22 @@ describe('BlockConfigPage', () => {
     await vi.waitFor(() => expect(text(dialog())).toContain('2 new conflicts'));
     expect(text(dialog())).toContain('Occupancy conflict');
     expect(text(dialog())).toContain('Service 101 and service 102 hold B3 at the same time.');
-    expect(text(dialog())).toContain('B3 and B5 together');
-    const apply = button('Apply with 2 conflicts', dialog() as Element);
-    expect(apply.classList).toContain('with-conflicts');
+    expect(text(dialog())).toContain(
+      'You cannot apply, because the changes add new conflicts. Change the drafts, then submit again.',
+    );
+    const apply = button('Apply 2 changes', dialog() as Element);
+    expect(apply.disabled).toBe(true);
+    apply.click();
+    await fixture.whenStable();
+    httpTesting.expectNone((candidate) => candidate.method === 'PUT');
+    expect(bar()).toContain('2 unsaved changes');
+  });
 
+  it('10 should apply and mark the saved blocks', async () => {
+    await submitTwoChanges();
+    await reply('POST', { changes: [], conflicts: [], services: [] });
+    const apply = await vi.waitFor(() => button('Apply 2 changes', dialog() as Element));
+    expect(apply.disabled).toBe(false);
     apply.click();
     const saved = blocks.map((block) =>
       block.block_id === 'B3'
@@ -373,9 +385,7 @@ describe('BlockConfigPage', () => {
       ['B3', '30 s', '45 s', '+15 s'],
       ['B5', '30 s', '20 s', '-10 s'],
     ]);
-    expect(button('Apply 2 changes', dialog() as Element).classList).not.toContain(
-      'with-conflicts',
-    );
+    expect(button('Apply 2 changes', dialog() as Element).disabled).toBe(false);
   });
 
   it('09 should show the error state when the dry run fails and keep the drafts', async () => {

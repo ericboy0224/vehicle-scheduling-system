@@ -186,7 +186,7 @@ describe('BlockConfigStore', () => {
     expect(gateway.dryRunCalls).toEqual([]);
   });
 
-  it('should apply all changes with conflicts and keep the saved blocks', async () => {
+  it('should not apply changes that add a new conflict', async () => {
     gateway.conflicts = [
       {
         kind: 'occupancy',
@@ -200,10 +200,23 @@ describe('BlockConfigStore', () => {
       },
     ];
     store.setDraft('B1', 45);
+    await store.submit();
+    expect(store.impact()?.state).toBe('checked');
+    expect(store.canApply()).toBe(false);
+    await store.apply();
+    expect(gateway.changeCalls).toEqual([]);
+    expect(store.impact()?.state).toBe('checked');
+    expect(store.changes()).toHaveLength(1);
+  });
+
+  it('should apply all changes and keep the saved blocks', async () => {
+    store.setDraft('B1', 45);
     store.setDraft('B3', 20);
     await store.submit();
+    expect(store.canApply()).toBe(true);
     const applied = store.apply();
     expect(store.impact()?.state).toBe('applying');
+    expect(store.canApply()).toBe(false);
     await applied;
     expect(gateway.changeCalls).toEqual([
       [
