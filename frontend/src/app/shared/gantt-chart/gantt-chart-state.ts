@@ -88,10 +88,17 @@ export function barKey(service: ChartService): string {
     : String(service.service_id);
 }
 
+function kindWord(service: ChartService): string {
+  if (isYard(service.path[0].node_id)) {
+    return 'Yard →';
+  }
+  return isYard(service.path[service.path.length - 1].node_id) ? '→ Yard' : 'Loop';
+}
+
 export function barLabel(service: ChartService, widthPx: number): string {
   const texts =
     service.service_id === null
-      ? [ends(service)]
+      ? [`${ends(service)} ${hourMinute(service.start_s)}`, ends(service), kindWord(service)]
       : [`#${service.service_id} ${ends(service)}`, `#${service.service_id}`];
   return texts.find((text) => fits(text, barFont, barPaddingPx, widthPx)) ?? '';
 }

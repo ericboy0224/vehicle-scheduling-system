@@ -34,6 +34,12 @@ const lowBattery: ChartConflict = {
   end_s: eight + 1260,
 };
 
+function zoomLabels(service: ChartService): string[] {
+  return zoomSteps.map((zoom) =>
+    barLabel(service, ((service.end_s - service.start_s) / 60) * pxPerMinute[zoom]),
+  );
+}
+
 describe('GanttChartState', () => {
   const list = signal<readonly ChartService[]>([]);
   const conflicts = signal<readonly ChartConflict[]>([]);
@@ -283,11 +289,36 @@ describe('GanttChartState', () => {
       ['V2@28680', ''],
       ['V2@28800', 'P1A → P1A'],
     ]);
-    expect(barLabel(loop, 20)).toBe('');
     conflicts.set([
       { service_ids: [null], vehicle_ids: ['V2'], start_s: eight + 60, end_s: eight + 90 },
     ]);
     expect([...chart.conflictKeys()]).toEqual(['V2@28800']);
+  });
+
+  it('should give a service that is not saved the most useful label that fits at each zoom step', () => {
+    const unsaved = (startS: number, endS: number, nodeIds: string[]) => ({
+      ...timed(0, 'V2', startS, nodeIds),
+      end_s: endS,
+      service_id: null,
+    });
+    const loop = unsaved(eight, eight + 478, ['P1A', 'B3', 'P1A']);
+    const fromYard = unsaved(eight - 30, eight, ['Y', 'B1', 'P1A']);
+    const slowFromYard = unsaved(eight - 120, eight, ['Y', 'B1', 'P1A']);
+    const slowToYard = unsaved(eight, eight + 540, ['P1A', 'B1', 'Y']);
+    expect(zoomLabels(loop)).toEqual(['Loop', 'P1A → P1A', 'P1A → P1A 08:00']);
+    expect(zoomLabels(fromYard)).toEqual(['', '', '']);
+    expect(zoomLabels(slowFromYard)).toEqual(['', '', 'Yard →']);
+    expect(zoomLabels(slowToYard)).toEqual(['→ Yard', 'P1A → Y 08:00', 'P1A → Y 08:00']);
+    expect(barLabel(slowToYard, 61)).toBe('P1A → Y');
+    expect(barLabel(loop, 39)).toBe('');
+    expect(barLabel(slowToYard, 53)).toBe('');
+  });
+
+  it('should keep the labels of saved services at each zoom step', () => {
+    const loop = { ...timed(1408, 'V1', eight, ['P1A', 'B3', 'P1A']), end_s: eight + 478 };
+    const yardService = { ...timed(1409, 'V1', eight, ['P1A', 'B1', 'Y']), end_s: eight + 600 };
+    expect(zoomLabels(loop)).toEqual(['#1408', '#1408', '#1408 P1A → P1A']);
+    expect(zoomLabels(yardService)).toEqual(['#1409', '#1409 P1A → Y', '#1409 P1A → Y']);
   });
 
   it('should start at the start of the range when it does not follow now at the start', () => {

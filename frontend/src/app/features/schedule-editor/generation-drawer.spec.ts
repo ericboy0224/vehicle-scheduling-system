@@ -302,6 +302,10 @@ describe('Generation drawer', () => {
     const bars = Array.from(chart.querySelectorAll<HTMLElement>('.bar'));
     expect(bars.map((bar) => bar.style.width)).toEqual(['9px', '54px', '9px', '54px']);
     expect(bars[1].getAttribute('aria-label')).toBe('P1A → P1A, V1, 08:00:00 to 08:09:00');
+    expect(bars.map((bar) => text(bar))).toEqual(['', 'Loop', '', 'Loop']);
+    expect(text(drawer().querySelector('.chart-note'))).toBe(
+      'These services are not saved yet, so their bars have no service ID.',
+    );
     expect(button('Follow now', chart).getAttribute('aria-pressed')).toBe('false');
   });
 
