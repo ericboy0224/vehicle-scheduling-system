@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import {
@@ -20,10 +21,20 @@ import {
 } from '@angular/material/table';
 import { conflictTitles } from '../../data-access/gateways/conflicts-gateway';
 import { ConflictList } from '../../shared/conflict-list/conflict-list';
+import { clock } from '../../shared/clock';
 import { plural } from '../../shared/plural';
 import { BlockConfigStore } from './block-config-store';
 
 export const listLimit = 8;
+
+interface TimeCell {
+  before: string | null;
+  after: string;
+}
+
+function timeCell(beforeS: number, afterS: number): TimeCell {
+  return { before: beforeS === afterS ? null : clock(beforeS), after: clock(afterS) };
+}
 
 @Component({
   imports: [
@@ -42,6 +53,7 @@ export const listLimit = 8;
     MatRow,
     MatRowDef,
     MatTable,
+    NgTemplateOutlet,
   ],
   selector: 'app-impact-dialog',
   styleUrl: './impact-dialog.css',
@@ -54,6 +66,29 @@ export class ImpactDialog {
   protected readonly conflictTitles = conflictTitles;
   protected readonly listLimit = listLimit;
   protected readonly columns = ['block', 'now', 'next', 'difference'];
+  protected readonly serviceColumns = ['service', 'vehicle', 'start', 'end'];
+
+  private readonly serviceTimeChanges = computed(() => {
+    const impact = this.store.impact();
+    return impact?.state === 'checked' ? impact.dryRun.services : [];
+  });
+  protected readonly serviceRows = computed(() =>
+    this.serviceTimeChanges()
+      .slice(0, listLimit)
+      .map(({ before, after }) => ({
+        serviceId: after.service_id,
+        vehicleId: after.vehicle_id,
+        start: timeCell(before.start_s, after.start_s),
+        end: timeCell(before.end_s, after.end_s),
+      })),
+  );
+  protected readonly hiddenServiceCount = computed(
+    () => this.serviceTimeChanges().length - this.serviceRows().length,
+  );
+  protected readonly servicesTitle = computed(() => {
+    const count = this.serviceTimeChanges().length;
+    return count === 1 ? '1 service changes times' : `${count} services change times`;
+  });
 
   protected readonly lead = computed(() => {
     const impact = this.store.impact();

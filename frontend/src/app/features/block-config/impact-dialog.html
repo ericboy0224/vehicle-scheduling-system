@@ -76,6 +76,46 @@
           <tr mat-row *matRowDef="let row; columns: columns"></tr>
         </table>
       </div>
+      @if (serviceRows().length === 0) {
+        <p class="no-services">No service changes times.</p>
+      } @else {
+        <div class="services">
+          <div class="section-head">
+            <span>{{ servicesTitle() }}</span><span class="note">Sorted by start time</span>
+          </div>
+          <div class="changes">
+            <table mat-table aria-label="Services whose times change" [dataSource]="serviceRows()">
+              <ng-container matColumnDef="service">
+                <th mat-header-cell *matHeaderCellDef scope="col">Service</th>
+                <td mat-cell *matCellDef="let row" role="rowheader" class="block-cell">
+                  {{ row.serviceId }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="vehicle">
+                <th mat-header-cell *matHeaderCellDef scope="col">Vehicle</th>
+                <td mat-cell *matCellDef="let row">{{ row.vehicleId }}</td>
+              </ng-container>
+              <ng-container matColumnDef="start">
+                <th mat-header-cell *matHeaderCellDef scope="col">Start</th>
+                <td mat-cell *matCellDef="let row" class="num">
+                  <ng-container *ngTemplateOutlet="timeCell; context: { $implicit: row.start }" />
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="end">
+                <th mat-header-cell *matHeaderCellDef scope="col">End</th>
+                <td mat-cell *matCellDef="let row" class="num">
+                  <ng-container *ngTemplateOutlet="timeCell; context: { $implicit: row.end }" />
+                </td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="serviceColumns"></tr>
+              <tr mat-row *matRowDef="let row; columns: serviceColumns"></tr>
+            </table>
+            @if (hiddenServiceCount() > 0) {
+              <div class="more">and {{ hiddenServiceCount() }} more</div>
+            }
+          </div>
+        </div>
+      }
       @if (impact.dryRun.conflicts.length === 0) {
         <div class="clean" role="status">
           <span aria-hidden="true">✓</span><span>No new conflicts. You can apply.</span>
@@ -95,6 +135,15 @@
     </div>
   }
 </mat-dialog-content>
+<ng-template #timeCell let-cell>
+  @if (cell.before) {
+    <span class="old">{{ cell.before }}</span><span class="after">
+      → <b>{{ cell.after }}</b></span
+    >
+  } @else {
+    {{ cell.after }}
+  }
+</ng-template>
 @if (impact?.state === 'checked' && impact.dryRun.conflicts.length > 0) {
   <p class="blocked">
     You cannot apply, because the changes add new conflicts. Change the drafts, then submit again.

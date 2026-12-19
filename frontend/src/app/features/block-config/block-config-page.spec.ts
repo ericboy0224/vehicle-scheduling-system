@@ -267,7 +267,7 @@ describe('BlockConfigPage', () => {
 
   it('should keep the impact dialog open and show progress while the changes apply', async () => {
     await submitTwoChanges();
-    await reply('POST', { changes: [], conflicts: [] });
+    await reply('POST', { changes: [], conflicts: [], services: [] });
     await vi.waitFor(() => expect(button('Apply 2 changes', dialog() as Element)).toBeTruthy());
     click('Apply 2 changes');
     await vi.waitFor(() => expect(text(dialog())).toContain('Saving 2 changes.'));
@@ -305,7 +305,7 @@ describe('BlockConfigPage', () => {
     expect(text(dialog())).toContain('Impact of 2 changes');
     expect(text(dialog())).toContain('Checking the impact of 2 changes.');
     expect(button('Close', dialog() as Element)).toBeTruthy();
-    const dryRun = await reply('POST', { changes: [], conflicts: [] });
+    const dryRun = await reply('POST', { changes: [], conflicts: [], services: [] });
     expect(dryRun.request.body).toEqual({
       changes: [
         { block_id: 'B3', traversal_time_s: 45 },
@@ -318,6 +318,7 @@ describe('BlockConfigPage', () => {
     await submitTwoChanges();
     await reply('POST', {
       changes: [],
+      services: [],
       conflicts: [
         {
           kind: 'occupancy',
@@ -376,7 +377,7 @@ describe('BlockConfigPage', () => {
 
   it('08 should show no conflicts and the difference of each change', async () => {
     await submitTwoChanges();
-    await reply('POST', { changes: [], conflicts: [] });
+    await reply('POST', { changes: [], conflicts: [], services: [] });
     await vi.waitFor(() => expect(text(dialog())).toContain('No new conflicts. You can apply.'));
     const cells = Array.from(dialog()?.querySelectorAll('tbody tr') ?? [], (tableRow) =>
       Array.from(tableRow.children, text),
@@ -401,7 +402,7 @@ describe('BlockConfigPage', () => {
 
   it('should keep the drafts on Cancel', async () => {
     await submitTwoChanges();
-    await reply('POST', { changes: [], conflicts: [] });
+    await reply('POST', { changes: [], conflicts: [], services: [] });
     await vi.waitFor(() => expect(button('Cancel', dialog() as Element)).toBeTruthy());
     click('Cancel');
     await vi.waitFor(() => expect(dialog()).toBeNull());

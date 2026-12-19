@@ -1,7 +1,11 @@
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialogRef } from '@angular/material/dialog';
-import { type Conflict, type TraversalTimeChange } from '../../data-access/gateways/blocks-gateway';
+import {
+  type Conflict,
+  type Impact,
+  type TraversalTimeChange,
+} from '../../data-access/gateways/blocks-gateway';
 import { BlockConfigStore, type ImpactState } from './block-config-store';
 import { ImpactDialog, listLimit } from './impact-dialog';
 
@@ -111,6 +115,63 @@ describe('ImpactDialog', () => {
     expect(text(element)).not.toContain('Nothing is saved yet');
     expect(element.querySelectorAll('app-conflict-list .failure')).toHaveLength(1);
     expect(buttons(element)[1].disabled).toBe(true);
+  });
+
+  function service(
+    serviceId: number,
+    startS: number,
+    endS: number,
+  ): Impact['services'][number]['after'] {
+    return { service_id: serviceId, vehicle_id: 'V1', start_s: startS, end_s: endS, path: [] };
+  }
+
+  it('should list each service time change with its old and new times, up to the limit', async () => {
+    const services = [
+      { before: service(7, 28800, 29100), after: service(7, 28810, 29110) },
+      ...Array.from({ length: listLimit + 1 }, (_, index) => ({
+        before: service(20 + index, 30000, 30300),
+        after: service(20 + index, 30000, 30310),
+      })),
+    ];
+    const element = await render({
+      state: 'checked',
+      changes,
+      dryRun: { changes, conflicts: [], services },
+    });
+    expect(text(element.querySelector('.section-head span') as Element)).toBe(
+      '10 services change times',
+    );
+    const rows = Array.from(element.querySelectorAll('.services tbody tr'), (row) =>
+      Array.from(row.children, text),
+    );
+    expect(rows).toHaveLength(listLimit);
+    expect(rows.slice(0, 2)).toEqual([
+      ['7', 'V1', '08:00:00 → 08:00:10', '08:05:00 → 08:05:10'],
+      ['20', 'V1', '08:20:00', '08:25:00 → 08:25:10'],
+    ]);
+    expect(text(element.querySelector('.services .more') as Element)).toBe('and 2 more');
+  });
+
+  it('should say when no service changes times', async () => {
+    const element = await render({
+      state: 'checked',
+      changes,
+      dryRun: {
+        changes,
+        conflicts: [],
+        services: [{ before: service(7, 28800, 29100), after: service(7, 28800, 29110) }],
+      },
+    });
+    expect(text(element.querySelector('.section-head span') as Element)).toBe(
+      '1 service changes times',
+    );
+    store.impact.set({
+      state: 'checked',
+      changes,
+      dryRun: { changes, conflicts: [], services: [] },
+    });
+    await vi.waitFor(() => expect(text(element)).toContain('No service changes times.'));
+    expect(element.querySelector('.services')).toBeNull();
   });
 
   it('should apply and close the dialog', async () => {

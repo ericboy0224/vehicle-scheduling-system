@@ -152,3 +152,39 @@ mat-dialog-actions {
   font-size: 14px;
   color: #410002;
 }
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.section-head .note {
+  font-size: 13px;
+  font-weight: 400;
+  color: #44474e;
+}
+
+.old {
+  color: #44474e;
+}
+
+.after {
+  white-space: nowrap;
+}
+
+.more {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #44474e;
+  background: #f3f4f8;
+}
+
+.no-services {
+  margin: 0;
+  font-size: 14px;
+  color: #44474e;
+}
