@@ -203,10 +203,10 @@ export class ScheduleEditorPage {
         ? 'No service of the chosen vehicles runs in this time range.'
         : 'No service runs in this time range.';
     }
-    const searchOnly = { ...noFilter, query };
+    const queryOnly = { ...noFilter, query };
     const found = this.store
       .serviceList()
-      .filter((service) => matchesService(service, searchOnly)).length;
+      .filter((service) => matchesService(service, queryOnly)).length;
     if (found > 0) {
       return `Search “${query.trim()}” finds ${plural(found, 'service')}, but the vehicle chips or the time range hide ${found === 1 ? 'it' : 'them'}.`;
     }
