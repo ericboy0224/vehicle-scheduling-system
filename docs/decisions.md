@@ -629,7 +629,7 @@ On 2026-12-19 the user decided that a vehicle whose last service of the day ends
 4. Only a new conflict with level error blocks a write. The backend write check, the 409 answer, and the Save, Delete, and Apply buttons use the same filter. A warning never blocks a write.
 5. Q-39: The test for a new conflict does not change (D-29 item 5). A warning whose times moved is new, so the Impact dialog lists it.
 6. Q-40: A page can say "1 conflict and 1 warning". There, conflict means a conflict with level error.
-7. A warning row is yellow and has a ⚠ sign and the word warning in its title. It uses `role="status"`, so a screen reader does not stop for it. The Viewer banner is yellow when all its rows are warnings, and red when one row is an error.
+7. A warning row is yellow and has a ⚠ sign and the word warning in its title. It uses `role="status"`, so a screen reader does not stop for it. The Viewer banner and the Playback summary are yellow when all their rows are warnings, and red when one row is an error.
 8. The level goes on the existing conflict. There is no new endpoint and no separate warning list.
 
 Reason: A user builds a chain of services one by one. When the user saves a service that ends at P3A, it is the last service of the vehicle. A blocking rule would stop each chain.
