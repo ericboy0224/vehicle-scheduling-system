@@ -216,6 +216,12 @@ mat-button-toggle-group {
   background: #fff;
 }
 
+.bar.conflict.warning .fill {
+  background: #fff8e1;
+  color: #5c4300;
+  border-color: #b58a00;
+}
+
 .bar-card {
   position: absolute;
   z-index: 9;
@@ -299,6 +305,11 @@ mat-button-toggle-group {
     sans-serif;
   text-align: center;
   z-index: 2;
+}
+
+.conflict-mark.warning {
+  background: #e6c35c;
+  color: #3d2e00;
 }
 
 .yard-gap {

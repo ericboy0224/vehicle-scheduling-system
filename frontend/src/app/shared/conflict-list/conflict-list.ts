@@ -15,6 +15,27 @@ export function hasBlockingConflict(conflicts: readonly { readonly level: string
   return conflicts.some(isBlocking);
 }
 
+export type ConflictLevel = 'error' | 'warning';
+
+export function levelByKey<T extends { readonly level: string }, K>(
+  conflicts: readonly T[],
+  keysOf: (conflict: T) => readonly K[],
+): Map<K, ConflictLevel> {
+  const levels = new Map<K, ConflictLevel>();
+  for (const conflict of conflicts) {
+    for (const key of keysOf(conflict)) {
+      if (levels.get(key) !== 'error') {
+        levels.set(key, isBlocking(conflict) ? 'error' : 'warning');
+      }
+    }
+  }
+  return levels;
+}
+
+export function keysAt<K>(levels: ReadonlyMap<K, ConflictLevel>, level: ConflictLevel): K[] {
+  return [...levels].filter(([, keyLevel]) => keyLevel === level).map(([key]) => key);
+}
+
 export function conflictCount(
   conflicts: readonly { readonly level: string }[],
   prefix = '',

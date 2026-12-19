@@ -34,6 +34,7 @@ const shortServices = [
 const occupancy: ChartConflict = {
   kind: 'occupancy',
   message: 'V1 and V2 are in B5 at the same time.',
+  level: 'error',
   service_ids: [103, 201],
   vehicle_ids: ['V1', 'V2'],
   start_s: eight + 1230,
@@ -43,6 +44,7 @@ const occupancy: ChartConflict = {
 const lowBattery: ChartConflict = {
   kind: 'low_battery',
   message: 'V1 is low.',
+  level: 'error',
   service_ids: [103],
   vehicle_ids: ['V1'],
   start_s: eight + 1260,
@@ -406,19 +408,49 @@ describe('GanttChartState', () => {
   it('should mark the bars and the overview strip with each conflict', () => {
     answer();
     conflicts.set([occupancy, lowBattery]);
-    expect([...chart.conflictKeys()]).toEqual(['201', '103']);
-    expect(chart.overviewConflicts().map((left) => left.toFixed(2))).toEqual(['68.33', '70.00']);
+    expect([...chart.conflictLevels().keys()]).toEqual(['201', '103']);
+    expect(chart.overviewConflicts().map(({ left }) => left.toFixed(2))).toEqual([
+      '68.33',
+      '70.00',
+    ]);
     expect(
       chart
         .overviewBars()
-        .filter((bar) => bar.conflict)
+        .filter((bar) => bar.level !== null)
         .map((bar) => [bar.key, bar.row]),
     ).toEqual([
       ['103', 0],
       ['201', 1],
     ]);
     conflicts.set([]);
-    expect(chart.conflictKeys().size).toBe(0);
+    expect(chart.conflictLevels().size).toBe(0);
+  });
+
+  it('should mark a warning in yellow and let an error of the same bar or time win', () => {
+    answer();
+    const yardReturn: ChartConflict = {
+      ...lowBattery,
+      kind: 'yard_return',
+      level: 'warning',
+      service_ids: [103, 201],
+    };
+    conflicts.set([yardReturn, occupancy]);
+    expect([...chart.conflictLevels()]).toEqual([
+      ['201', 'error'],
+      ['103', 'error'],
+    ]);
+    conflicts.set([yardReturn, { ...occupancy, service_ids: [201] }]);
+    expect([...chart.conflictLevels()]).toEqual([
+      ['201', 'error'],
+      ['103', 'warning'],
+    ]);
+    expect(chart.overviewBars().map((bar) => [bar.key, bar.level])).toContainEqual([
+      '103',
+      'warning',
+    ]);
+    expect(chart.overviewConflicts().map(({ level }) => level)).toEqual(['warning', 'error']);
+    conflicts.set([yardReturn, { ...occupancy, start_s: lowBattery.start_s }]);
+    expect(chart.overviewConflicts().map(({ level }) => level)).toEqual(['error']);
   });
 
   it('should label a service that is not saved by its ends and mark it by vehicle and time', () => {
@@ -438,13 +470,14 @@ describe('GanttChartState', () => {
       {
         kind: 'overlap',
         message: 'Overlap.',
+        level: 'error',
         service_ids: [null],
         vehicle_ids: ['V2'],
         start_s: eight + 60,
         end_s: eight + 90,
       },
     ]);
-    expect([...chart.conflictKeys()]).toEqual(['V2@28800']);
+    expect([...chart.conflictLevels()]).toEqual([['V2@28800', 'error']]);
   });
 
   it('should give a service that is not saved the most useful label that fits at each zoom step', () => {

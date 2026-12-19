@@ -60,6 +60,7 @@ export type LegendSwatch =
   | 'vehicle'
   | 'held'
   | 'in-conflict'
+  | 'in-warning'
   | `group group-${number}`;
 
 export interface LegendItem {
@@ -130,6 +131,7 @@ export class TrackMap {
   readonly marks = input<readonly Mark[]>([]);
   readonly held = input<readonly string[]>([]);
   readonly inConflict = input<readonly string[]>([]);
+  readonly inWarning = input<readonly string[]>([]);
   readonly lit = input<string | null>(null);
   readonly changed = input<readonly string[]>([]);
   readonly faulty = input<readonly string[]>([]);
@@ -205,6 +207,7 @@ export class TrackMap {
   protected readonly lastNodeId = computed(() => this.path().at(-1) ?? null);
   protected readonly heldIds = computed(() => new Set(this.held()));
   protected readonly conflictIds = computed(() => new Set(this.inConflict()));
+  protected readonly warningIds = computed(() => new Set(this.inWarning()));
   protected readonly changedIds = computed(() => new Set(this.changed()));
   protected readonly faultyIds = computed(() => new Set(this.faulty()));
   protected readonly markGroups = computed(() => {

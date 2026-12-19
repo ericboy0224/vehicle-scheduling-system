@@ -58,6 +58,11 @@ import {
 import { minuteOfDay, timeOfDay } from '../../domain/time-of-day';
 import { isBlock } from '../../domain/track-graph';
 import { clock } from '../../shared/clock';
+import {
+  conflictCount,
+  hasBlockingConflict,
+  isBlocking,
+} from '../../shared/conflict-list/conflict-list';
 import { LoadFailure } from '../../shared/load-failure/load-failure';
 import { plural } from '../../shared/plural';
 import { DeleteDialog } from './delete-dialog';
@@ -145,6 +150,15 @@ export class ScheduleEditorPage {
   readonly unsavedCount = computed(() => (this.drawerChanged() ? 1 : 0));
   protected readonly clock = clock;
   protected readonly plural = plural;
+  protected readonly hasBlockingConflict = hasBlockingConflict;
+  protected readonly conflictNote = computed(() => {
+    const conflicts = this.store.conflicts.current();
+    const marks = [
+      hasBlockingConflict(conflicts) ? 'A red mark shows each service of a conflict.' : '',
+      !conflicts.every(isBlocking) ? 'A yellow mark shows each service of a warning.' : '',
+    ];
+    return [`${conflictCount(conflicts)} in the schedule.`, ...marks].filter(Boolean).join(' ');
+  });
   protected readonly maxQueryLength = maxQueryLength;
 
   protected readonly drawerOpen = computed(

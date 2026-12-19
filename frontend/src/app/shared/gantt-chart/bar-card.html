@@ -43,11 +43,15 @@
 @if (conflicts().length === 0) {
   <p class="no-conflicts">No conflicts</p>
 } @else {
-  <div class="conflicts">
-    <b>{{ plural(conflicts().length, 'conflict') }}</b>
+  <div class="conflicts" [class.warning]="onlyWarnings()">
+    <b>{{ conflictCount() }}</b>
     @for (conflict of conflicts(); track $index) {
       <span
-        ><b>{{ conflict.title }}</b
+        ><b>
+          @if (!isBlocking(conflict)) {
+            <span aria-hidden="true">⚠ </span>
+          }
+          {{ conflict.title }}</b
         >: {{ conflict.message }}</span
       >
     }

@@ -439,6 +439,31 @@ describe('PlaybackPage', () => {
     expect(summary?.classList).toContain('warning');
   });
 
+  const nodeWarning = {
+    ...idleHoldConflict,
+    kind: 'yard_return' as const,
+    level: 'warning' as const,
+    service_ids: [101],
+    vehicle_ids: ['V1'],
+    message: 'V1 ends the day at P1A at 08:20:00, not in the yard.',
+  };
+
+  it('should mark the node of a warning in yellow', async () => {
+    await start(9, 0, 0);
+    await answer({ ...timeline, conflicts: [nodeWarning] });
+    expect(element.querySelector('.box.in-warning')?.textContent?.trim()).toBe('P1A');
+    expect(element.querySelector('.box.in-conflict')).toBeNull();
+    expect(element.querySelector('.node-chip.in-warning')?.textContent?.trim()).toBe('P1A');
+  });
+
+  it('should mark a node in red when it has an error and a warning', async () => {
+    await start(9, 0, 0);
+    await answer({ ...timeline, conflicts: [nodeWarning, idleHoldConflict] });
+    expect(element.querySelector('.box.in-conflict')?.textContent?.trim()).toBe('P1A');
+    expect(element.querySelector('.box.in-warning')).toBeNull();
+    expect(element.querySelector('.node-chip.in-conflict')?.textContent?.trim()).toBe('P1A');
+  });
+
   it('should show no summary line when the schedule has no conflicts', async () => {
     await start(7, 0, 0);
     await answer({ ...timeline, conflicts: [] });

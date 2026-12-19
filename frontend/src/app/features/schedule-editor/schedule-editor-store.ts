@@ -38,7 +38,7 @@ import {
 import { secondsOfDay, timeOfDay } from '../../domain/time-of-day';
 import { groupByVehicle, vehicleNumber } from '../../domain/vehicle';
 import { plural } from '../../shared/plural';
-import { hasBlockingConflict } from '../../shared/conflict-list/conflict-list';
+import { hasBlockingConflict, levelByKey } from '../../shared/conflict-list/conflict-list';
 import {
   isBlock,
   isPlatform,
@@ -102,8 +102,8 @@ export class ScheduleEditorStore {
     this.services.shown,
     this.services.version,
   );
-  readonly conflictServiceIds = computed(
-    () => new Set(this.conflicts.current().flatMap((conflict) => conflict.service_ids)),
+  readonly serviceLevels = computed(() =>
+    levelByKey(this.conflicts.current(), (conflict) => conflict.service_ids),
   );
   private readonly reconnect = reloadOnReconnect(this.events);
   readonly blocks = resource({

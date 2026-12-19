@@ -3,6 +3,7 @@ import { clampTime, isInside, type TimeRange } from '../../domain/time-range';
 import { isBlock, isYard, nodeKind } from '../../domain/track-graph';
 import { groupByVehicle } from '../../domain/vehicle';
 import { clock, currentTime, duration, hourMinute } from '../clock';
+import { type ConflictLevel, levelByKey } from '../conflict-list/conflict-list';
 import { textWidth } from '../text-width';
 
 export interface ChartPathNode {
@@ -23,6 +24,7 @@ export interface ChartService {
 export interface ChartConflict {
   readonly kind: string;
   readonly message: string;
+  readonly level: string;
   readonly service_ids: readonly (number | null)[];
   readonly vehicle_ids: readonly string[];
   readonly start_s: number;
@@ -102,7 +104,12 @@ export interface OverviewBar {
   row: number;
   left: number;
   width: number;
-  conflict: boolean;
+  level: ConflictLevel | null;
+}
+
+export interface OverviewConflict {
+  left: number;
+  level: ConflictLevel;
 }
 
 function fits(text: string, font: string, sidePx: number, widthPx: number): boolean {
@@ -404,12 +411,10 @@ export class GanttChartState<T extends ChartService> {
     const range = this.range();
     return range === null ? null : chartScale(range, this.zoom());
   });
-  readonly conflictKeys = computed(() => {
-    const conflicts = this.conflicts();
-    return new Set(
-      this.sorted()
-        .filter((service) => conflicts.some((conflict) => hasConflict(service, conflict)))
-        .map(barKey),
+  readonly conflictLevels = computed(() => {
+    const services = this.sorted();
+    return levelByKey(this.conflicts(), (conflict) =>
+      services.filter((service) => hasConflict(service, conflict)).map(barKey),
     );
   });
 
@@ -523,25 +528,28 @@ export class GanttChartState<T extends ChartService> {
       return [];
     }
     const span = range.endS - range.startS;
-    const marked = this.conflictKeys();
+    const levels = this.conflictLevels();
     return this.lanes().flatMap((lane, row) =>
       lane.bars.map((bar) => ({
         key: bar.key,
         row,
         left: ((bar.service.start_s - range.startS) * 100) / span,
         width: ((bar.service.end_s - bar.service.start_s) * 100) / span,
-        conflict: marked.has(bar.key),
+        level: levels.get(bar.key) ?? null,
       })),
     );
   });
-  readonly overviewConflicts = computed(() => {
+  readonly overviewConflicts = computed<OverviewConflict[]>(() => {
     const range = this.range();
     if (range === null) {
       return [];
     }
     const span = range.endS - range.startS;
-    const starts = new Set(this.conflicts().map((conflict) => clampTime(range, conflict.start_s)));
-    return [...starts].map((startS) => ((startS - range.startS) * 100) / span);
+    const starts = levelByKey(this.conflicts(), (conflict) => [clampTime(range, conflict.start_s)]);
+    return [...starts].map(([startS, level]) => ({
+      left: ((startS - range.startS) * 100) / span,
+      level,
+    }));
   });
   readonly overviewNow = computed(() => {
     const range = this.range();

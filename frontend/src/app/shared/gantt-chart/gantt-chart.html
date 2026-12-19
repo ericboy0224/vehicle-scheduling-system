@@ -101,7 +101,8 @@
           @for (bar of lane.bars; track bar.key) {
             @let cut = cutOf(bar.left, bar.width);
             @let barText = cut ? barLabel(bar.service, cut.visible) : bar.label;
-            @let conflict = chart.conflictKeys().has(bar.key);
+            @let level = chart.conflictLevels().get(bar.key);
+            @let conflict = level !== undefined;
             @let padding = conflict ? barPaddingPx - conflictBorderPx : barPaddingPx;
             @let fill =
               {
@@ -134,6 +135,7 @@
               [class.yard]="bar.yard"
               [class.selected]="selected"
               [class.conflict]="conflict"
+              [class.warning]="level === 'warning'"
               [style]="hit"
               [tabIndex]="chart.tabKey() === bar.key ? 0 : -1"
               matTooltipClass="bar-tooltip"
@@ -149,6 +151,7 @@
             @if (conflict) {
               <span
                 class="conflict-mark"
+                [class.warning]="level === 'warning'"
                 aria-hidden="true"
                 [style.left.px]="bar.left + bar.width / 2"
                 >!</span

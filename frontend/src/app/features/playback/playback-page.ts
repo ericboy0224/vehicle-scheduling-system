@@ -96,6 +96,7 @@ export class PlaybackPage {
     { swatch: 'vehicle', text: 'Vehicle' },
     { swatch: 'held', text: 'Held node' },
     { swatch: 'in-conflict', text: 'Conflict' },
+    { swatch: 'in-warning', text: 'Warning' },
     { text: '◀ ▶ Direction of travel' },
     { text: '○ Junction point' },
   ];
@@ -113,15 +114,14 @@ export class PlaybackPage {
   protected readonly isBlocking = isBlocking;
   protected readonly hasBlockingConflict = hasBlockingConflict;
   protected readonly vehicleCount = computed(() => plural(this.store.vehicles().length, 'vehicle'));
-  protected readonly conflictNodes = computed(() => new Set(this.store.conflictNodeIds()));
   protected readonly trackVehicle = (_index: number, vehicle: VehicleState) => vehicle.vehicleId;
   protected readonly activityText = activityText;
 
   protected nodeKind(nodeId: string): string {
-    if (this.conflictNodes().has(nodeId)) {
-      return 'in-conflict';
-    }
-    return nodeKind(nodeId);
+    const level = this.store.nodeLevels().get(nodeId);
+    return level === undefined
+      ? nodeKind(nodeId)
+      : `in-${level === 'error' ? 'conflict' : 'warning'}`;
   }
 
   protected setSpeed(speed: PlaybackSpeed): void {

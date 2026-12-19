@@ -1,5 +1,5 @@
 import { Component, computed, type ElementRef, input, output, viewChild } from '@angular/core';
-import { type OverviewBar } from './gantt-chart-state';
+import { type OverviewBar, type OverviewConflict } from './gantt-chart-state';
 
 const rowPx = 7;
 const edgePx = 3;
@@ -13,7 +13,7 @@ const minHeightPx = 30;
 export class OverviewStrip {
   readonly bars = input.required<OverviewBar[]>();
   readonly rows = input.required<number>();
-  readonly conflicts = input.required<number[]>();
+  readonly conflicts = input.required<OverviewConflict[]>();
   readonly now = input.required<number | null>();
   readonly visibleWindow = input.required<{ left: number; width: number }>();
   readonly labels = input.required<{ label: string; left: number }[]>();

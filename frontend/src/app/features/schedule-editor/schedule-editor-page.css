@@ -222,6 +222,11 @@ tr.selected:hover td {
   margin-bottom: 16px;
 }
 
+.conflict-note.warning {
+  background: #fff8e1;
+  color: #3d2e00;
+}
+
 .conflict-mark {
   display: inline-block;
   margin-left: 6px;
@@ -232,4 +237,9 @@ tr.selected:hover td {
   font:
     700 11px/16px Roboto,
     sans-serif;
+}
+
+.conflict-mark.warning {
+  background: #e6c35c;
+  color: #3d2e00;
 }

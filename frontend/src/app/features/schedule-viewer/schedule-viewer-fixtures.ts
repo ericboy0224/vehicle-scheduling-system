@@ -49,12 +49,12 @@ export const lowBattery: Conflict = {
 
 export const yardReturn: Conflict = {
   kind: 'yard_return',
-  message: 'V2 ends the day at P3B at 08:07:30, not in the yard. Add a service back to the yard.',
+  message: 'V2 ends the day at P3B at 08:08:30, not in the yard. Add a service back to the yard.',
   service_ids: [201],
   vehicle_ids: ['V2'],
   node_ids: ['P3B'],
-  start_s: eight + 450,
-  end_s: eight + 450,
+  start_s: eight + 510,
+  end_s: eight + 510,
   block_ids: [],
   level: 'warning',
 };

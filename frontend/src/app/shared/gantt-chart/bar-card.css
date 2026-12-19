@@ -151,6 +151,15 @@
   color: #b3261e;
 }
 
+.conflicts.warning {
+  border-left-color: #b58a00;
+  background: #fff8e1;
+}
+
+.conflicts.warning > b {
+  color: #7a5900;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

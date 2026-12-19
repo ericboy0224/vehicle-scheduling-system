@@ -619,6 +619,37 @@ describe('ScheduleViewerPage', () => {
     ]);
   });
 
+  it('should mark the bar of a warning in yellow on the chart, the strip, and the card', async () => {
+    await answer();
+    conflicts.reads[0].resolve([yardReturn]);
+    await settle();
+    expect(bar(201).classList).toContain('warning');
+    expect(bar(201).getAttribute('aria-label')).toBe(
+      '#201 Y → P3B, V2, 08:03:00 to 08:08:30, has a warning',
+    );
+    expect(element.querySelectorAll('.track .conflict-mark.warning')).toHaveLength(1);
+    expect(element.querySelectorAll('app-overview-strip .overview-bar.warning')).toHaveLength(1);
+    expect(element.querySelectorAll('app-overview-strip .overview-bar.conflict')).toHaveLength(0);
+    expect(element.querySelectorAll('app-overview-strip .conflict-mark.warning')).toHaveLength(1);
+    await click(bar(201));
+    const box = card()?.querySelector('.conflicts');
+    expect(box?.classList).toContain('warning');
+    expect(text(box?.querySelector('b') ?? null)).toBe('1 warning');
+  });
+
+  it('should keep a bar red when its service has an error and a warning', async () => {
+    await answer();
+    conflicts.reads[0].resolve([yardReturn, occupancy]);
+    await settle();
+    expect(bar(201).classList).toContain('conflict');
+    expect(bar(201).classList).not.toContain('warning');
+    expect(element.querySelectorAll('.track .conflict-mark.warning')).toHaveLength(0);
+    await click(bar(201));
+    const box = card()?.querySelector('.conflicts');
+    expect(box?.classList).not.toContain('warning');
+    expect(text(box?.querySelector('b') ?? null)).toBe('1 conflict and 1 warning');
+  });
+
   it('should count conflicts and warnings apart in a red banner', async () => {
     await answer();
     conflicts.reads[0].resolve([occupancy, yardReturn]);

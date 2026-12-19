@@ -1,6 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { clock, duration } from '../clock';
+import { conflictCount, hasBlockingConflict, isBlocking } from '../conflict-list/conflict-list';
 import { plural } from '../plural';
 import { cardStops, type ChartService, ends, serviceKind } from './gantt-chart-state';
 
@@ -12,6 +13,7 @@ export interface CardAction {
 export interface CardConflict {
   readonly title: string;
   readonly message: string;
+  readonly level: string;
 }
 
 @Component({
@@ -31,6 +33,9 @@ export class BarCard {
   protected readonly clock = clock;
   protected readonly duration = duration;
   protected readonly plural = plural;
+  protected readonly isBlocking = isBlocking;
+  protected readonly conflictCount = computed(() => conflictCount(this.conflicts()));
+  protected readonly onlyWarnings = computed(() => !hasBlockingConflict(this.conflicts()));
   protected readonly title = computed(() => {
     const service = this.service();
     return service.service_id === null ? serviceKind(service) : `#${service.service_id}`;

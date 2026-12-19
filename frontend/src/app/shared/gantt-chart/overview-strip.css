@@ -32,6 +32,10 @@
   background: #ba1a1a;
 }
 
+.overview-bar.warning {
+  background: #b58a00;
+}
+
 .conflict-mark,
 .now-mark {
   position: absolute;
@@ -43,6 +47,10 @@
 .conflict-mark {
   width: 3px;
   margin-left: -1px;
+}
+
+.conflict-mark.warning {
+  background: #b58a00;
 }
 
 .now-mark {

@@ -138,6 +138,7 @@ export class GanttChart implements OnChanges {
     this.chart.cardConflicts().map((conflict) => ({
       title: this.conflictTitles()[conflict.kind] ?? conflict.kind,
       message: conflict.message,
+      level: conflict.level,
     })),
   );
   protected readonly cardPlace = computed(() => {
@@ -407,7 +408,9 @@ export class GanttChart implements OnChanges {
 
   protected barAriaLabel(service: ChartService, key: string): string {
     const id = service.service_id === null ? '' : `#${service.service_id} `;
-    const conflict = this.chart.conflictKeys().has(key) ? ', has a conflict' : '';
+    const level = this.chart.conflictLevels().get(key);
+    const conflict =
+      level === undefined ? '' : `, has a ${level === 'error' ? 'conflict' : 'warning'}`;
     return `${id}${ends(service)}, ${service.vehicle_id}, ${clock(service.start_s)} to ${clock(service.end_s)}${conflict}`;
   }
 }

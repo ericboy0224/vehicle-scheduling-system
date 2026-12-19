@@ -119,6 +119,12 @@ vflow {
   color: #8c1d18;
 }
 
+.box.in-warning {
+  border: 4px solid #b58a00;
+  background: #fff8e1;
+  color: #5c4300;
+}
+
 .junction {
   box-sizing: border-box;
   width: 100%;
@@ -256,6 +262,22 @@ vflow {
 .block.in-conflict .arrow,
 .block.in-conflict .label {
   fill: #8c1d18;
+}
+
+.block.in-warning .line {
+  stroke: #b58a00;
+  stroke-width: 6;
+}
+
+.block.in-warning .tag {
+  fill: #fff8e1;
+  stroke: #b58a00;
+  stroke-width: 4;
+}
+
+.block.in-warning .arrow,
+.block.in-warning .label {
+  fill: #5c4300;
 }
 
 .block.lit .line {
@@ -406,6 +428,11 @@ vflow {
 .swatch.in-conflict {
   border: 3px solid #b3261e;
   background: #fdecea;
+}
+
+.swatch.in-warning {
+  border: 3px solid #b58a00;
+  background: #fff8e1;
 }
 
 .swatch.lit {

@@ -288,6 +288,48 @@ describe('ScheduleEditorPage', () => {
     ]);
   });
 
+  it('01 should mark a service of a warning in yellow and let an error win', async () => {
+    conflictAnswer = {
+      conflicts: [yardReturn, { ...yardReturn, service_ids: [103] }, continuity],
+      version: null,
+    };
+    await load();
+    const note = element.querySelector('.conflict-note');
+    expect([note?.classList.contains('warning'), text(note)]).toEqual([
+      false,
+      '1 conflict and 2 warnings in the schedule. A red mark shows each service of a conflict. A yellow mark shows each service of a warning.',
+    ]);
+    expect(
+      Array.from(element.querySelectorAll('tr.service .conflict-mark')).map((mark) => [
+        mark.classList.contains('warning'),
+        mark.getAttribute('aria-label'),
+      ]),
+    ).toEqual([
+      [false, 'has a conflict'],
+      [false, 'has a conflict'],
+    ]);
+  });
+
+  it('01 should show only warnings in the yellow style', async () => {
+    conflictAnswer = { conflicts: [yardReturn], version: null };
+    await load();
+    const note = element.querySelector('.conflict-note');
+    expect([note?.classList.contains('warning'), text(note)]).toEqual([
+      true,
+      '1 warning in the schedule. A yellow mark shows each service of a warning.',
+    ]);
+    expect(
+      Array.from(element.querySelectorAll('tr.service')).map((row) => [
+        text(row.querySelector('td')),
+        row.querySelector('.conflict-mark.warning')?.getAttribute('aria-label') ?? null,
+      ]),
+    ).toEqual([
+      ['101 !', 'has a warning'],
+      ['103', null],
+      ['201', null],
+    ]);
+  });
+
   it('02 should show the empty state with a New service button', async () => {
     await load([]);
     expect(text(element.querySelector('.empty'))).toContain('No services yet.');

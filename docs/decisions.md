@@ -631,7 +631,8 @@ On 2026-12-19 the user decided that a vehicle whose last service of the day ends
 6. Q-40: A page can say "1 conflict and 1 warning". There, conflict means a conflict with level error.
 7. A warning row is yellow and has a ⚠ sign and the word warning in its title. It uses `role="status"`, so a screen reader does not stop for it. The Viewer banner and the Playback summary are yellow when all their rows are warnings, and red when one row is an error.
 8. The level goes on the existing conflict. There is no new endpoint and no separate warning list.
+9. Each mark of a warning is yellow: the Gantt chart bar and its mark, the overview strip bar and mark, the bar card, the Playback node and node chip, and the Schedule Editor list mark and note. If one service, node, or time has an error and a warning, the mark is red. One shared helper, `levelByKey`, holds this rule.
 
 Reason: A user builds a chain of services one by one. When the user saves a service that ends at P3A, it is the last service of the vehicle. A blocking rule would stop each chain.
 
-Trade-off: The Gantt chart marks and the Playback node marks stay red for a warning. Schedule generation always ends with a yard service (Q-34), so it never makes this warning.
+Trade-off: Schedule generation always ends with a yard service (Q-34), so it never makes this warning.

@@ -13,14 +13,19 @@
   @for (bar of bars(); track bar.key) {
     <i
       class="overview-bar"
-      [class.conflict]="bar.conflict"
+      [class.conflict]="bar.level === 'error'"
+      [class.warning]="bar.level === 'warning'"
       [style.top.px]="top(bar.row)"
       [style.left.%]="bar.left"
       [style.width.%]="bar.width"
     ></i>
   }
-  @for (left of conflicts(); track left) {
-    <b class="conflict-mark" [style.left.%]="left"></b>
+  @for (conflict of conflicts(); track conflict.left) {
+    <b
+      class="conflict-mark"
+      [class.warning]="conflict.level === 'warning'"
+      [style.left.%]="conflict.left"
+    ></b>
   }
   @if (now() !== null) {
     <b class="now-mark" [style.left.%]="now()"></b>

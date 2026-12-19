@@ -23,6 +23,7 @@ import {
 import { clampTime, isInside } from '../../domain/time-range';
 import { isYard } from '../../domain/track-graph';
 import { byVehicleNumber } from '../../domain/vehicle';
+import { keysAt, levelByKey } from '../../shared/conflict-list/conflict-list';
 import { type Mark } from '../../shared/track-map/track-map';
 import { currentTime, secondsNow } from '../../shared/clock';
 
@@ -88,9 +89,11 @@ export class PlaybackStore implements OnDestroy {
   readonly activeConflicts = computed(() =>
     activeConflicts(this.conflicts(), this.playbackTimeS()),
   );
-  readonly conflictNodeIds = computed(() =>
-    this.activeConflicts().flatMap((conflict) => conflict.node_ids),
+  readonly nodeLevels = computed(() =>
+    levelByKey(this.activeConflicts(), (conflict) => conflict.node_ids),
   );
+  readonly conflictNodeIds = computed(() => keysAt(this.nodeLevels(), 'error'));
+  readonly warningNodeIds = computed(() => keysAt(this.nodeLevels(), 'warning'));
   readonly marks = computed<Mark[]>(() =>
     this.vehicles().map((vehicle) => ({
       nodeId: vehicle.nodeId,

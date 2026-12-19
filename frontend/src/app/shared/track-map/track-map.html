@@ -64,6 +64,7 @@
       [class.last]="lastNodeId() === ctx.node.id"
       [class.held]="heldIds().has(ctx.node.id)"
       [class.in-conflict]="conflictIds().has(ctx.node.id)"
+      [class.in-warning]="warningIds().has(ctx.node.id)"
     >
       {{ ctx.node.id }}
       <span vHandle handleType="source" position="right" class="handle"></span>
@@ -79,6 +80,7 @@
       [class.last]="lastNodeId() === ctx.edge.id"
       [class.held]="heldIds().has(ctx.edge.id)"
       [class.in-conflict]="conflictIds().has(ctx.edge.id)"
+      [class.in-warning]="warningIds().has(ctx.edge.id)"
       [class.lit]="lit() === ctx.edge.id"
       [class.changed]="changedIds().has(ctx.edge.id)"
       [class.faulty]="faultyIds().has(ctx.edge.id)"

@@ -1,5 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { ConflictList, conflictCount, hasBlockingConflict } from './conflict-list';
+import {
+  ConflictList,
+  conflictCount,
+  hasBlockingConflict,
+  keysAt,
+  levelByKey,
+} from './conflict-list';
 
 describe('ConflictList', () => {
   it('should not repeat a field error that says the same as the error', () => {
@@ -27,6 +33,19 @@ describe('ConflictList', () => {
     expect(conflictCount([])).toBe('0 conflicts');
     expect(hasBlockingConflict([warning])).toBe(false);
     expect(hasBlockingConflict([warning, error])).toBe(true);
+  });
+
+  it('should let an error win over a warning for one key', () => {
+    const error = { level: 'error', ids: [1, 2] };
+    const warning = { level: 'warning', ids: [2, 3] };
+    const levels = levelByKey([error, warning], (conflict) => conflict.ids);
+    expect([...levels]).toEqual([
+      [1, 'error'],
+      [2, 'error'],
+      [3, 'warning'],
+    ]);
+    expect(levelByKey([warning, error], (conflict) => conflict.ids).get(2)).toBe('error');
+    expect(keysAt(levels, 'warning')).toEqual([3]);
   });
 
   it('should show a warning row in yellow with a sign and the status role', () => {

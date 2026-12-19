@@ -207,6 +207,12 @@
   font-weight: 600;
 }
 
+.node-chip.in-warning {
+  background: #fff8e1;
+  color: #7a5900;
+  font-weight: 600;
+}
+
 td.battery {
   white-space: nowrap;
 }

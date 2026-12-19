@@ -162,9 +162,12 @@
       }
 
       @if (store.conflicts.current().length > 0) {
-        <div class="conflict-note" role="status">
-          {{ plural(store.conflicts.current().length, 'conflict') }} in the schedule. A red mark
-          shows each service of a conflict.
+        <div
+          class="conflict-note"
+          role="status"
+          [class.warning]="!hasBlockingConflict(store.conflicts.current())"
+        >
+          {{ conflictNote() }}
         </div>
       }
 
@@ -203,8 +206,15 @@
               <th mat-header-cell *matHeaderCellDef scope="col">Service</th>
               <td mat-cell *matCellDef="let row" class="num">
                 {{ row.service.service_id }}
-                @if (store.conflictServiceIds().has(row.service.service_id)) {
-                  <span class="conflict-mark" role="img" aria-label="has a conflict">!</span>
+                @switch (store.serviceLevels().get(row.service.service_id)) {
+                  @case ('error') {
+                    <span class="conflict-mark" role="img" aria-label="has a conflict">!</span>
+                  }
+                  @case ('warning') {
+                    <span class="conflict-mark warning" role="img" aria-label="has a warning"
+                      >!</span
+                    >
+                  }
                 }
               </td>
             </ng-container>

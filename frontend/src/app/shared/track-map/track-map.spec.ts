@@ -12,6 +12,7 @@ import { areas, blocks, markRow } from './track-map-drawing';
     [marks]="marks()"
     [held]="held()"
     [inConflict]="inConflict()"
+    [inWarning]="inWarning()"
     [lit]="lit()"
     [changed]="changed()"
     [faulty]="faulty()"
@@ -31,6 +32,7 @@ class Host {
   readonly marks = signal<readonly Mark[]>([]);
   readonly held = signal<readonly string[]>([]);
   readonly inConflict = signal<readonly string[]>([]);
+  readonly inWarning = signal<readonly string[]>([]);
   readonly lit = signal<string | null>(null);
   readonly changed = signal<readonly string[]>([]);
   readonly faulty = signal<readonly string[]>([]);
@@ -104,6 +106,7 @@ describe('TrackMap', () => {
       'last',
       'held',
       'in-conflict',
+      'in-warning',
       'lit',
       'changed',
       'faulty',
@@ -259,7 +262,11 @@ describe('TrackMap', () => {
     const { host, update, box, block } = await render();
     host.held.set(['P2A', 'B5']);
     host.inConflict.set(['B9']);
+    host.inWarning.set(['P3A', 'B10']);
     await update();
+    expect(box('P3A').classList).toContain('in-warning');
+    expect(block('B10').classList).toContain('in-warning');
+    expect(block('B9').classList).not.toContain('in-warning');
     expect(box('P2A').classList).toContain('held');
     expect(block('B5').classList).toContain('held');
     expect(block('B9').classList).toContain('in-conflict');
