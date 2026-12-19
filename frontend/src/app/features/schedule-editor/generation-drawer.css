@@ -178,14 +178,6 @@ h2 {
   margin-top: 16px;
 }
 
-.hidden-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
-
 .spinner {
   display: inline-block;
   width: 14px;

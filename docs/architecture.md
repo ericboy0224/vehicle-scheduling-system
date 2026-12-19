@@ -210,6 +210,7 @@ Two or more features use each piece in this table. Look here before you write a 
 | Conflict list, one row for each conflict, with an optional limit | `frontend/src/app/shared/conflict-list` | The service drawer, the delete dialog, and the Generation drawer of the Schedule Editor, the impact dialog of Block Configuration |
 | Leave guard and leave dialog | `frontend/src/app/shared/leave-guard` | Block Configuration, the service drawer of the Schedule Editor |
 | Current time signal | `frontend/src/app/shared/clock.ts` | Playback, Schedule Viewer |
+| Text that only a screen reader reads, the `hidden-label` class | `frontend/src/styles.css` | Schedule Viewer, Schedule Editor, Playback |
 | Count with a plural word | `frontend/src/app/shared/plural.ts` | Every feature |
 | Vehicle order and the grouping of items by vehicle | `frontend/src/app/domain/vehicle.ts` | Playback, Schedule Viewer, Schedule Editor |
 | Time range check and clamp | `frontend/src/app/domain/time-range.ts` | Playback (Jump to now), Schedule Viewer (Now button) |

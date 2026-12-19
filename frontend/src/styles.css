@@ -22,3 +22,11 @@ body {
 .bar-tooltip .mdc-tooltip__surface {
   max-width: none;
 }
+
+.hidden-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

@@ -260,14 +260,6 @@ tr.detail-row > td {
   text-align: right;
 }
 
-.hidden-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
-
 .placeholder {
   display: grid;
   gap: 10px;
