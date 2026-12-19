@@ -30,3 +30,13 @@ body {
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
+
+.mat-mdc-button-base:focus-visible {
+  outline: 2px solid #1a1c1e;
+  outline-offset: 2px;
+}
+
+.mat-button-toggle-button:focus-visible {
+  outline: 2px solid #1a1c1e;
+  outline-offset: -4px;
+}
