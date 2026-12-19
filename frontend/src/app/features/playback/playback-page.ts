@@ -142,7 +142,7 @@ export class PlaybackPage {
       return;
     }
     const target = event.target as HTMLElement | null;
-    if (target?.closest(keyControl)) {
+    if (target?.closest(keyControl) && !target.closest('.mat-button-toggle-checked')) {
       return;
     }
     event.preventDefault();

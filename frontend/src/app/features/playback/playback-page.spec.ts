@@ -286,6 +286,19 @@ describe('PlaybackPage', () => {
     expect(text(button('Play'))).toBe('▶ Play');
   });
 
+  it('should play with the Space key on the speed toggle that is already chosen', async () => {
+    await start(7, 0, 0);
+    await answer();
+    const chosen = element.querySelector('.mat-button-toggle-checked button');
+    if (!chosen) {
+      throw new Error('No chosen speed');
+    }
+    pressSpace(chosen);
+    await settle();
+    expect(text(button('Pause'))).toBe('❚❚ Pause');
+    expect(text(element.querySelector('.mat-button-toggle-checked'))).toBe('60x');
+  });
+
   it('should play with the Space key on the slider thumb', async () => {
     await start(7, 0, 0);
     await answer();
