@@ -122,24 +122,26 @@ describe('ServicesGateway', () => {
     await expect(dryRun).rejects.toEqual(fieldError);
   });
 
-  it('should name the HTTP status when the error body is not an error response', async () => {
-    const created = gateway.create(input);
-    const request = await vi.waitFor(() => httpTesting.expectOne(servicesUrl));
-    request.flush('<html>Bad Gateway</html>', { status: 502, statusText: 'Bad Gateway' });
-    await expect(created).rejects.toEqual({
-      code: 'http_status',
-      message: 'The backend answered with HTTP status 502.',
-      field_errors: [],
-    });
+  it('should say that the backend does not answer when the proxy finds no backend', async () => {
+    for (const status of [502, 503, 504]) {
+      const created = gateway.create(input);
+      const request = await vi.waitFor(() => httpTesting.expectOne(servicesUrl));
+      request.flush('<html>Bad Gateway</html>', { status, statusText: 'Bad Gateway' });
+      await expect(created).rejects.toEqual({
+        code: 'unreachable',
+        message: 'The backend does not answer. Try again later.',
+        field_errors: [],
+      });
+    }
   });
 
-  it('should say that the backend did not answer only for status 0', async () => {
+  it('should say that the backend does not answer for status 0', async () => {
     const services = gateway.list();
     const request = await vi.waitFor(() => httpTesting.expectOne(servicesUrl));
     request.error(new ProgressEvent('error'), { status: 0 });
     await expect(services).rejects.toMatchObject({
       code: 'unreachable',
-      message: 'The backend did not answer.',
+      message: 'The backend does not answer. Try again later.',
     });
     expect(toErrorResponse(new Error('offline')).code).toBe('unexpected');
     expect(toErrorResponse(conflictError)).toBe(conflictError);
@@ -157,7 +159,7 @@ describe('ServicesGateway', () => {
       .expectOne(`${servicesUrl}/dry-run`)
       .flush(null, { status: 500, statusText: 'Internal Server Error' });
     await expect(dryRun).rejects.toMatchObject({
-      message: 'The backend answered with HTTP status 500.',
+      message: 'The backend failed with HTTP status 500. Try again later.',
     });
   });
 });

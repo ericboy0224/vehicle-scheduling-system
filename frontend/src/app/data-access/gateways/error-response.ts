@@ -5,9 +5,11 @@ export type { ErrorResponse, FieldError } from '../generated';
 
 const unreachableError: ErrorResponse = {
   code: 'unreachable',
-  message: 'The backend did not answer.',
+  message: 'The backend does not answer. Try again later.',
   field_errors: [],
 };
+
+const gatewayStatuses = new Set([0, 502, 503, 504]);
 
 const unexpectedError: ErrorResponse = {
   code: 'unexpected',
@@ -35,7 +37,7 @@ function isErrorResponse(error: unknown): error is ErrorResponse {
 function statusError(status: number): ErrorResponse {
   return {
     code: 'http_status',
-    message: `The backend answered with HTTP status ${status}.`,
+    message: `The backend failed with HTTP status ${status}. Try again later.`,
     field_errors: [],
   };
 }
@@ -45,7 +47,7 @@ export function toErrorResponse(error: unknown): ErrorResponse {
     if (isErrorResponse(error.error)) {
       return error.error;
     }
-    return error.status === 0 ? unreachableError : statusError(error.status);
+    return gatewayStatuses.has(error.status) ? unreachableError : statusError(error.status);
   }
   return isErrorResponse(error) ? error : unexpectedError;
 }

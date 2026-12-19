@@ -65,9 +65,9 @@ describe('BlocksGateway', () => {
   it('should name the HTTP status when the list fails without an error response', async () => {
     const blocks = gateway.list();
     const request = await vi.waitFor(() => httpTesting.expectOne('/api/blocks'));
-    request.flush(null, { status: 503, statusText: 'Service Unavailable' });
+    request.flush(null, { status: 500, statusText: 'Internal Server Error' });
     await expect(blocks).rejects.toMatchObject({
-      message: 'The backend answered with HTTP status 503.',
+      message: 'The backend failed with HTTP status 500. Try again later.',
     });
     expect(toErrorResponse(new Error('offline')).code).toBe('unexpected');
   });

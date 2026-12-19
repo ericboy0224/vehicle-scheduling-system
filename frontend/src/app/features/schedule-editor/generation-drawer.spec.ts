@@ -374,6 +374,16 @@ describe('Generation drawer', () => {
     expect(button('Apply', drawer()).disabled).toBe(true);
   });
 
+  it('should say in plain words that the backend does not answer a preview', async () => {
+    await openDrawer();
+    await click('Preview', drawer());
+    await reply('POST', dryRunUrl, null, 502);
+    expect(text(drawer())).toContain(
+      'The preview failed: The backend does not answer. Try again later.',
+    );
+    expect(text(drawer())).not.toContain('HTTP status');
+  });
+
   it('should treat a preview without a schedule version as a failed preview', async () => {
     await openDrawer();
     await click('Preview', drawer());
