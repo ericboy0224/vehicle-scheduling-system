@@ -485,7 +485,7 @@ The build of the Schedule Viewer made these choices that the mock does not show:
 4. A press on the overview strip outside the visible window moves the window to that place, and the drag continues from there. The strip captures the pointer, and a release, a cancel, or a lost capture ends the drag. Screen readers skip the strip. The scroll region of the chart is the keyboard path.
 5. The By vehicle and By station switch stays above the chart (D-28, item 4).
 6. At 400 px the page links scroll inside the toolbar, so no page scrolls sideways.
-7. The page measures each label with the canvas `measureText` in the font of the label, and keeps each width. The store holds the fonts, the paddings, and the borders, and the chart reads them. Each bar has a title with its service ID.
+7. The page measures each label with the canvas `measureText` in the font of the label, and keeps each width. The store holds the fonts, the paddings, and the borders, and the chart reads them. Each bar has a tooltip with its service ID, which replaces the title (bar focus rule 10 below).
 8. The current time line lies under the bars and the yard gaps, so it never cuts a label. Only the Now tag lies over the bars and the time axis. A tick label that the Now tag would cover does not show.
 9. The scroll region keeps a focused bar clear of the sticky vehicle column and the time axis. A focus that scrolls the chart turns off follow-now, like any other scroll.
 10. The name of a bar starts with its full label, for example "#12 S1 → S3, V1, 08:00:00 to 08:07:58". The Now button has the fixed name "Follow now" and tells its state with aria-pressed. Each of its visible texts holds the word Now. A status region announces when follow-now is off.
@@ -532,7 +532,14 @@ Later on 2026-12-19 the user accepted the bar focus mock t12-bar-focus-design.ht
 8. At 600 px and narrower, the card is a bottom sheet with no backdrop. A drag down, the close button, or a click outside the chart closes it.
 9. The chart has one Tab stop. Tab goes to the selected bar, or to the first visible bar. Left and Right move to the previous or next service of the same vehicle, and they move the selection while the card is open. Enter or Space opens the card. Home and End scroll to the start or the end of the range. Up and Down do nothing for now (BF-2).
 10. A short bar has a hit area of at least 24 px, which grows only into free space and never covers a neighbor. A bar with no label gets an outside label in the yard gap beside it when the pill fits. The yard gap label then gets shorter or hides. A tooltip on hover and on focus gives the service ID, the ends, the vehicle, the times, and the duration.
-11. In the Generation drawer, a preview bar is a button, and item 5 of the preview list above no longer holds. The card title is the kind of service, the subtitle says "Not saved yet" with the ends, and Zoom to service is the only action. The first Escape closes the card, and the second one closes the drawer.
+11. In the Generation drawer, a preview bar is a button, and item 5 of the preview list above no longer holds. The card title is the kind of service, the subtitle says "Not saved yet" with the ends, and Zoom to service is the only action. The first Escape closes the card, and the second one closes the drawer if it has no change (D-31).
+
+The build of the bar focus made these choices that the mock does not show:
+
+1. The card lives in the chart box and not in an overlay, so Tab goes from the selected bar to the card actions. It opens below the bar, or above it when less than 360 px of the window is free below.
+2. The outside label uses the font of the mock, 11 px. A 26 min yard gap at 30 min then has room only for the short gap label "26m" between two pills.
+3. The status line says "Zoomed to show #599. Press Escape to go back." while a zoom from a click can go back.
+4. The bottom sheet does not lock the page scroll, and it moves the focus to its first action, so Escape closes it.
 
 Trade-off: The Gantt chart never shows the whole day at a readable size, so a user scrolls or uses the overview strip. The new map drawing changes the screenshots of three pages. The service filter adds one row of controls. At 1440 by 900, Block Configuration does not scroll. At 1280 by 800, it scrolls 66 px.
 

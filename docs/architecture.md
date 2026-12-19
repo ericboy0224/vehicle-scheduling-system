@@ -201,7 +201,8 @@ Two or more features use each piece in this table. Look here before you write a 
 |---|---|---|
 | Track map, its marks, its node states, and its legend items | `frontend/src/app/shared/track-map` | Playback, the path builder of the Schedule Editor, and Block Configuration |
 | Clock time, hours and minutes, duration, interval text, and the seconds of a date in the day | `frontend/src/app/domain/time-of-day.ts` | Playback, Schedule Viewer, Schedule Editor, the service filter |
-| Gantt chart, its overview strip, its zoom steps, its scale floor, and its follow-now state | `frontend/src/app/shared/gantt-chart` | Schedule Viewer, the Generation drawer of the Schedule Editor |
+| Gantt chart, its overview strip, its zoom steps, its scale floor, its follow-now state, its selected bar, and the bar card | `frontend/src/app/shared/gantt-chart` | Schedule Viewer, the Generation drawer of the Schedule Editor |
+| Reduced motion and narrow screen checks | `frontend/src/app/shared/motion.ts` | The Gantt chart, Schedule Viewer |
 | Load failure box with Try again | `frontend/src/app/shared/load-failure` | Schedule Viewer, Schedule Editor, Block Configuration, Playback |
 | Current time signal | `frontend/src/app/shared/clock.ts` | Playback, Schedule Viewer |
 | Count with a plural word | `frontend/src/app/shared/plural.ts` | Every feature |
