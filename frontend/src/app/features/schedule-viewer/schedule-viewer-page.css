@@ -295,4 +295,12 @@ tr.detail-row > td {
   .stats-line {
     display: block;
   }
+
+  .path {
+    white-space: normal;
+  }
+
+  .duration {
+    display: none;
+  }
 }

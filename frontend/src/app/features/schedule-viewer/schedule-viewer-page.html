@@ -137,8 +137,8 @@
           </ng-container>
 
           <ng-container matColumnDef="duration">
-            <th mat-header-cell *matHeaderCellDef scope="col">Duration</th>
-            <td mat-cell *matCellDef="let row" class="num">
+            <th mat-header-cell *matHeaderCellDef scope="col" class="duration">Duration</th>
+            <td mat-cell *matCellDef="let row" class="num duration">
               {{ duration(row.service.end_s - row.service.start_s) }}
             </td>
           </ng-container>

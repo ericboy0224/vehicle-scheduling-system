@@ -215,4 +215,8 @@ h2 {
   .limit {
     display: none;
   }
+
+  .waits th {
+    white-space: normal;
+  }
 }
