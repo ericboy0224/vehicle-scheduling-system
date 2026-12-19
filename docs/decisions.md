@@ -636,3 +636,14 @@ On 2026-12-19 the user decided that a vehicle whose last service of the day ends
 Reason: A user builds a chain of services one by one. When the user saves a service that ends at P3A, it is the last service of the vehicle. A blocking rule would stop each chain.
 
 Trade-off: Schedule generation always ends with a yard service (Q-34), so it never makes this warning.
+
+## D-42 The app supports Google Chrome only
+
+On 2026-12-19 the user decided that the app supports only the current Google Chrome for now.
+
+1. The pages are built and checked in Chrome. The walk-through tour also uses Chrome (D-39).
+2. Known Safari issue, not fixed: when the user clicks a second bar while the bar card is open, Safari keeps some text of the first service in the card, such as the title and the stop rows. Chrome shows the second service correctly.
+
+Reason: The user tests the app in Chrome. A fix for each other browser costs time and adds no feature.
+
+Trade-off: A Safari or Firefox user can see wrong text. A later ticket can add other browsers and a browser check in CI.

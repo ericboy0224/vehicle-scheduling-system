@@ -228,6 +228,7 @@ The source leaves some points open. These are our answers.
 13. Each time is in one day, from 00:00:00 to 23:59:59. The system has no time zone, and the current time line uses the clock of the browser ([Q-6](docs/decisions.md#q-6-times-are-whole-seconds-from-0000), [D-28](docs/decisions.md#d-28-the-schedule-viewer-design)).
 14. The system has no login, because the requirements do not mention one ([Q-7](docs/decisions.md#q-7-no-login)).
 15. The system has one kind of vehicle ([Q-28](docs/decisions.md#q-28-vehicle-types-wait-for-a-requirement)).
+16. The app supports Google Chrome only. Safari can show old text in the bar card ([D-42](docs/decisions.md#d-42-the-app-supports-google-chrome-only)).
 
 Schedule generation uses these answers ([Q-32 to Q-38](docs/decisions.md#q-32--q-33--q-34--q-35--q-36--q-37--q-38-the-schedule-generation-design), [D-35](docs/decisions.md#d-35-the-schedule-generator-method)):
 
