@@ -8,6 +8,8 @@ import { ApplicationInitStatus, signal, type WritableSignal } from '@angular/cor
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideRouter, Router } from '@angular/router';
+import { leaveGuard } from '../../shared/leave-guard/leave-guard';
+import { scheduleEditorRoutes } from './schedule-editor.routes';
 import { apiBaseUrl } from '../../core/api-base-url';
 import { provideGeneratedClient } from '../../data-access/generated-client';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
@@ -458,6 +460,25 @@ describe('ScheduleEditorPage', () => {
     pressEscape(drawer());
     await settle();
     expect(Array.from(drawer().querySelectorAll('.path-card .chip')).map(text)).toEqual(['Y']);
+  });
+
+  it('03 should guard a route change and a reload only while the drawer has a change', async () => {
+    await load();
+    expect(scheduleEditorRoutes[0].canDeactivate).toEqual([leaveGuard]);
+    const unload = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    await click('+ New service');
+    expect(fixture.componentInstance.unsavedCount()).toBe(0);
+    expect(unload()).toBe(false);
+    await addNode('Y');
+    expect(fixture.componentInstance.unsavedCount()).toBe(1);
+    expect(unload()).toBe(true);
+    await click('Cancel', drawer());
+    expect(fixture.componentInstance.unsavedCount()).toBe(0);
+    expect(unload()).toBe(false);
   });
 
   it('03 should close only the select panel on Escape, with or without a change', async () => {

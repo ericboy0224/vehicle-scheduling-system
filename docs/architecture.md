@@ -161,6 +161,9 @@ frontend/
       clock.ts
       plural.ts
       text-width.ts
+      leave-guard/
+        leave-guard.ts
+        leave-dialog.ts
       track-map/
         track-map.ts
         track-map-drawing.ts
@@ -186,8 +189,6 @@ frontend/
         block-config-page.ts
         block-config-store.ts
         impact-dialog.ts
-        leave-dialog.ts
-        leave-guard.ts
       playback/
         playback-page.ts
         playback-store.ts
@@ -204,6 +205,7 @@ Two or more features use each piece in this table. Look here before you write a 
 | Gantt chart, its overview strip, its zoom steps, its scale floor, its follow-now state, its selected bar, and the bar card | `frontend/src/app/shared/gantt-chart` | Schedule Viewer, the Generation drawer of the Schedule Editor |
 | Reduced motion and narrow screen checks | `frontend/src/app/shared/motion.ts` | The Gantt chart, Schedule Viewer |
 | Load failure box with Try again | `frontend/src/app/shared/load-failure` | Schedule Viewer, Schedule Editor, Block Configuration, Playback |
+| Leave guard and leave dialog | `frontend/src/app/shared/leave-guard` | Block Configuration, the service drawer of the Schedule Editor |
 | Current time signal | `frontend/src/app/shared/clock.ts` | Playback, Schedule Viewer |
 | Count with a plural word | `frontend/src/app/shared/plural.ts` | Every feature |
 | Vehicle order and the grouping of items by vehicle | `frontend/src/app/domain/vehicle.ts` | Playback, Schedule Viewer, Schedule Editor |

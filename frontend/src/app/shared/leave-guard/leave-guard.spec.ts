@@ -8,8 +8,7 @@ import {
   type RouterStateSnapshot,
 } from '@angular/router';
 import { firstValueFrom, isObservable } from 'rxjs';
-import { type BlockConfigPage } from './block-config-page';
-import { leaveGuard } from './leave-guard';
+import { leaveGuard, type UnsavedPage } from './leave-guard';
 
 describe('leaveGuard', () => {
   beforeEach(() => {
@@ -18,14 +17,14 @@ describe('leaveGuard', () => {
     });
   });
 
-  function runGuard(unsavedCount: number): MaybeAsync<GuardResult> {
-    const page = { store: { unsavedCount: signal(unsavedCount) } } as unknown as BlockConfigPage;
+  function runGuard(unsavedCount: number, nextUrl = '/schedule-viewer'): MaybeAsync<GuardResult> {
+    const page: UnsavedPage = { unsavedCount: signal(unsavedCount) };
     return TestBed.runInInjectionContext(() =>
       leaveGuard(
         page,
         {} as ActivatedRouteSnapshot,
-        {} as RouterStateSnapshot,
-        {} as RouterStateSnapshot,
+        { url: '/schedule-editor?vehicle=V1' } as RouterStateSnapshot,
+        { url: nextUrl } as RouterStateSnapshot,
       ),
     );
   }
@@ -53,6 +52,10 @@ describe('leaveGuard', () => {
 
   it('should let the user leave when no unsaved changes exist', () => {
     expect(runGuard(0)).toBe(true);
+  });
+
+  it('should let a query change pass on the same page', () => {
+    expect(runGuard(2, '/schedule-editor?vehicle=V2')).toBe(true);
   });
 
   it('should keep the user on the page when the user selects Stay', async () => {

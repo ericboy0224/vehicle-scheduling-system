@@ -579,3 +579,13 @@ On 2026-12-19 the user asked for a project skill /walk-through and an AI-first p
 Reason: A reviewer with Claude Code gets the running app and a tour of each feature with one command. A reviewer without an agent still has the plain commands. The scenes of the video already ran against the app, so the tour reuses them.
 
 Trade-off: The tour copy builds its own images the first time, which takes a few minutes. The tour leaves its data in the copy where it ran. The tour depends on the structure of the pages, so a page change can break a scene. A headless run of the tour finds that break.
+
+## D-40 The QA fixes
+
+On 2026-12-19 a full QA pass found 34 findings. The coordinator chose a fix for each finding of T-14 (QA fixes). The safety and data fixes come first.
+
+1. QA-04: The Schedule Editor uses the leave guard of Block Configuration. If the service drawer has a change, the leave dialog asks before the user leaves by the navigation bar or Back. A reload gets the `beforeunload` question. A change of the query on the same page passes. The leave guard and the leave dialog move to `frontend/src/app/shared/leave-guard`. Escape keeps its behavior (D-31).
+
+Reason: A user must not lose the typed input of a service with no question (D-22).
+
+Trade-off: The leave dialog counts the changed drawer as one unsaved change.

@@ -93,6 +93,7 @@ function timeField(minute: Signal<number | null>) {
 }
 
 @Component({
+  host: { '(window:beforeunload)': 'warnBeforeUnload($event)' },
   imports: [
     LoadFailure,
     FormsModule,
@@ -137,6 +138,7 @@ export class ScheduleEditorPage {
   private readonly route = inject(ActivatedRoute);
   readonly store = inject(ScheduleEditorStore);
   readonly generation = inject(GenerationStore);
+  readonly unsavedCount = computed(() => (this.store.hasChange() ? 1 : 0));
   protected readonly clock = clock;
   protected readonly plural = plural;
   protected readonly maxQueryLength = maxQueryLength;
@@ -276,6 +278,12 @@ export class ScheduleEditorPage {
       this.store.closeDrawer();
     } else if (this.generation.open() && !this.generation.hasChange()) {
       this.generation.closeDrawer();
+    }
+  }
+
+  protected warnBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.store.hasChange()) {
+      event.preventDefault();
     }
   }
 

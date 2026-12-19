@@ -74,6 +74,7 @@ export class BlockConfigPage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly trackMap = viewChild.required(TrackMap);
   readonly store = inject(BlockConfigStore);
+  readonly unsavedCount = this.store.unsavedCount;
   protected readonly plural = plural;
   protected readonly minTraversalTimeS = minTraversalTimeS;
   protected readonly maxTraversalTimeS = maxTraversalTimeS;
