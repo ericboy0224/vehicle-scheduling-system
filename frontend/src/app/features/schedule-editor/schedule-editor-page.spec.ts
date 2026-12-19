@@ -519,6 +519,16 @@ describe('ScheduleEditorPage', () => {
     }
   });
 
+  it('02 should show one failure box and no add action while the services cannot load', async () => {
+    await reply('GET', blocksUrl, null, 502);
+    await reply('GET', servicesUrl, null, 502);
+    expect([...element.querySelectorAll('[role="alert"]')].map(text)).toEqual([
+      expect.stringContaining('The services cannot load.'),
+    ]);
+    expect(button('+ New service').disabled).toBe(true);
+    expect(button('Generate schedule').disabled).toBe(true);
+  });
+
   it('03 should show an error when the traversal times cannot load', async () => {
     await reply('GET', blocksUrl, null, 500);
     await reply('GET', servicesUrl, services);

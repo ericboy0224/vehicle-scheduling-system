@@ -204,6 +204,27 @@ describe('ScheduleEditorStore', () => {
     expect(store.vehicleIds()).toEqual(['V1', 'V2', 'V10']);
   });
 
+  it('should offer the next free vehicle once the list loads and keep a typed number', async () => {
+    gateway.holdReads = true;
+    const early = TestBed.runInInjectionContext(() => new ScheduleEditorStore());
+    early.openNew();
+    await wait();
+    expect([early.vehicleText(), early.hasChange()]).toEqual(['', false]);
+    gateway.holdReads = false;
+    gateway.releaseRead?.();
+    await wait();
+    expect([early.vehicleText(), early.hasChange()]).toEqual(['11', false]);
+    early.vehicleText.set('4');
+    gateway.services = [...gateway.services, timed(111, 'V11', 28800, ['Y', 'B1', 'P1A'])];
+    version.set('a-1');
+    await wait();
+    expect([early.nextVehicleNumber(), early.vehicleText(), early.hasChange()]).toEqual([
+      12,
+      '4',
+      true,
+    ]);
+  });
+
   it('should offer only the valid next nodes', () => {
     store.openNew();
     expect(store.nextNodeIds()).toHaveLength(21);

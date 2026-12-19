@@ -25,7 +25,7 @@
             matButton="outlined"
             type="button"
             class="new"
-            [disabled]="store.saving()"
+            [disabled]="store.saving() || store.shownServices() === undefined"
             (click)="generation.openDrawer()"
           >
             Generate schedule
@@ -34,7 +34,7 @@
             matButton="filled"
             type="button"
             class="new"
-            [disabled]="store.saving()"
+            [disabled]="store.saving() || store.shownServices() === undefined"
             (click)="store.openNew()"
           >
             + New service
@@ -47,9 +47,7 @@
           message="The backend does not answer. The services cannot load."
           (retry)="store.reload()"
         />
-      }
-
-      @if (store.blocks.error()) {
+      } @else if (store.blocks.error()) {
         <app-load-failure
           message="The traversal times cannot load. The path shows no traversal times."
           (retry)="store.blocks.reload()"

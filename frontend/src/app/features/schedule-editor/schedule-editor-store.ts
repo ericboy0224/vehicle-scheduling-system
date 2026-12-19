@@ -70,7 +70,7 @@ export interface FilteredGroup extends VehicleGroup {
 
 export interface Drawer {
   replaces: Service | null;
-  vehicleText: string;
+  vehicleText: string | null;
   startS: number | null;
 }
 
@@ -160,7 +160,20 @@ export class ScheduleEditorStore {
   );
 
   readonly drawer = signal<Drawer | null>(null);
-  readonly vehicleText = signal('');
+  readonly defaultVehicleText = computed(() =>
+    this.shownServices() === undefined ? '' : String(this.nextVehicleNumber()),
+  );
+  readonly vehicleText = linkedSignal<{ drawer: Drawer | null; fallback: string }, string>({
+    source: () => ({ drawer: this.drawer(), fallback: this.defaultVehicleText() }),
+    computation: (next, previous) => {
+      const start = next.drawer?.vehicleText ?? next.fallback;
+      if (previous === undefined || previous.source.drawer !== next.drawer) {
+        return start;
+      }
+      const before = previous.source.drawer?.vehicleText ?? previous.source.fallback;
+      return previous.value === before ? start : previous.value;
+    },
+  });
   readonly startTime = signal<Date | null>(null);
   private readonly history = signal(pathHistory.startPathHistory([]));
   readonly pathAnnouncement = signal('');
@@ -175,7 +188,7 @@ export class ScheduleEditorStore {
     return (
       drawer !== null &&
       (this.canReset() ||
-        this.vehicleText() !== drawer.vehicleText ||
+        this.vehicleText() !== (drawer.vehicleText ?? this.defaultVehicleText()) ||
         (startTime === null ? drawer.startS !== null : secondsOfDay(startTime) !== drawer.startS))
     );
   });
@@ -320,9 +333,7 @@ export class ScheduleEditorStore {
     if (this.saving()) {
       return;
     }
-    const vehicleText = String(this.nextVehicleNumber());
-    this.drawer.set({ replaces: null, vehicleText, startS: null });
-    this.vehicleText.set(vehicleText);
+    this.drawer.set({ replaces: null, vehicleText: null, startS: null });
     this.startTime.set(null);
     this.history.set(pathHistory.startPathHistory([]));
     this.pathAnnouncement.set('');
@@ -341,7 +352,6 @@ export class ScheduleEditorStore {
     }
     const vehicleText = service.vehicle_id.slice(1);
     this.drawer.set({ replaces: service, vehicleText, startS: service.start_s });
-    this.vehicleText.set(vehicleText);
     this.startTime.set(timeOfDay(service.start_s));
     this.history.set(
       pathHistory.startPathHistory(
