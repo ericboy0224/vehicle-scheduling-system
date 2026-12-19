@@ -138,12 +138,15 @@ export class ScheduleEditorStore {
     this.filteredGroups().reduce((count, group) => count + group.services.length, 0),
   );
   private readonly savedServiceId = signal<number | null>(null);
-  readonly hiddenSavedServiceId = computed(() => {
+  readonly savedNotice = computed(() => {
     const savedService = this.serviceList().find(
       (service) => service.service_id === this.savedServiceId(),
     );
-    return savedService && !matchesService(savedService, this.filter())
-      ? savedService.service_id
+    return savedService
+      ? {
+          serviceId: savedService.service_id,
+          hidden: !matchesService(savedService, this.filter()),
+        }
       : null;
   });
   readonly nextVehicleNumber = computed(
@@ -333,6 +336,7 @@ export class ScheduleEditorStore {
     if (this.saving()) {
       return;
     }
+    this.savedServiceId.set(null);
     this.drawer.set({ replaces: null, vehicleText: null, startS: null });
     this.startTime.set(null);
     this.history.set(pathHistory.startPathHistory([]));
@@ -350,6 +354,7 @@ export class ScheduleEditorStore {
     if (this.saving()) {
       return;
     }
+    this.savedServiceId.set(null);
     const vehicleText = service.vehicle_id.slice(1);
     this.drawer.set({ replaces: service, vehicleText, startS: service.start_s });
     this.startTime.set(timeOfDay(service.start_s));

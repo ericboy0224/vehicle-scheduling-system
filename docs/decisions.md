@@ -604,6 +604,7 @@ On 2026-12-19 a full QA pass found 34 findings. The coordinator chose a fix for 
 17. QA-23: Space plays or pauses also while the focus is on the chosen speed toggle, because Space on that toggle does nothing else. Space on another toggle still chooses its speed.
 18. QA-26: Playback has a level one heading "Playback" that only a screen reader reads, so the accepted look of the page stays.
 19. QA-27: An answer with HTTP status 502, 503, or 504 comes from the proxy when the backend does not run. The page then says "The backend does not answer. Try again later.", as for no answer. Another status says "The backend failed with HTTP status 500. Try again later."
+20. QA-21: After a save, a status line says "Service 204 saved.". If the filters hide the service, it also says so and offers Clear filters. The line goes away when a drawer opens or the filter changes.
 
 Reason: A user must not lose the typed input of a service with no question (D-22). A page must not wait for Try again after the backend comes back (Q-31). A preview must not disappear with no reason. Every new conflict blocks a save, so a button that always fails must not be offered. The Impact holds the service time changes, so the user must see them before an apply.
 

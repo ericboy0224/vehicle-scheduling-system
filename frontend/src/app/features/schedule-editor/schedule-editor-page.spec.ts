@@ -1019,6 +1019,26 @@ describe('ScheduleEditorPage', () => {
     expect(text(element.querySelector('tr.group'))).toBe('V1 · 3 services');
   });
 
+  it('03 should say that a new service is saved and drop the note on the next drawer', async () => {
+    await load();
+    await click('+ New service');
+    await addNode('Y');
+    await addNode('B1');
+    await addNode('P1A');
+    await typeStartTime('08:10:15');
+    await dryRun({
+      service: { ...timed(0, 'V3', 29415, ['Y', 'B1', 'P1A']), service_id: null },
+      conflicts: [],
+    });
+    await click('Save', drawer());
+    const created = timed(301, 'V3', 29415, ['Y', 'B1', 'P1A']);
+    await reply('POST', servicesUrl, created, 201);
+    await reply('GET', servicesUrl, [...services, created]);
+    expect(text(element.querySelector('.notice'))).toBe('Service 301 saved.');
+    await click('+ New service');
+    expect(element.querySelector('.notice')).toBeNull();
+  });
+
   it('07 should keep the filter and the scroll position after the drawer closes', async () => {
     await load();
     await typeFilter('filter-search', '10');
