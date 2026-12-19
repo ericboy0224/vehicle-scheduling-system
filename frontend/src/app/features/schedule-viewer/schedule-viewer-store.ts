@@ -70,6 +70,7 @@ export class ScheduleViewerStore {
 
   readonly view = signal<View>('vehicle');
   readonly openServiceIds = signal<ReadonlySet<number>>(new Set());
+  readonly selectedServiceId = signal<number | null>(null);
   readonly vehicleGroups = computed(() => groupByVehicle(this.serviceList()));
   readonly vehicleCount = computed(() => this.vehicleGroups().length);
   readonly scheduleSpan = computed(() => {
@@ -109,6 +110,7 @@ export class ScheduleViewerStore {
   }
 
   toggle(serviceId: number): void {
+    const opening = !this.isOpen(serviceId);
     this.openServiceIds.update((open) => {
       const next = new Set(open);
       if (!next.delete(serviceId)) {
@@ -116,6 +118,18 @@ export class ScheduleViewerStore {
       }
       return next;
     });
+    if (opening) {
+      this.selectedServiceId.set(serviceId);
+    } else if (this.selectedServiceId() === serviceId) {
+      this.selectedServiceId.set(null);
+    }
+  }
+
+  showInTable(serviceId: number): void {
+    if (this.view() === 'vehicle' && !this.isOpen(serviceId)) {
+      this.toggle(serviceId);
+    }
+    this.selectedServiceId.set(serviceId);
   }
 
   reload(): void {

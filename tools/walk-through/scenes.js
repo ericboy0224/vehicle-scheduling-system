@@ -535,6 +535,10 @@ async function scene8(browser, options) {
   const bar = chart.locator('.lane').nth(1).locator('.bar').nth(index);
   const id = Number(/^#(\d+)/.exec(await bar.getAttribute('aria-label'))[1]);
   await r.click(bar, page, { scroll: false });
+  const card = chart.locator('app-bar-card');
+  await card.waitFor();
+  await r.step('card', card, { side: 'below', avoid: [scroller] });
+  await r.click(card.getByRole('button', { name: 'Show in table' }), page);
   const opened = page
     .locator('.detail')
     .filter({ has: page.locator(`table[aria-label="Path nodes of service ${id}"]`) });

@@ -165,11 +165,11 @@ tr.service:focus-visible {
   outline-offset: -2px;
 }
 
-tr.service.open td {
+tr.selected td {
   background: #eef4ff;
 }
 
-tr.service.open td:first-child {
+tr.selected td:first-child {
   box-shadow: inset 4px 0 0 #005cbb;
 }
 

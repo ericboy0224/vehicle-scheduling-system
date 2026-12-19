@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { afterNextRender, Component, computed, ElementRef, inject, Injector } from '@angular/core';
 import { MatButton, MatIconButton } from '@angular/material/button';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
 import {
@@ -13,12 +13,13 @@ import {
   MatRowDef,
   MatTable,
 } from '@angular/material/table';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { conflictTitles } from '../../data-access/gateways/conflicts-gateway';
 import { isBlock, nodeKind } from '../../domain/track-graph';
 import { clock, duration } from '../../shared/clock';
 import { plural } from '../../shared/plural';
-import { GanttChart } from '../../shared/gantt-chart/gantt-chart';
+import { type CardActionEvent, GanttChart } from '../../shared/gantt-chart/gantt-chart';
+import { prefersReducedMotion } from '../../shared/motion';
 import {
   type Service,
   ScheduleViewerStore,
@@ -86,6 +87,13 @@ type StationRow = GroupRow | StopRow;
 })
 export class ScheduleViewerPage {
   readonly store = inject(ScheduleViewerStore);
+  private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly cardActions = [
+    { name: 'table', label: 'Show in table' },
+    { name: 'editor', label: 'Open in Schedule Editor' },
+  ];
   protected readonly clock = clock;
   protected readonly conflictTitles = conflictTitles;
   protected readonly duration = duration;
@@ -163,6 +171,32 @@ export class ScheduleViewerPage {
 
   protected setView(view: View): void {
     this.store.view.set(view);
+  }
+
+  protected act({ name, serviceId }: CardActionEvent): void {
+    if (serviceId === null) {
+      return;
+    }
+    if (name === 'editor') {
+      void this.router.navigate(['/schedule-editor'], {
+        queryParams: { q: serviceId, edit: serviceId },
+      });
+      return;
+    }
+    this.store.showInTable(serviceId);
+    afterNextRender(
+      () => {
+        const row = this.element.nativeElement.querySelector<HTMLElement>(
+          `tr[data-service="${serviceId}"]`,
+        );
+        row?.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'center',
+        });
+        row?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   protected nodeText(node: TimedPathNode): string {

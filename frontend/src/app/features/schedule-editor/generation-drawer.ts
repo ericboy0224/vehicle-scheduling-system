@@ -23,6 +23,7 @@ import {
   MatTimepickerToggle,
 } from '@angular/material/timepicker';
 import { firstValueFrom } from 'rxjs';
+import { conflictTitles } from '../../data-access/gateways/conflicts-gateway';
 import { type TimedService } from '../../data-access/gateways/services-gateway';
 import { isYard } from '../../domain/track-graph';
 import { clock, intervalText } from '../../shared/clock';
@@ -82,6 +83,7 @@ export class GenerationDrawer {
   private readonly injector = inject(Injector);
   protected readonly store = inject(GenerationStore);
   protected readonly clock = clock;
+  protected readonly conflictTitles = conflictTitles;
   protected readonly intervalText = intervalText;
   protected readonly plural = plural;
   protected readonly waitColumns = ['station', 'first', 'wait', 'interval', 'result'];

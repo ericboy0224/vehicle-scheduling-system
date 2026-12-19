@@ -1,7 +1,7 @@
 import { signal, type WritableSignal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { ConflictsGateway } from '../../data-access/gateways/conflicts-gateway';
 import { ScheduleEventsGateway } from '../../data-access/gateways/schedule-events-gateway';
 import { ServicesGateway } from '../../data-access/gateways/services-gateway';
@@ -75,6 +75,35 @@ describe('ScheduleViewerPage', () => {
     return document.getElementById(id)?.textContent ?? '';
   }
 
+  function card(): HTMLElement | null {
+    return element.querySelector('app-gantt-chart app-bar-card');
+  }
+
+  function selectedBars(): string[] {
+    return Array.from(element.querySelectorAll<HTMLElement>('button.bar.selected')).map(
+      (found) => found.dataset['key'] ?? '',
+    );
+  }
+
+  function serviceRow(serviceId: number): HTMLElement {
+    return element.querySelector(`tr.service[data-service="${serviceId}"]`) as HTMLElement;
+  }
+
+  function checkedZoom(): string {
+    return text(
+      element.querySelector('app-gantt-chart mat-button-toggle.mat-button-toggle-checked'),
+    );
+  }
+
+  function matchMedia(query: string) {
+    window.matchMedia = ((asked: string) => ({ matches: asked === query })) as never;
+  }
+
+  async function key(target: HTMLElement, name: string) {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+    await settle();
+  }
+
   async function click(target: HTMLElement) {
     target.click();
     await settle();
@@ -115,7 +144,11 @@ describe('ScheduleViewerPage', () => {
     await settle();
   }
 
+  let scrollIntoView: ReturnType<typeof vi.fn>;
+
   beforeEach(async () => {
+    scrollIntoView = vi.fn();
+    Object.assign(Element.prototype, { scrollIntoView });
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     vi.setSystemTime(new Date(2026, 11, 18, 8, 12, 0));
     gateway = new FakeServicesGateway();
@@ -136,7 +169,11 @@ describe('ScheduleViewerPage', () => {
     await settle();
   });
 
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    Reflect.deleteProperty(window, 'matchMedia');
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  });
 
   it('05 should show placeholder rows while the schedule loads', async () => {
     expect(element.querySelectorAll('tr.placeholder')).toHaveLength(4);
@@ -181,13 +218,11 @@ describe('ScheduleViewerPage', () => {
     ]);
   });
 
-  it('02 should open the stops of a service in its row from a bar or a row', async () => {
+  it('02 should open the stops of a service in its row from a row', async () => {
     await answer();
-    await click(bar(101));
-    expect(bar(101).classList).toContain('open');
-    expect(bar(101).getAttribute('aria-pressed')).toBe('true');
     const row = element.querySelectorAll<HTMLTableRowElement>('tr.service')[3];
     await click(row);
+    await click(element.querySelectorAll<HTMLTableRowElement>('tr.service')[0]);
     const details = Array.from(element.querySelectorAll('tr.detail-row'));
     expect(details).toHaveLength(2);
     expect(text(details[0].querySelector('.detail-head'))).toBe(
@@ -200,8 +235,226 @@ describe('ScheduleViewerPage', () => {
     ]);
     expect(rows('tr.detail-row tbody tr')[8]).toBe('8 P3A Stop 60 s 08:04:30 08:05:30');
     expect(text(details[1].querySelector('.detail-head b'))).toContain('Service 201');
+    expect(element.querySelectorAll('tr.service.selected')).toHaveLength(1);
+    expect(serviceRow(101).classList).toContain('selected');
+  });
+
+  it('should select one bar at a time and open its bar card', async () => {
+    await answer();
+    await click(button('15 min'));
     await click(bar(101));
-    expect(element.querySelectorAll('tr.detail-row')).toHaveLength(1);
+    expect(selectedBars()).toEqual(['101']);
+    expect(bar(101).getAttribute('aria-pressed')).toBe('true');
+    expect(text(card()?.querySelector('.head') ?? null)).toBe('#101 Yard service out · Y → P3A ✕');
+    await click(bar(201));
+    expect(selectedBars()).toEqual(['201']);
+    expect(element.querySelectorAll('app-bar-card')).toHaveLength(1);
+    expect(text(card()?.querySelector('.head') ?? null)).toContain('#201');
+    await click(bar(201));
+    expect(card()).toBeNull();
+    expect(selectedBars()).toEqual([]);
+    expect(element.querySelectorAll('tr.detail-row')).toHaveLength(0);
+  });
+
+  it('should show the times, the stops by platform, the conflicts, and the actions in the card', async () => {
+    await answer();
+    conflicts.reads[0].resolve([occupancy]);
+    await settle();
+    await click(bar(101));
+    expect(text(card()?.querySelector('.meta') ?? null)).toBe(
+      'Vehicle V1 Start 08:00:00 End 08:05:30 Duration 5m 30s',
+    );
+    expect(text(card()?.querySelector('.section') ?? null)).toBe(
+      'Path · 9 nodes · stop times at each platform',
+    );
+    expect(Array.from(card()?.querySelectorAll('.stops li') ?? []).map(text)).toEqual([
+      'Y dep 08:00:00',
+      'P1A 08:00:30 – 08:01:30 60 s via B1',
+      'P2A 08:02:30 – 08:03:30 60 s via B3 B5',
+      'P3A 08:04:30 – 08:05:30 60 s via B6 B7',
+    ]);
+    expect(text(card()?.querySelector('.no-conflicts') ?? null)).toBe('No conflicts');
+    expect(Array.from(card()?.querySelectorAll('.actions button') ?? []).map(text)).toEqual([
+      'Show in table',
+      'Open in Schedule Editor',
+      'Zoom to service',
+    ]);
+    await click(bar(103));
+    expect(text(card()?.querySelector('.conflicts') ?? null)).toBe(
+      `1 conflict Occupancy conflict : ${occupancy.message}`,
+    );
+  });
+
+  it('should not zoom or scroll on a click on a readable bar', async () => {
+    await answer();
+    await click(button('15 min'));
+    await showWidth(100);
+    await scrollTo(20);
+    await click(bar(101));
+    expect(checkedZoom()).toBe('15 min');
+    expect(scroller().scrollLeft).toBe(20);
+  });
+
+  it('should zoom to a readable step on a click and go back on Escape', async () => {
+    await answer();
+    await showWidth(100);
+    expect(button('Following now')).toBeTruthy();
+    await click(bar(101));
+    expect(checkedZoom()).toBe('15 min');
+    expect(scroller().scrollLeft).toBe(0);
+    await click(bar(201));
+    expect(checkedZoom()).toBe('15 min');
+    expect(scroller().scrollLeft).toBe(0);
+    bar(201).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle();
+    expect(card()).toBeNull();
+    expect(checkedZoom()).toBe('30 min');
+    expect(button('Following now').getAttribute('aria-pressed')).toBe('true');
+    expect(document.activeElement).toBe(bar(201));
+  });
+
+  it('should keep the zoom on close when the user zoomed after the click', async () => {
+    await answer();
+    await showWidth(100);
+    await click(bar(101));
+    await click(button('5 min'));
+    await click(bar(101));
+    expect(card()).toBeNull();
+    expect(checkedZoom()).toBe('5 min');
+  });
+
+  it('should animate a zoom for 250 ms unless the system asks for reduced motion', async () => {
+    await answer();
+    await showWidth(100);
+    const animate = vi.fn();
+    Object.assign(Element.prototype, { animate });
+    await click(bar(101));
+    expect(animate).toHaveBeenCalled();
+    expect(animate.mock.calls[0][1]).toEqual({ duration: 250, easing: 'ease-out' });
+    await click(bar(101));
+    animate.mockClear();
+    matchMedia('(prefers-reduced-motion: reduce)');
+    await click(bar(101));
+    expect(animate).not.toHaveBeenCalled();
+    Reflect.deleteProperty(Element.prototype, 'animate');
+  });
+
+  it('should close the card on a click outside the chart and the card', async () => {
+    await answer();
+    await click(bar(101));
+    expect(card()).not.toBeNull();
+    await click(card()?.querySelector('.meta') as HTMLElement);
+    expect(card()).not.toBeNull();
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await settle();
+    expect(card()).toBeNull();
+    expect(selectedBars()).toEqual([]);
+  });
+
+  it('should light the row of the selected bar without opening it', async () => {
+    await answer();
+    await click(bar(201));
+    expect(serviceRow(201).classList).toContain('selected');
+    expect(element.querySelectorAll('tr.detail-row')).toHaveLength(0);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('should open, scroll to, and focus the row on Show in table', async () => {
+    await answer();
+    await click(bar(201));
+    await click(button('Show in table'));
+    expect(card()).toBeNull();
+    expect(selectedBars()).toEqual(['201']);
+    expect(text(element.querySelector('tr.detail-row .detail-head b'))).toContain('Service 201');
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+    expect(scrollIntoView.mock.contexts[0]).toBe(serviceRow(201));
+    expect(document.activeElement).toBe(serviceRow(201));
+  });
+
+  it('should select the bar of an opened row and scroll the chart to it with no card', async () => {
+    await answer();
+    await showWidth(100);
+    await click(serviceRow(103));
+    expect(selectedBars()).toEqual(['103']);
+    expect(card()).toBeNull();
+    expect(checkedZoom()).toBe('15 min');
+    expect(scroller().scrollLeft).toBe(211);
+    await click(serviceRow(103));
+    expect(selectedBars()).toEqual([]);
+    expect(checkedZoom()).toBe('15 min');
+  });
+
+  it('should light and scroll to the stops of the selected bar in the view by station', async () => {
+    await answer();
+    await click(button('By station'));
+    await click(bar(201));
+    const lit = Array.from(element.querySelectorAll<HTMLElement>('tr.selected'));
+    expect(lit.map((row) => row.dataset['service'])).toEqual(['201', '201', '201']);
+    await click(button('Show in table'));
+    expect(scrollIntoView.mock.contexts[0]).toBe(lit[0]);
+    expect(document.activeElement).toBe(lit[0]);
+  });
+
+  it('should open the edit drawer of the service in the Schedule Editor', async () => {
+    await answer();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await click(bar(201));
+    await click(button('Open in Schedule Editor'));
+    expect(navigate).toHaveBeenCalledWith(['/schedule-editor'], {
+      queryParams: { q: 201, edit: 201 },
+    });
+  });
+
+  it('should give the chart one Tab stop and move along one vehicle with Left and Right', async () => {
+    await answer();
+    const stops = () =>
+      Array.from(element.querySelectorAll<HTMLElement>('button.bar'))
+        .filter((found) => found.tabIndex === 0)
+        .map((found) => found.dataset['key']);
+    expect(stops()).toEqual(['101']);
+    expect(scroller().hasAttribute('tabindex')).toBe(false);
+    await key(bar(101), 'ArrowRight');
+    expect(document.activeElement).toBe(bar(102));
+    expect(stops()).toEqual(['102']);
+    await key(bar(102), 'ArrowLeft');
+    expect(document.activeElement).toBe(bar(101));
+    await click(bar(101));
+    await key(bar(101), 'ArrowRight');
+    expect(selectedBars()).toEqual(['102']);
+    expect(text(card()?.querySelector('.head') ?? null)).toContain('#102');
+    await key(bar(103), 'ArrowRight');
+    expect(selectedBars()).toEqual(['102']);
+  });
+
+  it('should scroll to the start and the end of the range with Home and End', async () => {
+    await answer();
+    await click(button('5 min'));
+    await showWidth(100);
+    await key(bar(101), 'End');
+    expect(scroller().scrollLeft).toBe(800);
+    await key(bar(101), 'Home');
+    expect(scroller().scrollLeft).toBe(0);
+    expect(text(element.querySelector('.status'))).toBe(
+      'Follow-now is off. Select Now to go back.',
+    );
+  });
+
+  it('should show the card as a bottom sheet on a narrow screen', async () => {
+    await answer();
+    matchMedia('(max-width: 600px)');
+    await click(bar(101));
+    expect(card()).toBeNull();
+    const sheet = () => document.querySelector('.bar-card-sheet app-bar-card');
+    expect(text(sheet()?.querySelector('.head') ?? null)).toContain('#101');
+    await click(bar(201));
+    expect(text(sheet()?.querySelector('.head') ?? null)).toContain('#201');
+    const handle = document.querySelector('.bar-card-sheet .sheet-handle') as HTMLElement;
+    handle.dispatchEvent(new PointerEvent('pointerdown', { clientY: 100, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent('pointerup', { clientY: 200, bubbles: true }));
+    await settle();
+    await settle();
+    expect(sheet()).toBeNull();
+    expect(selectedBars()).toEqual([]);
   });
 
   it('03 should switch the stop table to the view by station', async () => {

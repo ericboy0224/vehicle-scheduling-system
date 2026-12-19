@@ -42,7 +42,6 @@
   class="scroller"
   role="region"
   [attr.aria-label]="heading() + ' along the time axis'"
-  tabindex="0"
   [style.--track-width.px]="chart.scale()?.width ?? 0"
   [style.--tick-width.px]="chart.scale()?.tickWidth ?? 0"
   [scrollLeft]="chart.scrollLeft()"
@@ -126,34 +125,26 @@
                 >{{ bar.outside.text }}</span
               >
             }
-            @if (bar.service.service_id === null) {
-              <span
-                class="bar"
-                role="img"
-                [class.bare]="bar.label === ''"
-                [class.conflict]="conflict"
-                [style]="hit"
-                [matTooltip]="tooltip(bar.service)"
-                [attr.aria-label]="barAriaLabel(bar.service, bar.key)"
-                ><span class="fill" [style]="fill">{{ barText }}</span></span
-              >
-            } @else {
-              <button
-                matButton
-                type="button"
-                class="bar"
-                [class.bare]="bar.label === ''"
-                [class.open]="isOpen(bar.service)"
-                [class.conflict]="conflict"
-                [style]="hit"
-                [matTooltip]="tooltip(bar.service)"
-                [attr.aria-label]="barAriaLabel(bar.service, bar.key)"
-                [attr.aria-pressed]="isOpen(bar.service)"
-                (click)="barClick.emit(bar.service.service_id)"
-              >
-                <span class="fill" [style]="fill">{{ barText }}</span>
-              </button>
-            }
+            @let selected = chart.selectedKey() === bar.key;
+            <button
+              matButton
+              type="button"
+              class="bar"
+              [attr.data-key]="bar.key"
+              [class.bare]="bar.label === ''"
+              [class.selected]="selected"
+              [class.conflict]="conflict"
+              [style]="hit"
+              [tabIndex]="chart.tabKey() === bar.key ? 0 : -1"
+              [matTooltip]="tooltip(bar.service)"
+              [matTooltipDisabled]="selected && chart.cardOpen()"
+              [attr.aria-label]="barAriaLabel(bar.service, bar.key)"
+              [attr.aria-pressed]="selected"
+              (click)="pick(bar, $event)"
+              (keydown)="keyOnBar(bar, $event)"
+            >
+              <span class="fill" [style]="fill">{{ barText }}</span>
+            </button>
             @if (conflict) {
               <span
                 class="conflict-mark"
@@ -168,3 +159,36 @@
     }
   </div>
 </div>
+@let place = cardPlace();
+@if (place && chart.selectedBar(); as selectedBar) {
+  <app-bar-card
+    class="bar-card"
+    [class.above]="place.above"
+    [style.left.px]="place.left"
+    [style.top.px]="place.top"
+    [style.--arrow-left.px]="place.arrow"
+    [service]="selectedBar.service"
+    [conflicts]="cardConflicts()"
+    [actions]="actions()"
+    (action)="act($event)"
+    (closed)="closeCard(true)"
+  />
+}
+<ng-template #sheet>
+  @if (chart.selectedBar(); as selectedBar) {
+    <div
+      class="sheet-handle"
+      aria-hidden="true"
+      (pointerdown)="startSheetDrag($event)"
+      (pointerup)="endSheetDrag($event)"
+    ></div>
+    <app-bar-card
+      [service]="selectedBar.service"
+      [conflicts]="cardConflicts()"
+      [actions]="actions()"
+      (action)="act($event)"
+      (closed)="closeCard(false)"
+      (keydown.escape)="closeOnEscape($event)"
+    />
+  }
+</ng-template>

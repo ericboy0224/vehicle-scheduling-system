@@ -298,8 +298,7 @@ describe('Generation drawer', () => {
     ).toEqual(['30 min', '15 min', '5 min']);
     const scroller = chart.querySelector('.scroller') as HTMLElement;
     expect(scroller.style.getPropertyValue('--track-width')).toBe('3780px');
-    expect(chart.querySelectorAll('button.bar')).toHaveLength(0);
-    const bars = Array.from(chart.querySelectorAll<HTMLElement>('.bar'));
+    const bars = Array.from(chart.querySelectorAll<HTMLElement>('button.bar'));
     expect(bars.map((bar) => (bar.querySelector('.fill') as HTMLElement).style.width)).toEqual([
       '9px',
       '54px',
@@ -312,6 +311,31 @@ describe('Generation drawer', () => {
       'These services are not saved yet, so their bars have no service ID.',
     );
     expect(button('Follow now', chart).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('should open a preview card with the kind, Not saved yet, and only Zoom to service', async () => {
+    await openDrawer();
+    await previewWith(preview);
+    const chart = drawer().querySelector('app-gantt-chart') as HTMLElement;
+    const loopBar = Array.from(chart.querySelectorAll<HTMLElement>('button.bar'))[1];
+    loopBar.click();
+    await settle();
+    const card = chart.querySelector('app-bar-card');
+    expect(text(card?.querySelector('.head') ?? null)).toBe('LoopNot saved yet · P1A → P1A ✕');
+    expect(text(card?.querySelector('.meta') ?? null)).toBe(
+      'VehicleV1Start08:00:00End08:09:00Duration9m',
+    );
+    expect(Array.from(card?.querySelectorAll('.actions button') ?? []).map(text)).toEqual([
+      'Zoom to service',
+    ]);
+    const first = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    loopBar.dispatchEvent(first);
+    await settle();
+    expect(first.defaultPrevented).toBe(true);
+    expect(chart.querySelector('app-bar-card')).toBeNull();
+    const second = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    loopBar.dispatchEvent(second);
+    expect(second.defaultPrevented).toBe(false);
   });
 
   it('should mark each yard gap of a vehicle, also a short one', async () => {

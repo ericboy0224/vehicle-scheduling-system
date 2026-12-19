@@ -1,19 +1,28 @@
 import { computed, linkedSignal, type Signal, signal } from '@angular/core';
 import { clampTime, isInside, type TimeRange } from '../../domain/time-range';
-import { isYard } from '../../domain/track-graph';
+import { isBlock, isYard, nodeKind } from '../../domain/track-graph';
 import { groupByVehicle } from '../../domain/vehicle';
-import { currentTime, duration, hourMinute } from '../clock';
+import { clock, currentTime, duration, hourMinute } from '../clock';
 import { textWidth } from '../text-width';
+
+export interface ChartPathNode {
+  readonly node_id: string;
+  readonly arrival_s: number;
+  readonly departure_s: number;
+  readonly stop_time_s: number | null;
+}
 
 export interface ChartService {
   readonly service_id: number | null;
   readonly vehicle_id: string;
   readonly start_s: number;
   readonly end_s: number;
-  readonly path: readonly { readonly node_id: string }[];
+  readonly path: readonly ChartPathNode[];
 }
 
 export interface ChartConflict {
+  readonly kind: string;
+  readonly message: string;
   readonly service_ids: readonly (number | null)[];
   readonly vehicle_ids: readonly string[];
   readonly start_s: number;
@@ -38,6 +47,7 @@ export const minHitPx = 24;
 export const outsidePaddingPx = 4;
 export const outsideBorderPx = 1;
 export const outsideMarginPx = 3;
+export const zoomFillShare = 0.8;
 const overviewLabelSteps = [3600, 7200, 10800, 21600];
 const maxOverviewLabels = 8;
 
@@ -116,6 +126,53 @@ function barTexts(service: ChartService): string[] {
   return service.service_id === null
     ? [`${ends(service)} ${hourMinute(service.start_s)}`, ends(service), kindWord(service)]
     : [`#${service.service_id} ${ends(service)}`, `#${service.service_id}`];
+}
+
+export function serviceKind(service: ChartService): string {
+  const first = service.path[0].node_id;
+  const last = service.path[service.path.length - 1].node_id;
+  if (isYard(first)) {
+    return 'Yard service out';
+  }
+  if (isYard(last)) {
+    return 'Yard service in';
+  }
+  return first === last ? 'Loop' : 'Service';
+}
+
+export interface CardStop {
+  nodeId: string;
+  kind: string;
+  times: string;
+  stopTime: string;
+  via: string[];
+}
+
+export function cardStops(path: readonly ChartPathNode[]): CardStop[] {
+  const stops: CardStop[] = [];
+  let via: string[] = [];
+  path.forEach((node, index) => {
+    if (isBlock(node.node_id)) {
+      via.push(node.node_id);
+      return;
+    }
+    const stay = node.stop_time_s ?? 0;
+    const arrivalOnly = index === path.length - 1 && stay === 0;
+    stops.push({
+      nodeId: node.node_id,
+      kind: nodeKind(node.node_id),
+      times:
+        index === 0
+          ? `dep ${clock(node.departure_s)}`
+          : arrivalOnly
+            ? `arr ${clock(node.arrival_s)}`
+            : `${clock(node.arrival_s)} – ${clock(node.departure_s)}`,
+      stopTime: index === 0 || arrivalOnly ? '' : `${stay} s`,
+      via,
+    });
+    via = [];
+  });
+  return stops;
 }
 
 export function barLabel(service: ChartService, widthPx: number): string {
@@ -274,6 +331,12 @@ export function buildLanes<T extends ChartService>(
   );
 }
 
+interface ChartView {
+  zoom: ZoomStep;
+  startS: number;
+  following: boolean;
+}
+
 export class GanttChartState<T extends ChartService> {
   readonly now = currentTime(nowIntervalMs);
   readonly sorted = computed(() => [...this.services()].sort(byStart));
@@ -296,6 +359,41 @@ export class GanttChartState<T extends ChartService> {
     const range = this.range();
     return range === null ? [] : buildLanes(this.sorted(), range, this.zoom());
   });
+
+  readonly barMap = computed(
+    () => new Map(this.lanes().flatMap((lane) => lane.bars.map((bar) => [bar.key, bar] as const))),
+  );
+  readonly selectedKey = signal<string | null>(null);
+  readonly cardOpen = signal(false);
+  readonly focusKey = signal<string | null>(null);
+  readonly selectedBar = computed(() => {
+    const key = this.selectedKey();
+    return key === null ? null : (this.barMap().get(key) ?? null);
+  });
+  readonly selectedLane = computed(() => {
+    const key = this.selectedKey();
+    return this.lanes().findIndex((lane) => lane.bars.some((bar) => bar.key === key));
+  });
+  readonly cardConflicts = computed(() => {
+    const bar = this.selectedBar();
+    return bar === null
+      ? []
+      : this.conflicts().filter((conflict) => hasConflict(bar.service, conflict));
+  });
+  readonly tabKey = computed(() => {
+    const bars = this.barMap();
+    const kept = [this.focusKey(), this.selectedKey()].find((key) => key !== null && bars.has(key));
+    if (kept) {
+      return kept;
+    }
+    const start = this.scrollLeft();
+    const end = start + this.viewWidth();
+    const visible = [...bars.values()]
+      .filter((bar) => bar.left + bar.width > start && bar.left < end)
+      .sort((a, b) => a.left - b.left);
+    return (visible[0] ?? this.lanes()[0]?.bars[0])?.key ?? null;
+  });
+  private zoomBack: ChartView | null = null;
 
   readonly nowLeft = computed(() => {
     const range = this.range();
@@ -417,6 +515,7 @@ export class GanttChartState<T extends ChartService> {
   ) {}
 
   setZoom(zoom: ZoomStep): void {
+    this.zoomBack = null;
     const range = this.range();
     const scale = this.scale();
     if (range !== null && scale !== null && !this.isFollowing()) {
@@ -433,7 +532,11 @@ export class GanttChartState<T extends ChartService> {
     if (range === null || scale === null) {
       return;
     }
-    if (this.isFollowing() && Math.abs(left - this.scrollLeft()) <= 1) {
+    const moved = Math.abs(left - this.scrollLeft()) > 1;
+    if (moved) {
+      this.zoomBack = null;
+    }
+    if (this.isFollowing() && !moved) {
       return;
     }
     this.viewStartS.set(range.startS + left / scale.pxPerS);
@@ -445,11 +548,142 @@ export class GanttChartState<T extends ChartService> {
     if (range === null) {
       return;
     }
+    this.zoomBack = null;
     this.viewStartS.set(range.startS + share * (range.endS - range.startS));
     this.following.set(false);
   }
 
   followNow(): void {
+    this.zoomBack = null;
     this.following.set(true);
+  }
+
+  showEdge(edge: 'start' | 'end'): void {
+    const range = this.range();
+    const scale = this.scale();
+    if (range === null || scale === null) {
+      return;
+    }
+    this.zoomBack = null;
+    this.viewStartS.set(
+      edge === 'start' ? range.startS : range.endS - this.viewWidth() / scale.pxPerS,
+    );
+    this.following.set(false);
+  }
+
+  readableZoom(key: string): ZoomStep | null {
+    const range = this.range();
+    const current = this.zoom();
+    if (range === null || this.barMap().get(key)?.readable !== false) {
+      return null;
+    }
+    const finer = zoomSteps.slice(zoomSteps.indexOf(current) + 1);
+    const vehicleId = this.barMap().get(key)?.service.vehicle_id;
+    const lane = this.sorted().filter((service) => service.vehicle_id === vehicleId);
+    const readable = finer.find((zoom) =>
+      buildLanes(lane, range, zoom)[0]?.bars.some((bar) => bar.key === key && bar.readable),
+    );
+    return readable ?? finer.at(-1) ?? null;
+  }
+
+  select(key: string): void {
+    if (this.cardOpen() && this.selectedKey() === key) {
+      this.close();
+      return;
+    }
+    this.selectedKey.set(key);
+    this.focusKey.set(key);
+    this.cardOpen.set(true);
+    const zoom = this.readableZoom(key);
+    if (zoom !== null) {
+      this.zoomBack ??= this.view();
+      this.center(key, zoom);
+    }
+  }
+
+  close(): void {
+    const back = this.zoomBack;
+    this.zoomBack = null;
+    this.cardOpen.set(false);
+    this.selectedKey.set(null);
+    if (back !== null) {
+      this.zoom.set(back.zoom);
+      this.viewStartS.set(back.startS);
+      this.following.set(back.following);
+    }
+  }
+
+  hideCard(): void {
+    this.zoomBack = null;
+    this.cardOpen.set(false);
+  }
+
+  reveal(key: string | null): void {
+    this.zoomBack = null;
+    this.cardOpen.set(false);
+    this.focusKey.set(null);
+    this.selectedKey.set(key);
+    if (key !== null && this.barMap().has(key)) {
+      this.center(key, this.readableZoom(key) ?? this.zoom());
+    }
+  }
+
+  zoomToService(key: string): void {
+    const service = this.barMap().get(key)?.service;
+    if (service === undefined) {
+      return;
+    }
+    const lengthS = service.end_s - service.start_s;
+    const zoom =
+      [...zoomSteps]
+        .reverse()
+        .find((step) => (lengthS * pxPerMinute[step]) / 60 <= zoomFillShare * this.viewWidth()) ??
+      zoomSteps[0];
+    this.zoomBack = null;
+    this.center(key, zoom);
+  }
+
+  neighbor(key: string, direction: -1 | 1): string | null {
+    for (const lane of this.lanes()) {
+      const index = lane.bars.findIndex((bar) => bar.key === key);
+      if (index >= 0) {
+        return lane.bars[index + direction]?.key ?? null;
+      }
+    }
+    return null;
+  }
+
+  move(key: string, direction: -1 | 1): string | null {
+    const next = this.neighbor(key, direction);
+    if (next === null) {
+      return null;
+    }
+    if (this.cardOpen()) {
+      this.select(next);
+    } else {
+      this.focusKey.set(next);
+    }
+    return next;
+  }
+
+  private view(): ChartView {
+    const range = this.range();
+    const scale = this.scale();
+    const startS =
+      range === null || scale === null
+        ? Number.NaN
+        : range.startS + this.scrollLeft() / scale.pxPerS;
+    return { zoom: this.zoom(), startS, following: this.isFollowing() };
+  }
+
+  private center(key: string, zoom: ZoomStep): void {
+    const service = this.barMap().get(key)?.service;
+    if (service === undefined) {
+      return;
+    }
+    const middleS = (service.start_s + service.end_s) / 2;
+    this.zoom.set(zoom);
+    this.viewStartS.set(middleS - this.viewWidth() / 2 / (pxPerMinute[zoom] / 60));
+    this.following.set(false);
   }
 }

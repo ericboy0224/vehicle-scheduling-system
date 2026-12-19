@@ -264,9 +264,13 @@ module.exports = [
         title: 'The whole day above',
         body: 'Drag the window in the overview strip to jump anywhere.',
       },
-      bar: {
+      card: {
         title: 'Open a service',
-        body: 'A click on a bar opens its stops in the table below.',
+        body: 'A click on a bar shows the service beside it, with its stops, its times, and its conflicts.',
+      },
+      bar: {
+        title: 'Show in table',
+        body: 'One more click opens its stops in the table below.',
       },
     },
   },

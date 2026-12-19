@@ -1,0 +1,67 @@
+<div class="head">
+  <b class="title">{{ title() }}</b>
+  <span class="subtitle">{{ subtitle() }}</span>
+  <button matIconButton type="button" class="close" aria-label="Close" (click)="closed.emit()">
+    ✕
+  </button>
+</div>
+<div class="meta">
+  <span><small>Vehicle</small>{{ service().vehicle_id }}</span>
+  <span
+    ><small>Start</small><i class="mono">{{ clock(service().start_s) }}</i></span
+  >
+  <span
+    ><small>End</small><i class="mono">{{ clock(service().end_s) }}</i></span
+  >
+  <span
+    ><small>Duration</small
+    ><i class="mono">{{ duration(service().end_s - service().start_s) }}</i></span
+  >
+</div>
+<p class="section">
+  Path · {{ plural(service().path.length, 'node') }} · stop times at each platform
+</p>
+<ol class="stops">
+  @for (stop of stops(); track $index) {
+    <li>
+      <span class="chip" [class]="stop.kind">{{ stop.nodeId }}</span>
+      <span class="mono">{{ stop.times }}</span>
+      @if (stop.stopTime) {
+        <small>{{ stop.stopTime }}</small>
+      }
+      @if (stop.via.length > 0) {
+        <span class="via"
+          >via
+          @for (block of stop.via; track $index) {
+            <span class="chip block">{{ block }}</span>
+          }
+        </span>
+      }
+    </li>
+  }
+</ol>
+@if (conflicts().length === 0) {
+  <p class="no-conflicts">No conflicts</p>
+} @else {
+  <div class="conflicts">
+    <b>{{ plural(conflicts().length, 'conflict') }}</b>
+    @for (conflict of conflicts(); track $index) {
+      <span
+        ><b>{{ conflict.title }}</b
+        >: {{ conflict.message }}</span
+      >
+    }
+  </div>
+}
+<div class="actions">
+  @for (item of actions(); track item.name; let last = $last) {
+    <button
+      type="button"
+      [matButton]="last ? 'outlined' : 'text'"
+      [class.last]="last"
+      (click)="action.emit(item.name)"
+    >
+      {{ item.label }}
+    </button>
+  }
+</div>

@@ -96,8 +96,11 @@
       heading="Services by vehicle"
       [services]="store.serviceList()"
       [conflicts]="store.currentConflicts()"
-      [openServiceIds]="store.openServiceIds()"
-      (barClick)="store.toggle($event)"
+      [conflictTitles]="conflictTitles"
+      [cardActions]="cardActions"
+      [selectedServiceId]="store.selectedServiceId()"
+      (barSelect)="store.selectedServiceId.set($event)"
+      (cardAction)="act($event)"
     />
 
     @if (store.view() === 'vehicle') {
@@ -232,6 +235,8 @@
             *matRowDef="let row; columns: vehicleColumns"
             class="service"
             tabindex="0"
+            [attr.data-service]="row.service.service_id"
+            [class.selected]="row.service.service_id === store.selectedServiceId()"
             [class.open]="row.open"
             [attr.aria-expanded]="row.open"
             (click)="store.toggle(row.service.service_id)"
@@ -285,7 +290,13 @@
 
           <tr mat-header-row *matHeaderRowDef="stationColumns"></tr>
           <tr mat-row *matRowDef="let row; columns: ['group']; when: isGroup" class="group"></tr>
-          <tr mat-row *matRowDef="let row; columns: stationColumns"></tr>
+          <tr
+            mat-row
+            *matRowDef="let row; columns: stationColumns"
+            tabindex="-1"
+            [attr.data-service]="row.stop.service.service_id"
+            [class.selected]="row.stop.service.service_id === store.selectedServiceId()"
+          ></tr>
         </table>
       </div>
     }

@@ -1,5 +1,6 @@
 :host {
   display: block;
+  position: relative;
   min-width: 0;
   --label-width: 76px;
   --axis-height: 21px;
@@ -191,10 +192,15 @@ mat-button-toggle-group {
   background: #4f86c6;
 }
 
-.bar.open .fill {
+.bar.selected {
+  z-index: 3;
+}
+
+.bar.selected .fill {
   background: #001b3f;
   box-shadow:
-    0 0 0 2px #7ea9ff,
+    0 0 0 2px #fff,
+    0 0 0 4px #005cbb,
     0 2px 6px rgba(0, 27, 63, 0.28);
 }
 
@@ -203,6 +209,56 @@ mat-button-toggle-group {
   color: #b3261e;
   border: var(--conflict-border) solid #b3261e;
   font-weight: 600;
+}
+
+.bar.conflict.selected .fill {
+  background: #fff;
+}
+
+.bar-card {
+  position: absolute;
+  z-index: 9;
+  width: 372px;
+  max-width: 100%;
+  padding: 12px 14px 10px;
+  background: #fff;
+  border: 1px solid #c9d2df;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.18);
+}
+
+.bar-card.above {
+  transform: translateY(-100%);
+}
+
+.bar-card::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: calc(var(--arrow-left) - 7px);
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-left: 1px solid #c9d2df;
+  border-top: 1px solid #c9d2df;
+  transform: rotate(45deg);
+}
+
+.bar-card.above::before {
+  top: auto;
+  bottom: -8px;
+  transform: rotate(225deg);
+}
+
+.sheet-handle {
+  width: 32px;
+  height: 4px;
+  border-radius: 2px;
+  background: #c4c8cf;
+  margin: 0 auto 10px;
+  padding: 6px 0;
+  background-clip: content-box;
+  touch-action: none;
 }
 
 .bar:focus-visible {

@@ -6,12 +6,14 @@ import {
   type ChartConflict,
   type ChartService,
   gapLabel,
+  cardStops,
   GanttChartState,
   hitArea,
   isReadable,
   nowIntervalMs,
   pxPerMinute,
   scaleFloor,
+  serviceKind,
   zoomSteps,
 } from './gantt-chart-state';
 
@@ -30,6 +32,8 @@ const shortServices = [
 ];
 
 const occupancy: ChartConflict = {
+  kind: 'occupancy',
+  message: 'V1 and V2 are in B5 at the same time.',
   service_ids: [103, 201],
   vehicle_ids: ['V1', 'V2'],
   start_s: eight + 1230,
@@ -37,6 +41,8 @@ const occupancy: ChartConflict = {
 };
 
 const lowBattery: ChartConflict = {
+  kind: 'low_battery',
+  message: 'V1 is low.',
   service_ids: [103],
   vehicle_ids: ['V1'],
   start_s: eight + 1260,
@@ -184,6 +190,80 @@ describe('GanttChartState', () => {
     expect(readable()).toEqual([true, true, true, true]);
     expect(isReadable({ width: 11, label: '#1', outside: null })).toBe(false);
     expect(isReadable({ width: 12, label: '', outside: null })).toBe(false);
+  });
+
+  it('should pick the first finer readable zoom step for a bar that is not readable', () => {
+    answer(shortServices);
+    expect(chart.readableZoom('594')).toBeNull();
+    expect(chart.readableZoom('595')).toBe(5);
+    chart.setZoom(15);
+    expect(chart.readableZoom('599')).toBe(5);
+    chart.setZoom(5);
+    expect(chart.readableZoom('599')).toBeNull();
+  });
+
+  it('should restore the view of the first zooming click only while the user did not move it', () => {
+    answer(shortServices);
+    chart.viewWidth.set(200);
+    chart.select('595');
+    expect([chart.zoom(), chart.isFollowing()]).toEqual([5, false]);
+    expect(chart.scrollLeft()).toBe(147);
+    chart.select('599');
+    expect(chart.selectedKey()).toBe('599');
+    chart.close();
+    expect([chart.zoom(), chart.isFollowing(), chart.selectedKey()]).toEqual([30, true, null]);
+    chart.select('595');
+    chart.scrolled(0);
+    chart.close();
+    expect(chart.zoom()).toBe(5);
+    chart.setZoom(30);
+    chart.select('595');
+    chart.setZoom(15);
+    chart.close();
+    expect(chart.zoom()).toBe(15);
+  });
+
+  it('should select a bar from outside with no card and center it without a way back', () => {
+    answer(shortServices);
+    chart.viewWidth.set(200);
+    chart.reveal('599');
+    expect([chart.selectedKey(), chart.cardOpen(), chart.zoom()]).toEqual(['599', false, 5]);
+    expect(chart.scrollLeft()).toBe(342);
+    chart.reveal(null);
+    expect([chart.selectedKey(), chart.zoom()]).toEqual([null, 5]);
+  });
+
+  it('should zoom to the finest step that shows the whole service', () => {
+    answer(shortServices);
+    chart.viewWidth.set(200);
+    chart.zoomToService('594');
+    expect(chart.zoom()).toBe(15);
+    chart.viewWidth.set(1300);
+    chart.zoomToService('594');
+    expect(chart.zoom()).toBe(5);
+  });
+
+  it('should list each stop with its times and the blocks before it', () => {
+    const [loop, yardIn] = [services[1], services[0]];
+    expect(
+      cardStops(loop.path).map((stop) => [stop.nodeId, stop.times, stop.stopTime, stop.via]),
+    ).toEqual([
+      ['Y', 'dep 08:00:00', '', []],
+      ['P1A', '08:00:30 – 08:01:30', '60 s', ['B1']],
+      ['P2A', '08:02:30 – 08:03:30', '60 s', ['B3', 'B5']],
+      ['P3A', '08:04:30 – 08:05:30', '60 s', ['B6', 'B7']],
+    ]);
+    expect(cardStops(yardIn.path).at(-1)).toMatchObject({
+      nodeId: 'Y',
+      times: 'arr 08:11:30',
+      stopTime: '',
+    });
+    expect([loop, yardIn, services[3], shortServices[0]].map(serviceKind)).toEqual([
+      'Yard service out',
+      'Yard service in',
+      'Yard service out',
+      'Loop',
+    ]);
   });
 
   it('should give one lane to each vehicle with one bar for each service', async () => {
@@ -355,7 +435,14 @@ describe('GanttChartState', () => {
       ['V2@28800', 'P1A → P1A'],
     ]);
     conflicts.set([
-      { service_ids: [null], vehicle_ids: ['V2'], start_s: eight + 60, end_s: eight + 90 },
+      {
+        kind: 'overlap',
+        message: 'Overlap.',
+        service_ids: [null],
+        vehicle_ids: ['V2'],
+        start_s: eight + 60,
+        end_s: eight + 90,
+      },
     ]);
     expect([...chart.conflictKeys()]).toEqual(['V2@28800']);
   });
