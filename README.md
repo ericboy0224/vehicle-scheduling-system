@@ -1,5 +1,9 @@
 # Vehicle Scheduling System
 
+## Demo video
+
+Watch the [narrated demo video](https://drive.google.com/file/d/1dk8NE786jmHQ9lz8ejqVlhM-ThN3WNCH/view?usp=sharing) on Google Drive (18 minutes, with sound). It shows each page and each feature from start to end.
+
 ## AI-first: try it with one command
 
 1. Install Docker and start it.
@@ -18,16 +22,17 @@ The stack is Angular, FastAPI, PostgreSQL, and Docker Compose. The source assign
 
 ## Contents
 
-1. [AI-first: try it with one command](#ai-first-try-it-with-one-command)
-2. [Pages and features](#pages-and-features)
-3. [Setup and run](#setup-and-run)
-4. [Data model](#data-model)
-5. [API design](#api-design)
-6. [Assumptions](#assumptions)
-7. [Design trade-offs](#design-trade-offs)
-8. [Architecture](#architecture)
-9. [Harness](#harness)
-10. [More documents](#more-documents)
+1. [Demo video](#demo-video)
+2. [AI-first: try it with one command](#ai-first-try-it-with-one-command)
+3. [Pages and features](#pages-and-features)
+4. [Setup and run](#setup-and-run)
+5. [Data model](#data-model)
+6. [API design](#api-design)
+7. [Assumptions](#assumptions)
+8. [Design trade-offs](#design-trade-offs)
+9. [Architecture](#architecture)
+10. [Harness](#harness)
+11. [More documents](#more-documents)
 
 ## Pages and features
 
