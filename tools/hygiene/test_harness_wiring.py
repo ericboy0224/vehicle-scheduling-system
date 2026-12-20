@@ -34,7 +34,7 @@ class WalkThroughCheckTests(unittest.TestCase):
         ci = read(".github/workflows/ci.yml")
         self.assertIn("unittest discover -s tools/walk-through", ci)
         self.assertIn("ruff check --config ruff.toml ../tools/walk-through", ci)
-        self.assertIn('prettier --check "../tools/walk-through/*.js"', ci)
+        self.assertIn('prettier --config .prettierrc --check "../tools/walk-through/*.js"', ci)
 
 
 class LayerCheckTests(unittest.TestCase):

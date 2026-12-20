@@ -79,7 +79,7 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec prettier --check src
-      - run: pnpm exec prettier --check "../tools/walk-through/*.js"
+      - run: pnpm exec prettier --config .prettierrc --check "../tools/walk-through/*.js"
       - run: pnpm exec ng lint
       - run: pnpm exec depcruise src --config .dependency-cruiser.cjs
       - run: make -C .. dup
