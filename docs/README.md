@@ -1,6 +1,6 @@
 # Documents
 
-This folder holds only accepted decisions and done work. Discussions, options, and experiment data live on the ticket board artifact. Keep each file short. Each file is in English and follows docs/Glossary.md.
+This folder holds only accepted decisions and done work. Discussions, options, and experiment data live on the [ticket board](https://share.orca.dev/a/K2a64gUi53kI) artifact. The root README lists each mock. Keep each file short. Each file is in English and follows docs/Glossary.md.
 
 | File | Content |
 |---|---|

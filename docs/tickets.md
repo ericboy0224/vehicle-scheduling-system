@@ -1,6 +1,6 @@
 # Tickets
 
-This file shows the status of each ticket. The ticket board holds the goals, the stage outputs, and the discussions.
+This file shows the status of each ticket. The [ticket board](https://share.orca.dev/a/K2a64gUi53kI) holds the goals, the stage outputs, and the discussions.
 
 1. T-1 is the walking skeleton. Each later ticket is a vertical slice for one page.
 2. Each stage has one state: To do, Design, Build, or Done.

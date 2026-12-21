@@ -26,6 +26,8 @@ Trade-off: A new concept needs a Glossary row first. The cost is small. The gain
 
 ## D-5 Docs hold decisions, the ticket board holds the talk
 
+The ticket board: https://share.orca.dev/a/K2a64gUi53kI .
+
 The docs folder holds only accepted decisions and done work. Each file stays short. The ticket board is an Orca artifact. It holds the tickets, the open questions, the discussions, and the experiment data. Docs do not copy the ticket board.
 
 Trade-off: An agent must read the ticket board to see an open discussion. The gain is that docs stay small and every line in them is true.
@@ -97,6 +99,8 @@ The backend saves nothing for a create or an update that causes an overlap confl
 Trade-off: A user who changes several linked services must change them in a safe order. The gain is that the stored schedule never has these two conflicts.
 
 ## Q-2 The track map uses ngx-vflow
+
+The prototypes: Cytoscape.js https://share.orca.dev/a/OxooQ1Yjkzzs , ngx-vflow https://share.orca.dev/a/8PxJORw6T78E , and SVG https://share.orca.dev/a/dd2NsscukqgU .
 
 Three prototypes followed the source image: Cytoscape.js, ngx-vflow, and an SVG with no library. All three built a path by clicks and moved a vehicle mark. The user picked ngx-vflow. Its templates read signals with no `effect`, and it has keyboard and ARIA support. The map component in shared/track-map holds all ngx-vflow code. If a real build of ngx-vflow fails `make check`, the project uses Cytoscape.js.
 
@@ -286,6 +290,8 @@ Trade-off: R-1 names an arrival time and a departure time for each platform. The
 
 ## D-27 The Schedule Editor design
 
+The mock: https://share.orca.dev/a/zOMr1EEZ52_N .
+
 The user accepted the design of the Schedule Editor page.
 
 1. The page shows a list of services, grouped by vehicle and sorted by start time.
@@ -300,6 +306,8 @@ The user accepted the design of the Schedule Editor page.
 Trade-off: The page sends many small dry run requests. The data is small, so each request is cheap. The gain is that the user sees each time and each conflict before a save.
 
 ## D-28 The Schedule Viewer design
+
+The mock: https://share.orca.dev/a/qrmtjLHbhJ5e .
 
 The user accepted the design of the Schedule Viewer page. The page is read-only and is the start page (Q-25). It uses `GET /services` from T-3 and adds no read endpoint. Q-31 adds `GET /events` in T-4.
 
@@ -318,6 +326,8 @@ The user accepted the design of the Schedule Viewer page. The page is read-only 
 Trade-off: The page has two views of the same data, so it needs more tests. The gain is that a user can check the departure interval of each station before T-8 exists.
 
 ## Q-31 Live updates use Server-Sent Events
+
+The design: https://share.orca.dev/a/OlI9SOMvFLTr .
 
 After each successful commit, the backend sends a small event on `GET /events`: the schedule changed, with a new version. The Schedule Viewer and the service list of the Schedule Editor read `GET /services` again when the version differs. The drawer keeps the values that the user is editing. A new connection first gets the current version, so a client misses no change after a reconnect.
 
@@ -340,6 +350,8 @@ Trade-off: The requirements name only blocks and interlock groups, so the README
 The requirements have one kind of vehicle, so the system has no vehicle types and the data model does not prepare for them. If a requirement adds vehicle types, a new design can attach the type to the service definition and give the service a suitable path and traversal times. Future ticket T-10 holds this note.
 
 ## D-29 The conflict report design
+
+The mock: https://share.orca.dev/a/PIuwndOVpxNh .
 
 The user accepted the design of T-5 (Conflict report).
 
@@ -379,6 +391,8 @@ Trade-off: The drawer hides part of the list while it is open. The gain is that 
 
 ## D-32 The track map and path builder design
 
+The mock: https://share.orca.dev/a/hzalFDHZJoOV .
+
 The user accepted the design of T-6.
 
 1. The map follows the source image. A platform and the yard are boxes. A block is a line that a user can click. A junction point is a small circle that a user cannot click. D-37 adds a block tag on each block line.
@@ -401,6 +415,8 @@ Trade-off: A user cannot park a vehicle on a block, and a parked vehicle blocks 
 
 ## D-34 The Playback design
 
+The mock: https://share.orca.dev/a/VkIyf-1bbHAG .
+
 The user accepted the design of T-7 (Playback).
 
 1. The backend computes the timeline on each request and does not store it (Q-5). `GET /timeline` returns the occupancy intervals and the battery level changes of each vehicle, and the conflicts of the schedule. It returns the `Schedule-Version` header (Q-31). The occupancy intervals and the battery levels of each vehicle are in time order, also when two services of one vehicle overlap. The page only plays the timeline.
@@ -416,6 +432,8 @@ The user accepted the design of T-7 (Playback).
 Trade-off: Each request computes the timeline again, so a large schedule from T-8 needs a time measurement. The gain is that the page never plays a timeline that disagrees with the conflict rules.
 
 ## Q-32 / Q-33 / Q-34 / Q-35 / Q-36 / Q-37 / Q-38 The schedule generation design
+
+The mock: https://share.orca.dev/a/dGNuK7Dlh1d7 .
 
 The user accepted the seven questions of T-8 (Schedule generation) with the recommended option. The coordinator then answered three questions of the build worker.
 
@@ -620,6 +638,8 @@ Reason: A user must not lose the typed input of a service with no question (D-22
 Trade-off: The leave dialog counts the changed drawer as one unsaved change. A page that loaded before the backend stopped keeps its data until the next schedule event.
 
 ## D-41 / Q-39 / Q-40 The yard return warning
+
+The mock: https://share.orca.dev/a/TvLEJ54uv-hB .
 
 On 2026-12-19 the user decided that a vehicle whose last service of the day ends outside the yard gets a warning and not a blocking conflict. The coordinator accepted the mock of T-15 (Yard return warning) for the user, with Q-39 and Q-40.
 

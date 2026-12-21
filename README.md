@@ -4,6 +4,26 @@
 
 Watch the [narrated demo video](https://drive.google.com/file/d/1dk8NE786jmHQ9lz8ejqVlhM-ThN3WNCH/view?usp=sharing) on Google Drive (18 minutes, with sound). It shows each page and each feature from start to end.
 
+## Design artifacts
+
+Each page started from a mock that the user accepted (D-21). The ticket board and the mocks are Orca artifacts. They show the options, the reasons, and the screens of each decision. The screens are in English. The notes are in Traditional Chinese.
+
+| Artifact | What it shows | Decision |
+|---|---|---|
+| [Ticket board](https://share.orca.dev/a/K2a64gUi53kI) | Each ticket with its stages, open questions, discussions, and experiment data | [D-5](docs/decisions.md#d-5-docs-hold-decisions-the-ticket-board-holds-the-talk) |
+| [Track map prototypes](https://share.orca.dev/a/8PxJORw6T78E) | The ngx-vflow prototype. The [Cytoscape.js](https://share.orca.dev/a/OxooQ1Yjkzzs) and [SVG](https://share.orca.dev/a/dd2NsscukqgU) prototypes are the other two options | [Q-2](docs/decisions.md#q-2-the-track-map-uses-ngx-vflow) |
+| [Schedule Editor](https://share.orca.dev/a/zOMr1EEZ52_N) | The service list and the Service drawer | [D-27](docs/decisions.md#d-27-the-schedule-editor-design) |
+| [Schedule Viewer](https://share.orca.dev/a/qrmtjLHbhJ5e) | The Gantt chart and the stop table | [D-28](docs/decisions.md#d-28-the-schedule-viewer-design) |
+| [Live updates](https://share.orca.dev/a/OlI9SOMvFLTr) | Server-Sent Events and the schedule version | [Q-31](docs/decisions.md#q-31-live-updates-use-server-sent-events) |
+| [Conflict report](https://share.orca.dev/a/PIuwndOVpxNh) | Each conflict kind and where a page shows it | [D-29](docs/decisions.md#d-29-the-conflict-report-design) |
+| [Track map and path builder](https://share.orca.dev/a/hzalFDHZJoOV) | The map drawing and the path builder | [D-32](docs/decisions.md#d-32-the-track-map-and-path-builder-design) |
+| [Playback](https://share.orca.dev/a/VkIyf-1bbHAG) | The Playback controls and the vehicle marks | [D-34](docs/decisions.md#d-34-the-playback-design) |
+| [Schedule generation](https://share.orca.dev/a/dGNuK7Dlh1d7) | The Generation drawer, the generator method, and its experiment data | [Q-32 to Q-38](docs/decisions.md#q-32--q-33--q-34--q-35--q-36--q-37--q-38-the-schedule-generation-design) |
+| [Page improvements](https://share.orca.dev/a/WGVbiiRzcCoI) | The wide Gantt chart, the service filter, and the Block Configuration map | [D-37](docs/decisions.md#d-37-the-page-improvements-design) |
+| [Bar focus](https://share.orca.dev/a/N1uXYcVqGTJD) | A click on one Gantt bar and its bar card | [D-37](docs/decisions.md#d-37-the-page-improvements-design) |
+| [Impact dialog](https://share.orca.dev/a/uRtBYxoeXuI9) | The impact of a traversal time change before an apply | [D-40](docs/decisions.md#d-40-the-qa-fixes) |
+| [Yard return warning](https://share.orca.dev/a/TvLEJ54uv-hB) | The warning level and its yellow marks | [D-41](docs/decisions.md#d-41--q-39--q-40-the-yard-return-warning) |
+
 ## AI-first: try it with one command
 
 1. Install Docker and start it.
@@ -23,16 +43,17 @@ The stack is Angular, FastAPI, PostgreSQL, and Docker Compose. The source assign
 ## Contents
 
 1. [Demo video](#demo-video)
-2. [AI-first: try it with one command](#ai-first-try-it-with-one-command)
-3. [Pages and features](#pages-and-features)
-4. [Setup and run](#setup-and-run)
-5. [Data model](#data-model)
-6. [API design](#api-design)
-7. [Assumptions](#assumptions)
-8. [Design trade-offs](#design-trade-offs)
-9. [Architecture](#architecture)
-10. [Harness](#harness)
-11. [More documents](#more-documents)
+2. [Design artifacts](#design-artifacts)
+3. [AI-first: try it with one command](#ai-first-try-it-with-one-command)
+4. [Pages and features](#pages-and-features)
+5. [Setup and run](#setup-and-run)
+6. [Data model](#data-model)
+7. [API design](#api-design)
+8. [Assumptions](#assumptions)
+9. [Design trade-offs](#design-trade-offs)
+10. [Architecture](#architecture)
+11. [Harness](#harness)
+12. [More documents](#more-documents)
 
 ## Pages and features
 
